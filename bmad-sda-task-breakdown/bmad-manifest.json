@@ -1,0 +1,16 @@
+{
+  "module-code": "sda",
+  "capabilities": [
+    {
+      "name": "break-down-tasks",
+      "menu-code": "TB",
+      "description": "Decompose a feature into implementable tasks with dependency graph, complexity estimates, and parallel work streams.",
+      "supports-headless": false,
+      "phase-name": "solutioning",
+      "after": ["create-test-plan"],
+      "is-required": true,
+      "before": ["generate-tdd"],
+      "output-location": "{artifact_dir}/{feature-slug}/tasks.md"
+    }
+  ]
+}

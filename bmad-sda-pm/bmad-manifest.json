@@ -1,0 +1,45 @@
+{
+  "module-code": "sda",
+  "persona": "product-manager",
+  "capabilities": [
+    {
+      "name": "groom-feature",
+      "menu-code": "GF",
+      "description": "Groom a feature from raw input into a structured specification with business justification scoring and impact analysis.",
+      "skill-name": "bmad-sda-groom",
+      "supports-headless": false,
+      "phase-name": "analysis",
+      "is-required": true,
+      "before": ["design-feature"],
+      "output-location": "{artifact_dir}/{feature-slug}/feature-spec.md"
+    },
+    {
+      "name": "create-test-plan",
+      "menu-code": "TP",
+      "description": "Create a comprehensive test plan with prioritized Given/When/Then test cases, policy matrices, and requirement traceability.",
+      "skill-name": "bmad-sda-test-plan",
+      "supports-headless": false,
+      "phase-name": "solutioning",
+      "after": ["map-user-flows"],
+      "is-required": true,
+      "before": ["break-down-tasks"],
+      "output-location": "{artifact_dir}/{feature-slug}/test-plan.md"
+    },
+    {
+      "name": "start-sdlc",
+      "menu-code": "SS",
+      "description": "Start the full SDLC pipeline for a new feature — from grooming through code scaffolding with human review gates.",
+      "skill-name": "bmad-sda-orchestrate",
+      "supports-headless": false,
+      "phase-name": "anytime"
+    },
+    {
+      "name": "resume-sdlc",
+      "menu-code": "RS",
+      "description": "Resume an in-progress SDLC pipeline from where it left off using progress.yaml.",
+      "skill-name": "bmad-sda-orchestrate",
+      "supports-headless": false,
+      "phase-name": "anytime"
+    }
+  ]
+}

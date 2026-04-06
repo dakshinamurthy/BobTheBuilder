@@ -1,0 +1,16 @@
+{
+  "module-code": "sda",
+  "capabilities": [
+    {
+      "name": "design-feature",
+      "menu-code": "DF",
+      "description": "Generate a technical design document grounded in actual codebase patterns from an approved feature spec.",
+      "supports-headless": false,
+      "phase-name": "planning",
+      "after": ["groom-feature"],
+      "is-required": true,
+      "before": ["map-user-flows"],
+      "output-location": "{artifact_dir}/{feature-slug}/technical-design.md"
+    }
+  ]
+}

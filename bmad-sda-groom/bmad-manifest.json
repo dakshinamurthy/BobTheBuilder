@@ -1,0 +1,15 @@
+{
+  "module-code": "sda",
+  "capabilities": [
+    {
+      "name": "groom-feature",
+      "menu-code": "GF",
+      "description": "Groom a feature from raw input into a structured specification with business justification scoring and impact analysis.",
+      "supports-headless": false,
+      "phase-name": "analysis",
+      "is-required": true,
+      "before": ["design-feature"],
+      "output-location": "{artifact_dir}/{feature-slug}/feature-spec.md"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "module-code": "sda",
+  "capabilities": [
+    {
+      "name": "generate-tdd",
+      "menu-code": "TD",
+      "description": "Generate failing TDD test files from the test plan — the 'red' phase of test-driven development.",
+      "supports-headless": true,
+      "phase-name": "implementation",
+      "after": ["break-down-tasks"],
+      "is-required": true,
+      "before": ["review-tdd"]
+    }
+  ]
+}
