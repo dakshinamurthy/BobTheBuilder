@@ -10,9 +10,41 @@ Drives a 9-phase feature development pipeline with human review gates between ea
 ## Setup
 
 1. Read `.sdlc/config.yaml`. If it does not exist, ask the user for project details and create it using the schema in `resources/config-schema.md`.
-2. Determine the feature: ask the user what they want to build. Accept free text, a spec document, or a Jira ticket description.
-3. Create `{artifact_dir}/{feature-slug}/` and initialize `progress.yaml`.
-4. If `progress.yaml` already exists, resume from the first non-completed phase.
+2. **Resolve the SDA module path**: Read `sda.module_path` from config. If set, all skill directories (`bmad-sda-*`) and templates are resolved relative to that path. If not set, look in the current working directory. Verify the path exists and contains the expected skill directories.
+3. Determine the feature: ask the user what they want to build. Accept free text, a spec document, or a Jira ticket description.
+4. Create `{artifact_dir}/{feature-slug}/` and initialize `progress.yaml`.
+5. If `progress.yaml` already exists, resume from the first non-completed phase.
+
+### Path Resolution
+
+The SDA module can live anywhere — inside the project, in a sibling directory, or in a shared tools location. The `sda.module_path` config key tells the orchestrator where to find it.
+
+**How paths are resolved:**
+
+| What | Resolution |
+|------|-----------|
+| Skill files (`bmad-sda-*/SKILL.md`) | `{sda.module_path}/bmad-sda-{phase}/SKILL.md` |
+| Templates (`templates/*.md`) | `{sda.module_path}/templates/*.md` |
+| Config schema reference | `{sda.module_path}/bmad-sda-orchestrate/resources/config-schema.md` |
+| Knowledge base files | Resolved relative to the **target project root** (not the SDA module) |
+| Artifacts and progress | Resolved relative to the **target project root** (at `artifact_dir`) |
+| Test and source files | Resolved relative to the **target project root** (at `stack.*.test_dir` / `stack.*.source_dirs`) |
+
+**Example setups:**
+
+```
+# SDA as a sibling project (most common for development)
+~/code/bmad/bmad-sdlc-module/    ← sda.module_path points here
+~/code/my-project/               ← target project, has .sdlc/config.yaml
+
+# SDA installed locally in the project
+~/code/my-project/_bmad/         ← sda.module_path: ./_bmad
+~/code/my-project/               ← target project
+
+# SDA in a shared tools directory
+/opt/tools/bmad-sdlc-module/     ← sda.module_path points here
+~/code/my-project/               ← target project
+```
 
 ## Phases
 
@@ -87,7 +119,7 @@ For each phase (in order):
 1. **Announce**: Tell the user which phase is starting, which model it will use, and what it will produce.
 2. **Resolve model**: Look up the model for this phase from config (thinking / generation / review).
 3. **Gather context**: Read all prior artifacts this phase needs (see Context Accumulation).
-4. **Read the skill**: Load the corresponding `SKILL.md` content.
+4. **Read the skill**: Load `{sda.module_path}/bmad-sda-{phase}/SKILL.md`. If the skill references templates, resolve those through `sda.module_path` as well.
 5. **Launch sandbox**: Use the Task tool to spawn an isolated subagent with the skill instructions, config, and prior artifacts.
 6. **Collect output**: When the subagent completes, read the generated artifact from disk.
 7. **Track cost**: Record estimated token usage and cost for the phase (see Token Cost Tracking).

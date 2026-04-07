@@ -9,6 +9,16 @@ project:
   name: string              # Project name (used in artifact headers)
   artifact_dir: string      # Root directory for SDLC artifacts (default: .sdlc)
 
+sda:
+  module_path: string       # Absolute or relative path to the bmad-sdlc-module directory.
+                            # Required when the SDA module is NOT installed inside the target project.
+                            # All skill and template paths are resolved relative to this path.
+                            # Examples:
+                            #   - /Users/me/tools/bmad-sdlc-module   (absolute)
+                            #   - ../bmad-sdlc-module                (relative to project root)
+                            #   - ./_bmad                            (if installed locally via copy)
+                            # If omitted, the orchestrator looks for skills in the current working directory.
+
 stack:
   backend:
     language: string        # e.g., ruby, python, go, java
@@ -24,7 +34,7 @@ stack:
     test_dir: string        # Directory for frontend test files
 
 templates:
-  design: string            # Design template style token (COG, ADR, RFC) or template path (e.g. bmad-sdlc-module/templates/cog-technical-design.md)
+  design: string            # Design template style token (COG, ADR, RFC) or path relative to sda.module_path (e.g. templates/cog-technical-design.md)
   spec_evaluation: boolean  # Whether to run spec completeness scoring
 
 jira:

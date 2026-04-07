@@ -39,31 +39,54 @@ Key characteristics:
 Before installing:
 
 - BMAD runtime available in your environment
-- A repository where the generated artifacts and code should live
-- A populated `.sdlc/config.yaml` describing stack, directories, conventions, and models
+- A target repository where the generated artifacts and code should live
+- A populated `.sdlc/config.yaml` in the target project describing stack, directories, conventions, and models
 
 ## Installation
 
-### Option 1: Install as a BMAD custom module (recommended)
+The SDA module is a standalone project. It does **not** need to live inside your target project — it just needs to be reachable by path.
+
+### Option 1: Clone as a sibling project (recommended for teams)
 
 ```bash
-npx bmad-method install --custom-content ./bmad-sdlc-module
+# In your workspace (e.g., ~/code/bmad/)
+git clone <sda-repo-url> bmad-sdlc-module
+
+# In your target project's .sdlc/config.yaml, point to it:
+#   sda:
+#     module_path: /absolute/path/to/bmad-sdlc-module
+#   — or —
+#     module_path: ../bmad-sdlc-module    (relative to project root)
 ```
 
-### Option 2: Manual copy
+### Option 2: Install into the target project
 
 ```bash
-cp -r ./bmad-sda-* ./_bmad/
+# From your target project root
+cp -r /path/to/bmad-sdlc-module ./_bmad
+
+# In .sdlc/config.yaml:
+#   sda:
+#     module_path: ./_bmad
+```
+
+### Option 3: Install as a BMAD custom module
+
+```bash
+npx bmad-method install --custom-content /path/to/bmad-sdlc-module
 ```
 
 ## Configuration
 
-Create `.sdlc/config.yaml` at project root:
+Create `.sdlc/config.yaml` at your **target project** root:
 
 ```yaml
 project:
   name: your-project
   artifact_dir: .sdlc
+
+sda:
+  module_path: /path/to/bmad-sdlc-module  # Where the SDA module lives (absolute or relative)
 
 stack:
   backend:
@@ -82,7 +105,7 @@ stack:
     test_dir: src/__tests__/
 
 templates:
-  design: ./bmad-sdlc-module/templates/cog-technical-design.md
+  design: templates/cog-technical-design.md   # Resolved relative to sda.module_path
   spec_evaluation: true
 
 jira:
@@ -197,13 +220,13 @@ Each phase loads the subset of KB files relevant to its task. For example, the c
 `templates.design` accepts either:
 
 - A style token such as `COG`, `ADR`, or `RFC`
-- An explicit template path such as `./bmad-sdlc-module/templates/cog-technical-design.md`
+- A template path relative to `sda.module_path`, such as `templates/cog-technical-design.md`
 
 Using an explicit path is recommended for distribution because it avoids ambiguity and ensures consistent formatting across environments.
 
 ## Quick Start (First Feature)
 
-1. Add and verify `.sdlc/config.yaml`.
+1. Ensure `sda.module_path` in `.sdlc/config.yaml` points to this SDA module directory.
 2. Start with the Product Manager persona:
    - Run `bmad-sda-pm`
    - Select `GF` (Groom Feature)
@@ -302,19 +325,27 @@ This division keeps accountability clear and reduces single-agent bias.
 
 Before publishing to other repos or teams:
 
-- Keep template files versioned under `./bmad-sdlc-module/templates/`
-- Use explicit template paths in sample config
+- Keep template files versioned under `templates/` within this module
+- Document the `sda.module_path` value consumers should use
 - Ensure schema docs reflect actual config behavior
 - Include at least one end-to-end example feature artifact set
 - Tag releases when changing artifact format expectations
+- Verify all skill `SKILL.md` files and templates are self-contained (no references outside the module)
 
 ## Troubleshooting
 
 ### No artifacts are generated
 
 - Confirm `.sdlc/config.yaml` exists and is valid YAML
+- Confirm `sda.module_path` points to a valid directory containing `bmad-sda-*` skill folders
 - Confirm `project.artifact_dir` is writable
 - Ensure the phase command you ran matches prerequisites (for example, design requires feature spec)
+
+### Skills or templates not found
+
+- Verify `sda.module_path` is correct (absolute path, or relative to the target project root)
+- Run `ls <sda.module_path>/bmad-sda-orchestrate/` to confirm the module is accessible
+- If using a relative path, ensure you're running from the target project root
 
 ### Generated files appear in the wrong directory
 
