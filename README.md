@@ -41,6 +41,7 @@ Before installing:
 - BMAD runtime available in your environment
 - A target repository where the generated artifacts and code should live
 - A populated `.sdlc/config.yaml` in the target project describing stack, directories, conventions, and models
+- **BMad Method CLI** (optional): [Node.js](https://nodejs.org) **20+** and `npx` if you install via `npx bmad-method install` (see Option 3)
 
 ## Installation
 
@@ -70,11 +71,44 @@ cp -r /path/to/bmad-sdlc-module ./_bmad
 #     module_path: ./_bmad
 ```
 
-### Option 3: Install as a BMAD custom module
+### Option 3: BMad Method installer (Cursor / Claude Code skills)
+
+Use the official [BMad Method](https://docs.bmad-method.org/how-to/install-bmad/) installer to wire this repo into your IDE as **custom module** skills (`_bmad/`, `.cursor/skills/`, etc.). This repo matches **direct discovery**: the root contains multiple `bmad-sda-*/SKILL.md` trees, so the installer treats the path as one module whose skills sit **alongside** stock BMAD skills (the `bmad-sda-*` prefix avoids colliding with unrelated skill names).
+
+**Interactive:** From your **target project** directory, run `npx bmad-method install`. Complete official modules and tools as prompted. When asked for a **custom source** (Git URL or local path), provide this repository—for example an HTTPS or SSH clone URL, or an absolute or `~/`-style path to your working copy.
+
+**Non-interactive — SDA module only** (core + custom; no `bmm`):
 
 ```bash
-npx bmad-method install --custom-content /path/to/bmad-sdlc-module
+npx bmad-method install \
+  --directory . \
+  --custom-source /absolute/path/to/bmad-sdlc-module \
+  --tools cursor \
+  --yes
 ```
+
+Use `claude-code`, `cursor`, or `claude-code,cursor` for `--tools`. Use `--tools none` if you want to skip IDE integration.
+
+**Non-interactive — official BMad Method + this module** (typical combined stack):
+
+```bash
+npx bmad-method install \
+  --directory . \
+  --modules bmm \
+  --custom-source /absolute/path/to/bmad-sdlc-module \
+  --tools cursor \
+  --yes
+```
+
+**After install — `sda.module_path`:** The orchestrator resolves skills and templates from `sda.module_path` (the directory that **contains** `bmad-sda-orchestrate/`). For a **local** `--custom-source`, BMad references that path on disk—set `sda.module_path` to the **same path** you passed to `--custom-source`. For a **Git URL** install, locate the installed module under your project (often under `_bmad/`), find `bmad-sda-orchestrate`, and set `module_path` to **its parent directory**. Add or update `.sdlc/config.yaml` accordingly (see [Configuration](#configuration)).
+
+**Updates:** Refresh installed modules from their sources:
+
+```bash
+npx bmad-method install --directory /path/to/your-project --action quick-update --yes
+```
+
+**Further reading:** [Install custom and community modules](https://docs.bmad-method.org/how-to/install-custom-modules/), [Non-interactive installation](https://docs.bmad-method.org/how-to/non-interactive-installation/).
 
 ## Configuration
 
@@ -86,7 +120,8 @@ project:
   artifact_dir: .sdlc
 
 sda:
-  module_path: /path/to/bmad-sdlc-module  # Where the SDA module lives (absolute or relative)
+  # Where the SDA module lives (absolute or relative). After Option 3 with a local --custom-source, this is usually the same path you passed to --custom-source.
+  module_path: /path/to/bmad-sdlc-module
 
 stack:
   backend:
