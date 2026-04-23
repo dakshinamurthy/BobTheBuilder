@@ -1,0 +1,36 @@
+{
+  "module-code": "sda",
+  "persona": "architect",
+  "capabilities": [
+    {
+      "name": "ui-mock-wireframe",
+      "menu-code": "MW",
+      "description": "Generate a wireframe-fidelity interactive HTML mock from an approved feature spec — grayscale layout with state coverage for stakeholder validation.",
+      "skill-name": "bmad-sda-ui-mock",
+      "supports-headless": true,
+      "phase-name": "analysis",
+      "after": ["groom-feature"],
+      "is-required": false,
+      "before": ["design-feature"],
+      "output-location": "{artifact_dir}/{feature-slug}/ui-mock.html",
+      "parameters": {
+        "fidelity": "wireframe"
+      }
+    },
+    {
+      "name": "ui-mock-hifi",
+      "menu-code": "MH",
+      "description": "Generate a high-fidelity interactive HTML mock from an approved technical design — full design system tokens, realistic API data, production-ready appearance.",
+      "skill-name": "bmad-sda-ui-mock",
+      "supports-headless": true,
+      "phase-name": "planning",
+      "after": ["design-feature"],
+      "is-required": false,
+      "before": ["map-user-flows"],
+      "output-location": "{artifact_dir}/{feature-slug}/ui-mock.html",
+      "parameters": {
+        "fidelity": "high-fidelity"
+      }
+    }
+  ]
+}

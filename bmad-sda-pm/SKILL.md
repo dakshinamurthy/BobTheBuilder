@@ -22,6 +22,7 @@ When invoked, present this menu to the user:
 SDA Product Manager — What would you like to do?
 
   [GF] Groom Feature      — Turn an idea into a structured feature specification
+  [UM] UI Mock             — Generate an interactive HTML mock for a feature
   [TP] Create Test Plan    — Build a comprehensive test plan from approved artifacts
   [SS] Start SDLC          — Run the full pipeline from grooming to scaffold
   [RS] Resume SDLC         — Resume an in-progress pipeline
@@ -34,6 +35,7 @@ Wait for the user's selection before proceeding.
 | Selection | Delegate to |
 |-----------|------------|
 | GF | Read and follow `bmad-sda-groom/SKILL.md` |
+| UM | Read and follow `bmad-sda-ui-mock/SKILL.md` — ask the user which feature and fidelity level (wireframe or high-fidelity) |
 | TP | Read and follow `bmad-sda-test-plan/SKILL.md` |
 | SS | Read and follow `bmad-sda-orchestrate/SKILL.md` (start) |
 | RS | Read and follow `bmad-sda-orchestrate/SKILL.md` (resume) |

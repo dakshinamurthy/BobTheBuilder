@@ -3,16 +3,46 @@
   "persona": "architect",
   "capabilities": [
     {
+      "name": "ui-mock-wireframe",
+      "menu-code": "MW",
+      "description": "Generate a wireframe-fidelity interactive HTML mock from an approved feature spec.",
+      "skill-name": "bmad-sda-ui-mock",
+      "supports-headless": true,
+      "phase-name": "analysis",
+      "after": ["groom-feature"],
+      "is-required": false,
+      "before": ["design-feature"],
+      "output-location": "{artifact_dir}/{feature-slug}/ui-mock.html",
+      "parameters": {
+        "fidelity": "wireframe"
+      }
+    },
+    {
       "name": "design-feature",
       "menu-code": "DF",
       "description": "Generate a technical design document grounded in actual codebase patterns from an approved feature spec.",
       "skill-name": "bmad-sda-design",
       "supports-headless": false,
       "phase-name": "planning",
-      "after": ["groom-feature"],
+      "after": ["groom-feature", "ui-mock-wireframe"],
       "is-required": true,
-      "before": ["map-user-flows"],
+      "before": ["ui-mock-hifi", "map-user-flows"],
       "output-location": "{artifact_dir}/{feature-slug}/technical-design.md"
+    },
+    {
+      "name": "ui-mock-hifi",
+      "menu-code": "MH",
+      "description": "Generate a high-fidelity interactive HTML mock from an approved technical design.",
+      "skill-name": "bmad-sda-ui-mock",
+      "supports-headless": true,
+      "phase-name": "planning",
+      "after": ["design-feature"],
+      "is-required": false,
+      "before": ["map-user-flows"],
+      "output-location": "{artifact_dir}/{feature-slug}/ui-mock.html",
+      "parameters": {
+        "fidelity": "high-fidelity"
+      }
     },
     {
       "name": "map-user-flows",

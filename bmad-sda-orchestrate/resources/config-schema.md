@@ -103,14 +103,14 @@ When `knowledge_base` is configured but `phase_mapping` is omitted, the orchestr
 
 | Phase | Default KB Context |
 |-------|-------------------|
-| **groom** | `style_guide`, `repo_structure`, bug pattern index (`index`) |
-| **design** | `style_guide`, `repo_structure`, all `patterns` files |
-| **user_flows** | `style_guide`, frontend patterns (if any match `*frontend*` or `*react*`) |
-| **test_plan** | All `patterns` files matching `*testing*`, bug pattern index, `repo_structure` |
-| **task_breakdown** | `style_guide`, `repo_structure` |
-| **tdd** | `style_guide`, all `patterns` files matching `*testing*` |
-| **code_review** | `style_guide`, all `patterns` files, bug pattern index |
-| **scaffold** | `style_guide`, `repo_structure`, all `patterns` files (except `*testing*`) |
+| **groom** | `style_guide`, `repo_structure`, `index`, `patterns_validation_complete`, `patterns_magma_analytics` |
+| **design** | `style_guide`, `repo_structure`, all `patterns` files, `index` |
+| **user_flows** | `style_guide`, `repo_structure`, all `patterns` files, `index` |
+| **test_plan** | All `patterns` files, `index`, `repo_structure` |
+| **task_breakdown** | `style_guide`, `repo_structure`, all `patterns` files, `index` |
+| **tdd** | `style_guide`, all `patterns` files, `index` |
+| **code_review** | `style_guide`, all `patterns` files, `index` |
+| **scaffold** | `style_guide`, `repo_structure`, all `patterns` files, `index` |
 
 Teams can override any of these by providing explicit `phase_mapping` entries.
 

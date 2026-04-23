@@ -5,7 +5,7 @@ description: Orchestrates the full SDLC automation pipeline for feature developm
 
 # SDLC Orchestrator
 
-Drives a 9-phase feature development pipeline with human review gates between each phase.
+Drives an 11-phase feature development pipeline with human review gates between each phase. Includes UI mock generation at two fidelity levels for visual validation.
 
 ## Setup
 
@@ -51,7 +51,9 @@ The SDA module can live anywhere — inside the project, in a sibling directory,
 | # | Phase | Skill | Artifact |
 |---|-------|-------|----------|
 | 1 | Feature Grooming | `bmad-sda-groom` | `feature-spec.md` |
+| 1a | UI Mock (Wireframe) | `bmad-sda-ui-mock` (fidelity: wireframe) | `ui-mock.html` |
 | 2 | Technical Design | `bmad-sda-design` | `technical-design.md` |
+| 2a | UI Mock (High-Fidelity) | `bmad-sda-ui-mock` (fidelity: high-fidelity) | `ui-mock.html` (overwrite) |
 | 3 | User Flows | `bmad-sda-user-flows` | `user-flows.md` |
 | 4 | Test Plan | `bmad-sda-test-plan` | `test-plan.md` (+ Zephyr test cases in Jira if enabled) |
 | 5 | Task Breakdown | `bmad-sda-task-breakdown` | `tasks.md` |
@@ -68,7 +70,7 @@ Each phase uses a specific model based on the type of work:
 | Model | Config Key | Used By | Purpose |
 |-------|-----------|---------|---------|
 | **Thinking** | `models.thinking` | Phases 1-5 (groom, design, user-flows, test-plan, task-breakdown) | Analysis, planning, reasoning about requirements and architecture |
-| **Generation** | `models.generation` | Phases 6, 7 (TDD, scaffold) | Producing code and documentation artifacts |
+| **Generation** | `models.generation` | Phases 1a, 2a, 6, 7 (UI mocks, TDD, scaffold) | Producing code, HTML mocks, and documentation artifacts |
 | **Review** | `models.review` | Phases 6a, 8 (review-tdd, review-code) | Independent code review and meta-review |
 
 If `models.generation` is not set, fall back to `models.thinking`. If `models.review` is not set, ask the user before starting a review phase.
@@ -225,6 +227,22 @@ When `e2e.zephyr.enabled: true` in config, the orchestrator handles additional s
 - Playwright test files are reviewed alongside unit and integration tests
 - The reviewer verifies that each ZTC has a corresponding Playwright `test()` block
 
+## UI Mock Phases (1a and 2a)
+
+These use `models.generation` and the `bmad-sda-ui-mock` skill to produce visual mockups at two points in the pipeline:
+
+**Phase 1a — Wireframe (after Feature Grooming):**
+1. Pass `feature-spec.md` + fidelity flag `wireframe` to the sandbox.
+2. The mock uses grayscale with one accent color, labels components by name, and focuses on layout/flow/state coverage.
+3. Purpose: validate the feature's UX direction with stakeholders before investing in technical design.
+
+**Phase 2a — High-Fidelity (after Technical Design):**
+1. Pass `feature-spec.md` + `technical-design.md` + fidelity flag `high-fidelity` to the sandbox.
+2. The mock uses the full design system (tokens, gradients, shadows) and shows realistic API data from the tech design's contracts.
+3. Purpose: final visual validation before implementation begins. The mock overwrites the wireframe `ui-mock.html`.
+
+Both phases follow the standard approval gate (Approve / Request Changes / Skip / Stop). Skipping a UI mock phase does not block subsequent phases.
+
 ## Review Phases (6a and 8)
 
 These use `models.review` — a separate model from both thinking and generation — to provide an independent review perspective.
@@ -241,7 +259,9 @@ When executing a review phase:
 Each phase reads all prior completed artifacts. The orchestrator assembles this context and passes it into the sandbox:
 
 - Phase 1 (groom): `.sdlc/config.yaml` only
+- Phase 1a (ui-mock wireframe): config + `feature-spec.md` + fidelity flag `wireframe`
 - Phase 2 (design): config + `feature-spec.md`
+- Phase 2a (ui-mock high-fidelity): config + `feature-spec.md` + `technical-design.md` + fidelity flag `high-fidelity`
 - Phase 3 (user-flows): config + `feature-spec.md`, `technical-design.md`
 - Phase 4 (test-plan): config + all above + `user-flows.md`
 - Phase 5 (task-breakdown): config + all above + `test-plan.md`
@@ -264,14 +284,14 @@ When `knowledge_base` is configured in `.sdlc/config.yaml`, the orchestrator loa
 
 | Phase | KB Purpose | Default Files |
 |-------|-----------|---------------|
-| **groom** | Inform acceptance criteria with known bug patterns; validate terminology; guide impact analysis | `style_guide`, `repo_structure`, `index` |
-| **design** | Ground architecture decisions in real codebase patterns; choose correct validation system; understand service boundaries | `style_guide`, `repo_structure`, all `patterns` |
-| **user_flows** | Inform error flows with real validation and error display patterns | frontend/React patterns |
-| **test_plan** | Leverage known test coverage gaps; use correct test naming/structure; include regression patterns | testing patterns, `index`, `repo_structure` |
-| **task_breakdown** | Accurate file path identification; complexity estimation grounded in real codebase structure | `style_guide`, `repo_structure` |
-| **tdd** | Follow project test conventions exactly; use correct mocking patterns; include ticket IDs in regression tests | `style_guide`, testing patterns |
-| **code_review** | Enforce coding standards; catch known anti-patterns; verify validation system usage; check for gotchas | `style_guide`, all `patterns`, `index` |
-| **scaffold** | Follow coding standards; use correct import patterns; match existing code style | `style_guide`, `repo_structure`, non-testing patterns |
+| **groom** | Inform acceptance criteria with known bug patterns; validate terminology; guide impact analysis; surface validation limits for requirements; scope Magma boundaries | `style_guide`, `repo_structure`, `index`, `patterns_validation_complete`, `patterns_magma_analytics` |
+| **design** | Ground architecture in real codebase patterns; choose correct validation system; understand service boundaries; verify testability; enforce exact limits in API contracts | `style_guide`, `repo_structure`, all `patterns`, `index` |
+| **user_flows** | Inform error flows with real API error shapes and UI display patterns; surface known UX bugs as edge cases; annotate Magma availability flows; use exact limits for boundary flows | `style_guide`, `repo_structure`, all `patterns`, `index` |
+| **test_plan** | Generate boundary value tests from exact limits; leverage test coverage gaps; include regression patterns; verify validation mechanisms per subsystem; handle Magma test gating | all `patterns`, `index`, `repo_structure` |
+| **task_breakdown** | Accurate file paths; complexity estimation from real patterns; risk assessment from bug pattern density; test effort from coverage gaps | `style_guide`, `repo_structure`, all `patterns`, `index` |
+| **tdd** | Follow project test conventions exactly; correct mocking per validation system; boundary tests from limits; Magma test gating; ticket IDs in regression tests | `style_guide`, all `patterns`, `index` |
+| **code_review** | Enforce coding standards; catch known anti-patterns; verify validation system usage; verify hardcoded limits match constants; check Magma integration; check Blueprint/DataView; verify gotchas | `style_guide`, all `patterns`, `index` |
+| **scaffold** | Follow coding standards; use correct validation patterns per subsystem; enforce exact limits from constants; correct Magma integration; ensure testability | `style_guide`, `repo_structure`, all `patterns`, `index` |
 
 ### Prompt Structure for KB Context
 
@@ -342,7 +362,9 @@ jira:
   synced: false             # True after Jira Sync completes
 phases:
   groom: { status: pending, artifact: feature-spec.md }
+  ui-mock-wireframe: { status: pending, artifact: ui-mock.html, fidelity: wireframe }
   design: { status: pending, artifact: technical-design.md }
+  ui-mock-hifi: { status: pending, artifact: ui-mock.html, fidelity: high-fidelity }
   user-flows: { status: pending, artifact: user-flows.md }
   test-plan: { status: pending, artifact: test-plan.md }
   task-breakdown: { status: pending, artifact: tasks.md }

@@ -41,8 +41,26 @@ If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped 
   - **Frontend**: Verify correct validation system used (P036: Formik+Yup vs Valibot vs getPropertyErrors — must not mix). Check Valibot schemas have defaults for optional fields (P038). Check error path mapping (P037: `FORM_*_PATHS` and `ERROR_SUMMARY_CONFIG`).
   - **Accessibility**: Check for custom `role="button"` without keyboard support (P028), `role="switch"` without Enter handler (P029), dialog controls with `tabIndex={-1}` (P030).
   - **Testing**: Flag `useValidation` mocks that hide error display bugs (P039). Check for ticket IDs in regression test names.
-- **Bug pattern index**: For each file under review, look up its code area in `kb_index.json → by_code_area`. If the file matches known patterns, verify the reviewed code doesn't reintroduce the root cause.
-- **Validation patterns** (`patterns_validation_complete.md`): Reference the "Gotchas & Traps" section as a mandatory review checklist. Each gotcha is a known source of production bugs.
+- **Bug pattern index**: For each file under review, look up its code area in `kb_index.json → by_code_area`. If the file matches known patterns, verify the reviewed code doesn't reintroduce the root cause. Use `by_category` for thematic review (e.g., all `accessibility` patterns when reviewing UI components).
+- **Validation limits** (`patterns_validation_complete.md`): Reference the KEY CONSTANTS table as a mandatory review checklist. For every hardcoded limit in reviewed code, verify it matches the documented value (title 200, description 2000, upload 20GB/50MB, share 50k/1k, search 512). Flag any deviations. Reference the "Gotchas & Traps" section (7 items) as a mandatory review checklist — each gotcha is a known source of production bugs:
+  1. Empty Yup schemas with `validate()` prop
+  2. Dirty guard and save button coupling
+  3. Dead anchor links in Lexical content
+  4. Assessment validation mocked away
+  5. `useValidationProps` vs `useValidation` hook confusion
+  6. `CopilotModal.validationSchema = () => true` oddity
+  7. Backend `validate_required` nil short-circuit
+- **Analytics/Magma patterns** (`patterns_magma_analytics.md`): When reviewing code that touches analytics or Magma:
+  - Verify Magma calls go through `MagmaRequestHandler`, not direct HTTP
+  - Check `schemaVersion` / `minDatasetVersion` references match Magma documentation comments
+  - Verify pipeline status handling covers all states (WAITING, PROCESSING, COMPLETE, ERROR)
+  - Verify analytics frontend uses TS types for blueprint structures, not loose objects
+  - Flag any code that attempts to modify Magma internals from within Nutella
+- **Blueprint/DataView patterns** (from style guide): When reviewing scorecard, drilldown, or data view code:
+  - Verify Blueprint folders follow the `v1.0.0/` versioning convention
+  - Check `DATA_VIEW_IDS` usage and metadata exports
+  - Verify drilldown configs include `sort` shape (P003)
+  - Verify `numericSymbols` includes `B` for billions abbreviation (P011)
 
 ### Step 1: Read Configuration
 
