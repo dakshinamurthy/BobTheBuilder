@@ -1,0 +1,13 @@
+{
+  "name": "bmad-sdlc-module",
+  "private": true,
+  "version": "0.0.0",
+  "description": "BMAD SDLC Automation (SDA) — interactive setup for target projects",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "init": "node scripts/init-sda.mjs"
+  }
+}

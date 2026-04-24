@@ -4,6 +4,14 @@ The SDA module brings a structured, repeatable Software Development Lifecycle to
 
 This README is written as a complete user guide for first-time setup and day-to-day use.
 
+## About this repository
+
+**bmad-sdlc-module** is the **BMAD SDLC Automation (SDA)** package: a collection of **skills** (`bmad-sda-*`), **templates**, and optional **knowledge base** samples that extend [BMad Method](https://docs.bmad-method.org/) with a structured SDLC pipeline (grooming → design → tests → code → review → Jira).
+
+- This repo is **not** the core [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) framework; that project ships the `bmad-method` CLI, core modules, and installer. **This repo is add-on content** you install as a **custom source** next to (or without) official modules such as **BMM** (`bmm`).
+- Runtime behavior in your application is driven by **`.sdlc/config.yaml`** at the project root, especially **`sda.module_path`**, which must resolve to the folder that contains **`bmad-sda-orchestrate/`** (skills and `templates/` load from there).
+- First-time wiring is automated by **`npm run init`** / **`node scripts/init-sda.mjs`** (see [Quick setup](#quick-setup-interactive-wizard)); `package.json` only declares the **`init`** script and Node **20+** (`engines`).
+
 ## Who This Is For
 
 - Teams using BMAD who want consistent SDLC artifacts and implementation flow
@@ -27,6 +35,8 @@ The module provides a 9-phase pipeline:
 | 8 | Review Code | `bmad-sda-code-review` | `review-code.md` |
 | 9 | Jira Sync | orchestrator-driven | `jira-sync.md` (tasks + test cases in Jira) |
 
+Optional / supporting skills (not in the numbered pipeline above): **`bmad-sda-ui-mock`**.
+
 Key characteristics:
 
 - Project-specific behavior is configured in `.sdlc/config.yaml`
@@ -34,18 +44,105 @@ Key characteristics:
 - `progress.yaml` supports stop/resume workflows
 - Human review gates preserve control before moving forward
 
+## BMad Method (official installer)
+
+[BMad Method](https://docs.bmad-method.org/how-to/install-bmad/) is installed with the **`bmad-method`** package from npm, invoked as:
+
+```bash
+npx bmad-method install
+```
+
+**Requirements:** [Node.js](https://nodejs.org) **20+** (includes `npm` and `npx`). Non-interactive options are documented in [Non-interactive installation](https://docs.bmad-method.org/how-to/non-interactive-installation/).
+
+### What the installer does
+
+- Writes **`_bmad/`** under the chosen project (core module, selected official modules such as **`bmm`**, optional custom modules, **`_bmad/_config/manifest.yaml`**).
+- Creates **`_bmad-output/`** (or your chosen `--output-folder`) for generated BMad artifacts.
+- Configures **IDE integrations** when you pick tools—for example **Cursor** (skills under **`.cursor/skills/`**) or **Claude Code** (see installer prompts). Use **`--tools none`** to skip tool wiring.
+
+### Flags you will use with this repo
+
+| Flag | Purpose |
+|------|---------|
+| `--directory <path>` | Project root where `_bmad/` and tool hooks are created (required for unattended installs). |
+| `--modules <ids>` | Comma-separated official module IDs (e.g. **`bmm`** = BMad Method Master). Omit for core-only; combine with custom sources as needed. |
+| `--custom-source <paths>` | Comma-separated **local paths** or **Git URLs** of custom modules. This repo’s root is valid: it contains multiple **`bmad-sda-*/SKILL.md`** trees (**direct discovery**—one module, no `.claude-plugin/marketplace.json` required at repo root). |
+| `--tools <ids>` | e.g. **`cursor`**, **`claude-code`**, or comma-separated; **`none`** skips IDE integration. |
+| `--yes` / `-y` | Non-interactive; accept defaults where applicable. |
+| `--action quick-update` | Refresh modules from recorded sources (see [install docs](https://docs.bmad-method.org/how-to/install-bmad/)). |
+
+Older docs may mention **`--custom-content`**; the current CLI uses **`--custom-source`** (see [Install custom and community modules](https://docs.bmad-method.org/how-to/install-custom-modules/)).
+
+### After install
+
+- Run the **`bmad-help`** skill in your IDE to confirm the installation (recommended upstream).
+- Point your app’s **`.sdlc/config.yaml`** → **`sda.module_path`** at the directory that contains **`bmad-sda-orchestrate/`** (often the same **local path** you passed to **`--custom-source`**; if you installed only from a Git URL, locate the materialized module under **`_bmad/`** and set **`module_path`** to the parent of **`bmad-sda-orchestrate/`**).
+
+### Further reading
+
+- [Install BMad](https://docs.bmad-method.org/how-to/install-bmad/)
+- [Install custom and community modules](https://docs.bmad-method.org/how-to/install-custom-modules/)
+- [Non-interactive installation](https://docs.bmad-method.org/how-to/non-interactive-installation/)
+- Upstream repo: [github.com/bmad-code-org/BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD)
+
+## Repository layout
+
+| Path | Role |
+|------|------|
+| **`scripts/init-sda.mjs`** | Interactive / CI setup: BMad install + config, or git clone fallback; writes **`.sdlc/config.yaml`**. |
+| **`package.json`** | **`npm run init`** → wizard; **`engines.node`** `>=20`. |
+| **`bmad-sda-orchestrate/`** | Pipeline entry / resume; **`resources/config-schema.md`** describes `.sdlc/config.yaml`. |
+| **`bmad-sda-groom/`** … **`bmad-sda-scaffold/`** | Phase skills (SKILL + `bmad-manifest.json` + templates where applicable). |
+| **`bmad-sda-pm/`**, **`bmad-sda-architect/`**, **`bmad-sda-dev/`** | Persona entry skills. |
+| **`bmad-sda-ui-mock/`** | Optional UI mock skill (not in the main 9-phase table). |
+| **`templates/`** | Shared design template(s); paths in config are relative to **`sda.module_path`**. |
+| **`knowledge_base/`** | Optional sample KB + **`kb_index.json`** for `knowledge_base` config. |
+| **`SAMPLE_USAGE.md`** | Walkthrough prompts and expected artifacts. |
+
 ## Prerequisites
 
 Before installing:
 
-- BMAD runtime available in your environment
-- A target repository where the generated artifacts and code should live
-- A populated `.sdlc/config.yaml` in the target project describing stack, directories, conventions, and models
-- **BMad Method CLI** (optional): [Node.js](https://nodejs.org) **20+** and `npx` if you install via `npx bmad-method install` (see Option 3)
+- A **BMad-compatible environment** (e.g. **Cursor** or **Claude Code** with skills enabled) when you use tool integration from **`npx bmad-method install`**.
+- A **target application repository** where generated code and **`.sdlc/`** artifacts should live.
+- **`.sdlc/config.yaml`** populated for your stack (use [Quick setup](#quick-setup-interactive-wizard) to generate one, or copy from [Configuration](#configuration)).
+- **[Node.js 20+](https://nodejs.org)** for the init wizard and for **`npx bmad-method install`**. **`git`** on `PATH` is required only for the wizard’s **no-npm** fallback (clone path).
 
 ## Installation
 
-The SDA module is a standalone project. It does **not** need to live inside your target project — it just needs to be reachable by path.
+The SDA module is a standalone project. It does **not** need to live inside your target project — it just needs to be reachable by path. Read **[About this repository](#about-this-repository)** and **[BMad Method (official installer)](#bmad-method-official-installer)** first if you are new to BMad vs this repo.
+
+### Quick setup (interactive wizard)
+
+From a clone of this repository, run a single **npm init–style** flow. It always asks for **directories** (application root, BMad install root when using npm, clone destination when using git), then writes **`.sdlc/config.yaml`** with **`sda.module_path`**, Jira placeholder, and a **stack preset**: **`ruby-react`** (Rails + React), **`python-react`** (FastAPI + React), or **`python-api`** (FastAPI + React under `web/`).
+
+Requirements: **Node.js 20+**.
+
+**If npm is on your PATH:** the wizard runs **`npx bmad-method install`** with **`--modules bmm`** and **`--custom-source`** set to your SDA skills directory (this repo by default), then writes config. You choose BMad tools (e.g. `cursor`).
+
+**If npm is not found:** the wizard uses **git clone** for the SDA repo. You are prompted for **Git URL** and **clone destination**; set **`BMAD_SDLC_GIT_URL`** in the environment for a default URL, or paste your org’s clone URL. Non-interactive **`--yes`** without npm requires **`BMAD_SDLC_GIT_URL`** or **`--git-url=`** plus **`--clone-to=`**.
+
+```bash
+cd /path/to/bmad-sdlc-module
+npm run init
+# or:
+node scripts/init-sda.mjs
+```
+
+Non-interactive (requires a valid **`--custom-source`** when npm exists, or **`git`** + **`--clone-to`** when npm is missing):
+
+```bash
+npm run init -- --yes --dir=/path/to/your-app --preset=ruby-react
+npm run init -- --yes --dir=/path/to/your-app --custom-source=/path/to/bmad-sdlc-module --bmad-dir=/path/to/your-app
+# Without npm (uses git):
+BMAD_SDLC_GIT_URL=https://github.com/your-org/bmad-sdlc-module.git npm run init -- --yes --dir=/path/to/your-app --clone-to=/path/to/bmad-sdlc-module
+```
+
+Use **`--force`** to overwrite an existing `.sdlc/config.yaml`. Presets: **`ruby-react`**, **`python-react`**, **`python-api`**.
+
+Environment variables for CI: **`BMAD_SDA_TARGET`**, **`BMAD_SDA_BMAD_DIR`**, **`BMAD_SDA_CUSTOM_SOURCE`**, **`BMAD_SDA_TOOLS`**, **`BMAD_SDA_PRESET`**, **`BMAD_SDA_ARTIFACT_DIR`**, **`BMAD_SDA_CLONE_TO`**, **`BMAD_SDLC_GIT_URL`**.
+
+After this wizard, when **npm** was used, you normally **do not** need to repeat **Option 3** for the same **`--directory`** / **`--custom-source`** paths—the installer has already run.
 
 ### Option 1: Clone as a sibling project (recommended for teams)
 
@@ -71,13 +168,13 @@ cp -r /path/to/bmad-sdlc-module ./_bmad
 #     module_path: ./_bmad
 ```
 
-### Option 3: BMad Method installer (Cursor / Claude Code skills)
+### Option 3: BMad Method installer only (manual)
 
-Use the official [BMad Method](https://docs.bmad-method.org/how-to/install-bmad/) installer to wire this repo into your IDE as **custom module** skills (`_bmad/`, `.cursor/skills/`, etc.). This repo matches **direct discovery**: the root contains multiple `bmad-sda-*/SKILL.md` trees, so the installer treats the path as one module whose skills sit **alongside** stock BMAD skills (the `bmad-sda-*` prefix avoids colliding with unrelated skill names).
+Use this if you are **not** using [Quick setup](#quick-setup-interactive-wizard) and want to run the upstream installer yourself. Full behavior, flags, and post-install checks are in **[BMad Method (official installer)](#bmad-method-official-installer)** above.
 
-**Interactive:** From your **target project** directory, run `npx bmad-method install`. Complete official modules and tools as prompted. When asked for a **custom source** (Git URL or local path), provide this repository—for example an HTTPS or SSH clone URL, or an absolute or `~/`-style path to your working copy.
+**Interactive:** From your **target project**, run `npx bmad-method install`, select modules and tools, then add this repo when prompted for a **custom source** (HTTPS, SSH, `~/…`, or local path to a clone).
 
-**Non-interactive — SDA module only** (core + custom; no `bmm`):
+**Non-interactive — core + custom SDA only** (no official `bmm`):
 
 ```bash
 npx bmad-method install \
@@ -87,9 +184,7 @@ npx bmad-method install \
   --yes
 ```
 
-Use `claude-code`, `cursor`, or `claude-code,cursor` for `--tools`. Use `--tools none` if you want to skip IDE integration.
-
-**Non-interactive — official BMad Method + this module** (typical combined stack):
+**Non-interactive — `bmm` + this module** (typical):
 
 ```bash
 npx bmad-method install \
@@ -100,15 +195,13 @@ npx bmad-method install \
   --yes
 ```
 
-**After install — `sda.module_path`:** The orchestrator resolves skills and templates from `sda.module_path` (the directory that **contains** `bmad-sda-orchestrate/`). For a **local** `--custom-source`, BMad references that path on disk—set `sda.module_path` to the **same path** you passed to `--custom-source`. For a **Git URL** install, locate the installed module under your project (often under `_bmad/`), find `bmad-sda-orchestrate`, and set `module_path` to **its parent directory**. Add or update `.sdlc/config.yaml` accordingly (see [Configuration](#configuration)).
+Then set **`sda.module_path`** in **`.sdlc/config.yaml`** as described in the BMad Method section and [Configuration](#configuration).
 
-**Updates:** Refresh installed modules from their sources:
+**Updates:**
 
 ```bash
 npx bmad-method install --directory /path/to/your-project --action quick-update --yes
 ```
-
-**Further reading:** [Install custom and community modules](https://docs.bmad-method.org/how-to/install-custom-modules/), [Non-interactive installation](https://docs.bmad-method.org/how-to/non-interactive-installation/).
 
 ## Configuration
 
@@ -120,7 +213,8 @@ project:
   artifact_dir: .sdlc
 
 sda:
-  # Where the SDA module lives (absolute or relative). After Option 3 with a local --custom-source, this is usually the same path you passed to --custom-source.
+  # Directory containing bmad-sda-orchestrate/ (absolute or relative to project root).
+  # After a local --custom-source install, this is usually the same path passed to --custom-source.
   module_path: /path/to/bmad-sdlc-module
 
 stack:
@@ -309,6 +403,7 @@ Or start with natural language, such as: `start SDLC`.
 | `bmad-sda-tdd` | Generate failing tests (red phase) |
 | `bmad-sda-code-review` | Review TDD or generated code output |
 | `bmad-sda-scaffold` | Generate source code to satisfy tests (`GC`) |
+| `bmad-sda-ui-mock` | Optional UI mock generation (supporting skill) |
 
 ## Outputs and Project Layout
 
@@ -381,6 +476,7 @@ Before publishing to other repos or teams:
 - Verify `sda.module_path` is correct (absolute path, or relative to the target project root)
 - Run `ls <sda.module_path>/bmad-sda-orchestrate/` to confirm the module is accessible
 - If using a relative path, ensure you're running from the target project root
+- After a BMad Method install, run the **`bmad-help`** skill to confirm tool wiring (see [BMad Method (official installer)](#bmad-method-official-installer))
 
 ### Generated files appear in the wrong directory
 
