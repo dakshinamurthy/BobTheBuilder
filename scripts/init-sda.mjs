@@ -13,12 +13,16 @@
 
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { fileURLToPath } from "node:url";
 
 const CONFIG_REL = path.join(".sdlc", "config.yaml");
+const BMAD_REGISTRY_DIR = path.join(os.homedir(), ".bmad");
+const BMAD_PROJECTS_FILE = path.join(BMAD_REGISTRY_DIR, "projects.json");
+const BMAD_STATE_FILE = path.join(BMAD_REGISTRY_DIR, "state.json");
 
 /** Set in CI or shell when using git fallback (no npm). Interactive mode prompts if unset. */
 const DEFAULT_GIT_URL = process.env.BMAD_SDLC_GIT_URL || "";
@@ -332,6 +336,65 @@ function parseStackMenu() {
   3) ${STACK_PRESETS["python-api"].label}`;
 }
 
+function readJsonSafe(file, fallback) {
+  if (!fs.existsSync(file)) return fallback;
+  try {
+    const raw = fs.readFileSync(file, "utf8").trim();
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+}
+
+function deriveProjectName(rootAbs) {
+  const base = path.basename(rootAbs).replace(/[^a-zA-Z0-9._-]/g, "-");
+  return /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(base) ? base : `project-${Date.now().toString(36)}`;
+}
+
+function registerInProjectRegistry({ targetAbs, projectName, makeCurrent }) {
+  const registry = readJsonSafe(BMAD_PROJECTS_FILE, { version: 1, projects: [] });
+  if (!Array.isArray(registry.projects)) registry.projects = [];
+  const rootAbs = path.resolve(targetAbs);
+  const existing = registry.projects.find((p) => path.resolve(p.root) === rootAbs);
+  let entryName;
+  const now = new Date().toISOString();
+  if (existing) {
+    existing.last_active = now;
+    entryName = existing.name;
+  } else {
+    let name = projectName && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(projectName)
+      ? projectName
+      : deriveProjectName(rootAbs);
+    if (registry.projects.find((p) => p.name === name)) {
+      let n = 2;
+      while (registry.projects.find((p) => p.name === `${name}-${n}`)) n++;
+      name = `${name}-${n}`;
+    }
+    registry.projects.push({
+      name,
+      root: rootAbs,
+      added: now,
+      last_active: now,
+      notes: "",
+    });
+    entryName = name;
+  }
+  writeJson(BMAD_PROJECTS_FILE, registry);
+  if (makeCurrent) {
+    writeJson(BMAD_STATE_FILE, {
+      version: 1,
+      current_project: entryName,
+      updated: now,
+    });
+  }
+  return { name: entryName, isNew: !existing };
+}
+
 async function main() {
   const flags = parseArgs(process.argv.slice(2));
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -562,6 +625,19 @@ async function main() {
     );
   } else {
     console.log(`SDA module_path (resolved):\n  ${path.resolve(targetAbs, modulePath)}\n`);
+  }
+
+  try {
+    const reg = registerInProjectRegistry({
+      targetAbs,
+      projectName,
+      makeCurrent: true,
+    });
+    console.log(
+      `Registered in project switcher${reg.isNew ? "" : " (already present, refreshed)"}:\n  ~/.bmad/projects.json\n  Current project: ${reg.name}\n  List with:  node ${path.relative(targetAbs, path.join(selfModuleRoot || ".", "scripts", "bmad-projects.mjs")) || "scripts/bmad-projects.mjs"} list\n`
+    );
+  } catch (err) {
+    console.warn(`(Skipped project-switcher registration: ${err?.message || err})`);
   }
 }
 

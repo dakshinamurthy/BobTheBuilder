@@ -20,12 +20,13 @@ This README is written as a complete user guide for first-time setup and day-to-
 
 ## What You Get
 
-The module provides a 9-phase pipeline:
+The module provides a structured pipeline with human review gates between phases:
 
 | # | Phase | Skill | Output |
 |---|---|---|---|
-| 1 | Feature Grooming | `bmad-sda-groom` | `feature-spec.md` |
+| 1 | Feature Grooming | `bmad-sda-groom` | `feature-spec.md` (+ `prompt.md` if AI-driven) |
 | 2 | Technical Design | `bmad-sda-design` | `technical-design.md` |
+| 2b | **Security Review** | `bmad-sda-security-review` | `security-review.md` |
 | 3 | User Flows | `bmad-sda-user-flows` | `user-flows.md` |
 | 4 | Test Plan | `bmad-sda-test-plan` | `test-plan.md` |
 | 5 | Task Breakdown | `bmad-sda-task-breakdown` | `tasks.md` |
@@ -35,7 +36,18 @@ The module provides a 9-phase pipeline:
 | 8 | Review Code | `bmad-sda-code-review` | `review-code.md` |
 | 9 | Jira Sync | orchestrator-driven | `jira-sync.md` (tasks + test cases in Jira) |
 
-Optional / supporting skills (not in the numbered pipeline above): **`bmad-sda-ui-mock`**.
+Optional / supporting skills (not in the numbered pipeline above): **`bmad-sda-ui-mock`** (renders wireframe and high-fidelity mocks at phases 1a / 2a when used).
+
+### Security in the pipeline
+
+The **Architect** persona owns both Technical Architecture **and** Security. Security is woven through the pipeline rather than tacked on at the end:
+
+- **Phase 1 — Grooming** runs a lightweight, **non-blocking** security challenge. Concerns are recorded as `SC-NNN` callouts in `feature-spec.md` §11 and forwarded to Phase 2b. Groom also detects whether the feature is **AI-driven**, and if so, produces a draft `prompt.md` (system prompt, user template, tool definitions, untrusted-content wrapping, refusal rules) in the artifact directory. The feature is tagged with its AI Surface Kind, planned provider/model, untrusted-content sources, tool-calling profile, and data classification.
+- **Phase 2b — Security Review** runs an independent review of the technical design covering OWASP Top 10, CWE Top 25, and the **OWASP LLM Top 10** (direct + indirect **prompt injection**, insecure output handling, hallucinated dependencies / **slopsquatting**, excessive agency, sensitive-data-in-prompts). Every groom callout MUST be Resolved, Waived, or Carried Forward in the review's findings. For AI-driven features, Phase 2b reads `prompt.md` and emits concrete prompt edits as part of its hand-off notes. Findings flow forward as explicit hand-off notes consumed by user flows, test plan, TDD, scaffold, and code review.
+- **Phase 4 — Test Plan** carries those findings into mandatory `TC-SEC-` (traditional) and `TC-SEC-AI-` (LLM-specific) test cases, including direct + indirect prompt injection, insecure output handling, system-prompt extraction probes, excessive-agency gating, and slopsquatting checks.
+- **Phase 6 — TDD** generates runnable security tests with concrete payloads against a mocked LLM gateway (no real provider calls in unit / integration security tests). Prompt-injection tests are anchored to the canonical prompts in `prompt.md`.
+- **Phase 7 — Scaffold** applies secure-by-default code-generation rules (parameterized queries, contextual output encoding, secret hygiene, untrusted-content wrapping for prompts, no direct provider SDK calls, no invented dependencies / APIs). For AI-driven features, scaffold uses the prompts in `prompt.md` verbatim — no silent edits.
+- **Phases 6a / 8 — Code Review** apply an explicit security checklist (traditional + AI / LLM) and **Block** on any auth-bypass, injection, hardcoded secret, slopsquatted package, hallucinated API, excessive-agency violation, or sensitive-data-in-prompt finding.
 
 Key characteristics:
 
@@ -361,9 +373,10 @@ Using an explicit path is recommended for distribution because it avoids ambigui
    - Select `GF` (Groom Feature)
 3. Move through architect phases:
    - `DF` (Design Feature)
+   - `SR` (Security Review — independent review of the design covering OWASP Top 10 + LLM Top 10)
    - `UF` (User Flows)
 4. Create validation and execution plan:
-   - `TP` (Test Plan)
+   - `TP` (Test Plan — includes mandatory `TC-SEC-` and `TC-SEC-AI-` cases driven by `SR` findings)
    - `TB` (Task Breakdown)
 5. Move to development:
    - `TD` (Generate TDD)
@@ -380,7 +393,7 @@ At each phase, review the generated artifact before proceeding.
 | Persona | Invoke | Common actions |
 |---|---|---|
 | Product Manager | `bmad-sda-pm` | `GF`, `TP`, start/resume flow |
-| Technical Architect | `bmad-sda-architect` | `DF`, `UF`, `TB` |
+| Architect (Technical & Security) | `bmad-sda-architect` | `DF`, `SR`, `UF`, `TB` |
 | Developer | `bmad-sda-dev` | `TD`, `RT`, `GC`, `RC` |
 
 ### Orchestrator mode (single entry point)
@@ -397,13 +410,15 @@ Or start with natural language, such as: `start SDLC`.
 |---|---|
 | `bmad-sda-groom` | Create feature spec |
 | `bmad-sda-design` | Produce technical design |
-| `bmad-sda-user-flows` | Map user paths and edge cases |
-| `bmad-sda-test-plan` | Build comprehensive test plan |
+| `bmad-sda-security-review` | Independent security review (OWASP Top 10 + LLM Top 10), produces `security-review.md` |
+| `bmad-sda-user-flows` | Map user paths and edge cases (and abuse paths from security review) |
+| `bmad-sda-test-plan` | Build comprehensive test plan including `TC-SEC-` and `TC-SEC-AI-` cases |
 | `bmad-sda-task-breakdown` | Create implementable tasks with dependencies |
-| `bmad-sda-tdd` | Generate failing tests (red phase) |
-| `bmad-sda-code-review` | Review TDD or generated code output |
-| `bmad-sda-scaffold` | Generate source code to satisfy tests (`GC`) |
+| `bmad-sda-tdd` | Generate failing tests (red phase) — includes runnable security tests |
+| `bmad-sda-code-review` | Review TDD or generated code output (security checklist for traditional + LLM risks) |
+| `bmad-sda-scaffold` | Generate source code to satisfy tests (`GC`) under secure-by-default rules |
 | `bmad-sda-ui-mock` | Optional UI mock generation (supporting skill) |
+| `bmad-sda-projects` | Project switcher: list / add / switch / status / doctor across multiple BMAD projects |
 
 ## Outputs and Project Layout
 
@@ -414,10 +429,12 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
   config.yaml
   my-feature/
     progress.yaml
-    feature-spec.md
+    feature-spec.md           # Includes §10 AI-Driven Profile + §11 Security Callouts (groom)
+    prompt.md                 # Only for AI-driven features — canonical LLM prompt(s), tools, untrusted-content wrapping
     technical-design.md
+    security-review.md        # Architect (Security) — OWASP Top 10 + LLM Top 10 findings, groom-callout resolutions, prompt edits
     user-flows.md
-    test-plan.md
+    test-plan.md              # Includes TC-SEC- and TC-SEC-AI- security cases
     tasks.md
     review-tdd.md
     review-code.md
@@ -426,6 +443,171 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
 ```
 
 Test files and source files are written to your actual project directories based on `stack.backend.test_dir`, `stack.frontend.test_dir`, and `source_dirs`.
+
+## Project Switcher (working on multiple projects)
+
+When you have more than one BMAD-driven project on your machine, the **project switcher** keeps track of them so you can hop between them without remembering paths.
+
+State lives **per-user** under `~/.bmad/`:
+
+| File | Purpose |
+|------|---------|
+| `~/.bmad/projects.json` | Registry of projects: `name`, `root`, `added`, `last_active`, `notes`. |
+| `~/.bmad/state.json` | Active-project pointer (`current_project`) used by the orchestrator when no `.sdlc/config.yaml` is present in the cwd. |
+
+Each entry stores **only** the friendly name and the absolute root. Everything else (Jira key, `sda.module_path`, artifact dir, feature progress) is read on demand from the project's own `.sdlc/config.yaml`, so the registry can never go stale.
+
+### CLI usage
+
+From inside this repo:
+
+```bash
+npm run projects                                       # list all projects
+npm run projects -- current                            # show the active one
+npm run projects -- add --path=/path/to/app --current  # register and make current
+npm run projects -- switch project-name                # set active project
+npm run projects -- status                             # feature progress for current
+npm run projects -- doctor                             # health-check every project
+npm run projects -- remove project-name --yes
+npm run projects -- rename old-name new-name
+npm run projects -- path                               # print just the root path
+```
+
+From anywhere on disk (works without an SDA-repo cwd):
+
+```bash
+node /path/to/bmad-sdlc-module/scripts/bmad-projects.mjs list
+```
+
+A useful shell alias for daily work:
+
+```bash
+alias bmad-projects="node /path/to/bmad-sdlc-module/scripts/bmad-projects.mjs"
+# Jump into the current project:
+cd "$(bmad-projects path)"
+```
+
+### IDE / agent usage
+
+The **`bmad-sda-projects`** skill exposes the same operations through a menu when you invoke it inside Cursor / Claude Code:
+
+| Menu | Action |
+|------|--------|
+| `[LP]` | List projects |
+| `[CP]` | Current project |
+| `[AP]` | Add project |
+| `[SP]` | Switch project |
+| `[ST]` | Status (current project's features) |
+| `[MV]` | Rename project |
+| `[RP]` | Remove project (does NOT delete files) |
+| `[DR]` | Doctor (health-check all) |
+| `[PP]` | Print path |
+
+### Auto-registration
+
+`npm run init` automatically registers the project it sets up and marks it current. You only need `[AP] Add Project` for projects that already have a `.sdlc/config.yaml` from a different setup path.
+
+### Orchestrator integration
+
+The orchestrator's setup looks for `.sdlc/config.yaml` in three places, in order:
+
+1. The **current working directory** (most explicit).
+2. The **active project root** from `~/.bmad/state.json` (lets you launch the orchestrator from anywhere as long as you've set a current project).
+3. **Prompt the user** to create one (and auto-register it).
+
+This means the typical multi-project workflow becomes:
+
+```bash
+bmad-projects switch my-app          # set active
+cd "$(bmad-projects path)"           # jump there
+# … run bmad-sda-orchestrate or any phase skill in your IDE …
+
+bmad-projects switch other-app       # switch context
+cd "$(bmad-projects path)"
+```
+
+### What does NOT happen
+
+- The CLI never modifies your shell working directory — only the user can `cd`. The output always tells you the absolute path so you can copy / substitute it.
+- Removing a project from the registry does **not** delete any files on disk.
+- The registry never caches Jira keys, model choices, or artifact dirs — those are always read live from the project's `.sdlc/config.yaml`.
+
+## Phase Boundary Protocol
+
+Every phase (except Phase 1 Groom and Phase 9 Jira Sync) ends with a two-step protocol the orchestrator runs **before** the next phase begins. This is a deliberate slowdown — the slowdown is the point.
+
+### 1. Back-propagation review (explicit, never automatic)
+
+After each completed phase, the orchestrator asks:
+
+```
+End of <phase>. Quick back-propagation check:
+
+Did anything you decided / discovered in <phase> imply updates to:
+  - feature-spec.md
+  - technical-design.md
+  - <other upstream artifacts as applicable>
+  - prompt.md (AI-driven only)
+
+Options:
+  [N] No upstream impact. Proceed.
+  [Y] Yes — list the upstream changes to make.
+  [D] Defer — record as accepted drift (no edits, no rerun).
+  [V] View diff of <phase>'s artifact since last approval before deciding.
+```
+
+- **Tech-spec edits never silently rewrite the feature spec.** Even when you pick `[Y]`, the orchestrator proposes the upstream edit as a unified diff and waits for a per-file approval before applying it.
+- If you do apply an upstream edit, the orchestrator runs the **drift detector** (`scripts/bmad-drift.mjs`) and lists every downstream phase that consumed the previous version, with the *specific* changed input per phase. You then choose `[A]` mark all stale, `[S]` mark a subset, or `[N]` accept the drift. Re-running stale phases is your choice — never automatic.
+- `[D]` (Defer) records the divergence as accepted drift in `progress.yaml`. All deferred drift is replayed back to you in the final pipeline summary so nothing is silently forgotten.
+
+### 2. Plan-Mode hand-off before the next phase
+
+Before the orchestrator launches the next phase, it switches the IDE into **Plan Mode** via `SwitchMode` and presents a short plan:
+
+- **Phase**: name and number
+- **Skill**: `bmad-sda-<phase>` (with absolute path)
+- **Model**: which of `models.thinking` / `models.generation` / `models.review`
+- **Inputs**: artifacts being passed to the sandbox
+- **Output**: artifact the sandbox will write
+- **Stale phases** (if any): list of upstream-impacted phases the user already chose to mark stale
+
+You confirm, refine, or stop the plan in Plan Mode. Only after you confirm does the orchestrator switch back to Agent Mode and run the phase. This means:
+
+- No tool call ever fires for the next phase without your explicit go-ahead at the boundary.
+- Refining the plan (different inputs, skip a UI mock, re-run a stale phase first) happens in Plan Mode where the orchestrator cannot accidentally start writing files.
+
+### Resume across sessions
+
+If you quit and resume later, the orchestrator detects any phase whose back-propagation review was never completed (`back_propagation.reviewed: false` in `progress.yaml`) and runs the prompt for that phase before continuing. The Plan-Mode hand-off also fires unconditionally at every resume that has a next phase.
+
+### Forward-cascade drift detection (`inputs.json`)
+
+The orchestrator records a fingerprint of every phase's inputs in `<artifact_dir>/<feature-slug>/inputs.json`, and runs `scripts/bmad-drift.mjs check` automatically:
+
+- on every resume that has completed phases,
+- after any back-propagation edit applied in Step B above,
+- when you ask for it directly.
+
+If any upstream artifact (markdown spec, design doc, security review, etc.) has been edited since a downstream phase ran — whether through Step B, an external editor, or a previous session — `bmad-drift check` lists each stale phase along with the specific changed input. The orchestrator then runs the same `[A]/[S]/[N]` prompt and records the choice.
+
+You can also invoke the drift detector directly:
+
+```bash
+# Inside this repo:
+npm run drift -- check        --root /path/to/project --feature my-feature
+npm run drift -- impact       --root /path/to/project --feature my-feature --artifact feature-spec.md
+npm run drift -- snapshot     --root /path/to/project --feature my-feature --phase design
+npm run drift -- snapshot-all --root /path/to/project --feature my-feature
+
+# From anywhere:
+node /path/to/bmad-sdlc-module/scripts/bmad-drift.mjs check --root . --feature my-feature
+```
+
+Scope (v1):
+
+- **Tracked**: every markdown artifact in Context Accumulation, plus `prompt.md` for AI-driven features.
+- **Not tracked**: `.sdlc/config.yaml` (config edits don't raise drift), `ui-mock.html` (render artifact), source / test directories (still gated by the orchestrator's normal phase-6 / 6a / 7 / 8 approvals).
+- **Stale-state semantics**: a phase moves to `status: stale_review_needed` when its inputs change. Re-running that phase clears it back to `completed` automatically; `bmad-drift snapshot` runs at the end of every successful phase to keep the cascade self-healing.
 
 ## Resume Behavior
 
@@ -443,10 +625,10 @@ If a phase was partially completed, rerun that phase command and continue from t
 ## Recommended Team Workflow
 
 1. Product owner or PM runs `GF`.
-2. Architect owns `DF` and `UF`.
-3. PM/QA aligns on `TP`.
-4. Engineer performs `TB`, `TD`, `GC`.
-5. Independent reviewer runs `RT` and `RC`.
+2. Architect owns `DF`, `SR` (Security Review), and `UF`.
+3. PM/QA aligns on `TP` (security cases inherited from `SR` are mandatory).
+4. Engineer performs `TB`, `TD`, `GC` under the secure-by-default rules.
+5. Independent reviewer runs `RT` and `RC`; security findings escalate to **Block** by default (see `bmad-sda-code-review` security-severity floor).
 6. Merge only after review artifacts are approved.
 
 This division keeps accountability clear and reduces single-agent bias.

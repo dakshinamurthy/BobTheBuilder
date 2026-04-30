@@ -8,6 +8,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "init": "node scripts/init-sda.mjs"
+    "init": "node scripts/init-sda.mjs",
+    "projects": "node scripts/bmad-projects.mjs",
+    "drift": "node scripts/bmad-drift.mjs"
   }
 }

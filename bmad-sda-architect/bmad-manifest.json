@@ -38,20 +38,32 @@
       "phase-name": "planning",
       "after": ["design-feature"],
       "is-required": false,
-      "before": ["map-user-flows"],
+      "before": ["security-review", "map-user-flows"],
       "output-location": "{artifact_dir}/{feature-slug}/ui-mock.html",
       "parameters": {
         "fidelity": "high-fidelity"
       }
     },
     {
+      "name": "security-review",
+      "menu-code": "SR",
+      "description": "Independent security review of the feature design. Covers OWASP Top 10, CWE Top 25, and OWASP LLM Top 10 (direct + indirect prompt injection, insecure output handling, slopsquatting, excessive agency). Produces hand-off notes consumed by user flows, test plan, TDD, scaffold, and code review.",
+      "skill-name": "bmad-sda-security-review",
+      "supports-headless": false,
+      "phase-name": "review",
+      "after": ["design-feature", "ui-mock-hifi"],
+      "is-required": true,
+      "before": ["map-user-flows", "create-test-plan"],
+      "output-location": "{artifact_dir}/{feature-slug}/security-review.md"
+    },
+    {
       "name": "map-user-flows",
       "menu-code": "UF",
-      "description": "Identify and document all user flows with Mermaid diagrams and requirement traceability.",
+      "description": "Identify and document all user flows with Mermaid diagrams and requirement traceability, including abuse / failure paths surfaced by security review.",
       "skill-name": "bmad-sda-user-flows",
       "supports-headless": false,
       "phase-name": "planning",
-      "after": ["design-feature"],
+      "after": ["design-feature", "security-review"],
       "is-required": true,
       "before": ["create-test-plan"],
       "output-location": "{artifact_dir}/{feature-slug}/user-flows.md"
