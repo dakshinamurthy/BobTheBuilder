@@ -152,7 +152,9 @@ BMAD_SDLC_GIT_URL=https://github.com/your-org/bmad-sdlc-module.git npm run init 
 
 Use **`--force`** to overwrite an existing `.sdlc/config.yaml`. Presets: **`ruby-react`**, **`python-react`**, **`python-api`**.
 
-Environment variables for CI: **`BMAD_SDA_TARGET`**, **`BMAD_SDA_BMAD_DIR`**, **`BMAD_SDA_CUSTOM_SOURCE`**, **`BMAD_SDA_TOOLS`**, **`BMAD_SDA_PRESET`**, **`BMAD_SDA_ARTIFACT_DIR`**, **`BMAD_SDA_CLONE_TO`**, **`BMAD_SDLC_GIT_URL`**.
+The wizard also asks whether to enable the **artifact ledger** (a separate versioned repo that records every approved phase). Skip it for now and turn it on later by editing `.sdlc/config.yaml -> artifacts.enabled` — see [Artifact Versioning](#artifact-versioning-optional). Non-interactive flags: `--artifacts`, `--artifacts-repo=`, `--artifacts-mode=org_wide|per_project|per_team`, `--artifacts-project=`, `--artifacts-team=`, `--artifacts-auth=ssh|app|pat`. Or `--no-artifacts` to skip the prompt.
+
+Environment variables for CI: **`BMAD_SDA_TARGET`**, **`BMAD_SDA_BMAD_DIR`**, **`BMAD_SDA_CUSTOM_SOURCE`**, **`BMAD_SDA_TOOLS`**, **`BMAD_SDA_PRESET`**, **`BMAD_SDA_ARTIFACT_DIR`**, **`BMAD_SDA_CLONE_TO`**, **`BMAD_SDLC_GIT_URL`**, **`BMAD_ARTIFACTS_REPO`**, **`BMAD_ARTIFACTS_MODE`**, **`BMAD_ARTIFACTS_PROJECT`**, **`BMAD_ARTIFACTS_TEAM`**, **`BMAD_ARTIFACTS_AUTH`**, **`BMAD_ARTIFACTS_TOKEN`**.
 
 After this wizard, when **npm** was used, you normally **do not** need to repeat **Option 3** for the same **`--directory`** / **`--custom-source`** paths—the installer has already run.
 
@@ -609,6 +611,94 @@ Scope (v1):
 - **Not tracked**: `.sdlc/config.yaml` (config edits don't raise drift), `ui-mock.html` (render artifact), source / test directories (still gated by the orchestrator's normal phase-6 / 6a / 7 / 8 approvals).
 - **Stale-state semantics**: a phase moves to `status: stale_review_needed` when its inputs change. Re-running that phase clears it back to `completed` automatically; `bmad-drift snapshot` runs at the end of every successful phase to keep the cascade self-healing.
 
+## Artifact Versioning (optional)
+
+When the artifact ledger is enabled, every approved phase becomes a git commit in a separate repo (typically `bmad-sdlc-artifacts`). After each phase the orchestrator asks `Push to artifacts repo? [Y/n/later/never]`. Anyone in the org can later fetch the latest artifacts for any feature with one command.
+
+### What you get
+
+- Every phase commit is preserved in the artifacts repo (full diff history per spec/design/test-plan).
+- Branches in the artifacts repo mirror your source feature branches; merging to `main` triggers a GitHub Action that cuts `artifacts/<project>/<feature>/vMAJOR.MINOR.PATCH` and updates `latest` aliases.
+- A `<project>/.index.json` manifest is regenerated on every release so `list` is fast.
+- Per-phase commit pins (`progress.yaml -> phases.<x>.artifact_commit`) let any reviewer reproduce exactly what they reviewed.
+
+### Setup
+
+1. The org-wide artifacts ledger lives at **[`highspot/bmad-sdlc-artifacts`](https://github.com/highspot/bmad-sdlc-artifacts)**. If it isn't bootstrapped yet, copy the starter into it once:
+
+   ```bash
+   git clone git@github.com:highspot/bmad-sdlc-artifacts.git
+   cp -r /path/to/bmad-sdlc-module/templates/artifacts-repo/. bmad-sdlc-artifacts/
+   cd bmad-sdlc-artifacts && git checkout -b chore/bootstrap
+   git add . && git commit -m "chore: starter from bmad-sdlc-module"
+   git push -u origin chore/bootstrap
+   gh pr create --fill --base main
+   ```
+
+   You only do this once per ledger repo. Subsequent BMAD runs just push feature branches into it.
+
+2. Enable in your project's `.sdlc/config.yaml` (the `npm run init` wizard offers this with this URL pre-filled; or edit by hand):
+
+   ```yaml
+   artifacts:
+     enabled: true
+     mode: org_wide
+     repo: git@github.com:highspot/bmad-sdlc-artifacts.git
+     project_slug: nutella
+     prompt_after_each_phase: true
+     default_answer: Y
+     auth:
+       method: ssh_deploy_key
+   ```
+
+3. Run BMAD as usual. After each approval you'll see:
+
+   ```text
+   Phase 'design' approved. Push technical-design.md to bmad-sdlc-artifacts? [Y/n/later/never]
+   ```
+
+### CLI for anyone (consumers)
+
+```bash
+# List all features in your project and their latest released version
+node scripts/sync-artifacts.mjs list --project nutella
+
+# Show every released tag plus the in-flight branch HEAD
+node scripts/sync-artifacts.mjs versions --feature stale-draft-reminders
+
+# Fetch the latest released artifacts into .sdlc/<feature>/
+node scripts/sync-artifacts.mjs fetch --feature stale-draft-reminders
+
+# Pin to a specific version
+node scripts/sync-artifacts.mjs fetch --feature stale-draft-reminders --version v1.0.0
+
+# Reproduce what the reviewer saw at Phase 6a
+node scripts/sync-artifacts.mjs fetch --feature stale-draft-reminders --version phase:review-tdd
+
+# Print one file at a version (no checkout)
+node scripts/sync-artifacts.mjs show --feature stale-draft-reminders --artifact feature-spec.md --version latest
+```
+
+Or via the package scripts: `npm run artifacts:list`, `npm run artifacts:fetch -- --feature <slug>`, etc.
+
+### Topology options
+
+| `mode` | Layout | When to use |
+|---|---|---|
+| `org_wide` (default) | One repo, paths `<project>/<feature>/...` | Several projects, one shared ledger |
+| `per_project` | One repo per source project, paths `<feature>/...` | Strict per-project isolation, separate access controls |
+| `per_team` | One repo per team, paths `<team>/<project>/<feature>/...` | Team-scoped grouping when one org-wide repo would be too noisy |
+
+Switching topology is a config-only change — same code path.
+
+### Auth
+
+- **`ssh_deploy_key`** (default) — uses your existing SSH keys; lowest friction.
+- **`github_app`** — for shared CI use; set `BMAD_GH_APP_ID` and `BMAD_GH_APP_PRIVATE_KEY`.
+- **`pat_env`** — last resort for HTTPS-only setups; set `BMAD_ARTIFACTS_TOKEN`.
+
+Secrets are never written into `.sdlc/config.yaml` — only env var names. The wizard refuses to persist a secret literal.
+
 ## Resume Behavior
 
 `progress.yaml` tracks phase state and enables resume without re-running completed work.
@@ -712,6 +802,28 @@ Yes. Say "link to EPIC HCL-1234" at any time. The orchestrator will offer natura
 ### Can I control which KB files load per phase?
 
 Yes. Use the `knowledge_base.phase_mapping` section in config to explicitly list which files each phase receives. If omitted, sensible defaults are applied automatically.
+
+### Do I have to push artifacts after every phase?
+
+No. The default is to ask `Y/n/later/never` after each approval. Pick `later` to queue the change and push it together at the next phase, or `never` to mute prompts for the rest of the run. You can also disable prompts entirely with `artifacts.prompt_after_each_phase: false` (used in CI mode where each phase auto-pushes per `push_on.<verdict>`).
+
+### My teammate started a feature on another machine. How do I pick it up?
+
+If `artifacts.enabled: true`, the orchestrator detects the missing local `.sdlc/<feature>/` directory and offers to hydrate from the artifacts repo. Or run it manually:
+
+```bash
+node scripts/sync-artifacts.mjs fetch --feature my-feature --version branch:nutella/feat/my-feature
+```
+
+The pipeline then resumes at the first non-completed phase as recorded in `progress.yaml`.
+
+### How do I switch from `org_wide` to `per_team` (or vice versa)?
+
+Edit `artifacts.mode` (and `team_slug` if applicable) in `.sdlc/config.yaml` and re-run `node scripts/sync-artifacts.mjs init --feature <slug>`. The helper creates the new branch under the new path prefix; previous tags remain valid since they're already pinned to specific commits.
+
+### Can I disable the artifact ledger after enabling it?
+
+Yes — set `artifacts.enabled: false`. Existing tags and history in the artifacts repo are not touched; the orchestrator simply stops pushing.
 
 ## License
 
