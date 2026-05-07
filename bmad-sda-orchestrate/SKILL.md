@@ -143,6 +143,7 @@ For each phase (in order):
 8. **Present for review**: Show the user a summary of what was generated, including the model used and phase cost estimate.
 9. **Ask for approval** with options: Approve / Request Changes / Skip / Stop.
 10. **Handle response**: Update `progress.yaml` and run the **End-of-Phase Protocol** (next section) before iterating to the next phase.
+11. **Offer artifact push** (only when `artifacts.enabled: true` in config — see [Artifact Versioning](#artifact-versioning-per-phase-push-to-a-separate-repo) below). Runs after the End-of-Phase Protocol completes, so any back-propagation edits are captured in the same commit.
 
 ## End-of-Phase Protocol
 
@@ -351,6 +352,70 @@ A phase has three drift states, all visible in `progress.yaml.phases.<phase>.sta
 - Auto-rerun stale phases without user confirmation. Drift detection lists; humans decide.
 - Treat *unrecorded* completed phases (i.e. completed but no `inputs.json` entry, e.g. completed in a previous SDA version) as drift. The orchestrator should backfill snapshots silently the next time the user reaches a relevant decision point and surface them in the resume prompt for transparency.
 - Hash files outside the documented scope. If you find yourself wanting to track config or source-tree edits, that's a v2 design conversation, not a quick patch.
+
+## Artifact Versioning (per-phase push to a separate repo)
+
+When `artifacts.enabled: true` in `.sdlc/config.yaml`, the orchestrator offers to push the just-approved artifact to a versioned ledger repo (default: [`highspot/bmad-sdlc-artifacts`](https://github.com/highspot/bmad-sdlc-artifacts)) after every phase. The ledger is a regular GitHub repo with branches that mirror the source feature branch and tags of the form `artifacts/<project>/<feature>/vMAJOR.MINOR.PATCH` cut on merge to `main` by a GitHub Action. See `resources/config-schema.md` for the full `artifacts:` config and the extended `progress.yaml` fields.
+
+### Step 11. Offer artifact push
+
+Insert this step at the end of the Phase Execution Loop, after the user's approval has been recorded.
+
+1. **Skip when disabled**: If `artifacts.enabled` is missing or `false`, do nothing. The pipeline behaves exactly as before.
+2. **Skip when session prompt is muted**: If `progress.yaml -> artifacts.session_prompt_disabled` is `true` (the user picked `never` earlier), do nothing.
+3. **First push of the run**: Before the first push, run `node {sda.module_path}/scripts/sync-artifacts.mjs init --feature <slug>` to clone the ledger and create the branch. This is idempotent.
+4. **Print a one-line preview**:
+
+   ```
+   Phase '<phase>' approved. Push <comma-separated changed files> to <repo>@<branch>?
+   ```
+
+5. **Prompt** with the four options (default = `artifacts.default_answer`, usually `Y`):
+
+   ```
+   [Y] push now    [n] skip this push    [later] queue for next   [never] mute for the session
+   ```
+
+   When `artifacts.prompt_after_each_phase: false`, skip the prompt and apply `push_on.<verdict>` from config (auto-push mode used in CI).
+
+6. **Handle the answer**:
+
+   | Answer | Action |
+   |---|---|
+   | `Y` | Run `sync-artifacts.mjs push --feature <slug> --phase <name> --verdict <approve\|wip\|skip\|stop>`. The helper writes a follow-up commit that pins `phases.<name>.artifact_commit` in `progress.yaml` so `fetch --version phase:<name>` resolves at any future tag. |
+   | `n` | Record `phases.<name>.push_decision: n` in `progress.yaml` and continue. The orchestrator will ask again next phase. |
+   | `later` | Append `<phase>` to `progress.yaml -> artifacts.pending_push_queue` and record `push_decision: later`. The next phase's prompt offers `flush queue (N phases)` as a sub-option that runs `sync-artifacts.mjs push-pending --feature <slug>`. |
+   | `never` | Set `progress.yaml -> artifacts.session_prompt_disabled: true`. Stop prompting for the rest of this run. The user can resume by setting it back to `false` or running `node {sda.module_path}/scripts/sync-artifacts.mjs push --feature <slug> --phase <name>` manually. |
+
+7. **Display the resolved commit SHA** (truncated, 7 chars) on success. The pin is also visible in the updated `progress.yaml`.
+
+### After SDLC complete (Phase 9)
+
+When the pipeline finishes (Phase 9 done or explicitly skipped):
+
+1. If `progress.yaml -> artifacts.pending_push_queue` is non-empty, offer: `Flush <N> queued phases as a single commit before completing? [Y/n]`. On `Y` run `sync-artifacts.mjs push-pending --feature <slug>`.
+2. If `artifacts.pr_on_complete: true` (default), prompt: `Open PR feature -> <default_branch> in the artifacts repo? [Y/n]`. On `Y` run `sync-artifacts.mjs complete --feature <slug>`.
+3. The merge of that PR triggers the artifacts repo's GitHub Action which cuts `artifacts/<project>/<feature>/vMAJOR.MINOR.PATCH`, moves the `latest` alias, and regenerates `<project>/.index.json`.
+
+### Resume / hydrate from remote
+
+If the user runs the orchestrator on a feature whose `.sdlc/<feature-slug>/` directory is missing locally but exists in the artifacts repo (e.g., a teammate's branch picked up on a fresh machine), offer:
+
+```
+Local artifact dir for '<feature>' is missing. Hydrate from <repo>@<branch>? [Y/n]
+```
+
+On `Y`, run `node {sda.module_path}/scripts/sync-artifacts.mjs fetch --feature <slug> --version branch:<branch> --dest <artifact_dir>/<slug>`. Then read `progress.yaml` and resume from the first non-completed phase.
+
+### Consumer commands (anyone can run these)
+
+- `sync-artifacts list` — table of all features in the project + their latest released version (reads `<project>/.index.json` from the artifacts repo's `main`).
+- `sync-artifacts versions --feature <slug>` — list every released tag plus the in-flight branch HEAD.
+- `sync-artifacts fetch --feature <slug> [--version latest|vX.Y.Z|<sha>|branch:<n>|phase:<name>]` — download artifacts into `--dest` (default `.sdlc/<feature>/`).
+- `sync-artifacts show --feature <slug> --artifact <file> [--version ...]` — print one file at a specific version to stdout.
+- `sync-artifacts checkout --feature <slug> --version <sel>` — alias for `fetch` that writes into `.sdlc/<feature>/`.
+
+These do NOT modify the artifacts repo.
 
 ## Jira Integration & EPIC-Driven Workflow
 
@@ -603,6 +668,14 @@ feature_profile:
   ai_surface: null          # e.g., chat-assistant, RAG, agent, classification
   prompt_artifact: null     # Path to prompt.md when ai_driven is true
   security_callouts: 0      # Count of SC-NNN callouts surfaced by groom Step 3d
+artifacts:                  # Present only when artifacts.enabled is true in config
+  repo: null                # Set on first push
+  branch: null              # Set on first push (mirrors source branch)
+  last_pushed_phase: null
+  last_pushed_sha: null
+  pending_push_queue: []
+  session_prompt_disabled: false
+  pr_url: null
 phases:
   groom: { status: pending, artifact: feature-spec.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   ui-mock-wireframe: { status: pending, artifact: ui-mock.html, fidelity: wireframe, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }

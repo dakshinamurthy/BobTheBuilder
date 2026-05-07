@@ -10,6 +10,11 @@
   "scripts": {
     "init": "node scripts/init-sda.mjs",
     "projects": "node scripts/bmad-projects.mjs",
-    "drift": "node scripts/bmad-drift.mjs"
+    "drift": "node scripts/bmad-drift.mjs",
+    "artifacts": "node scripts/sync-artifacts.mjs",
+    "artifacts:list": "node scripts/sync-artifacts.mjs list",
+    "artifacts:fetch": "node scripts/sync-artifacts.mjs fetch",
+    "artifacts:status": "node scripts/sync-artifacts.mjs status",
+    "artifacts:versions": "node scripts/sync-artifacts.mjs versions"
   }
 }

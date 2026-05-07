@@ -27,6 +27,9 @@ const BMAD_STATE_FILE = path.join(BMAD_REGISTRY_DIR, "state.json");
 /** Set in CI or shell when using git fallback (no npm). Interactive mode prompts if unset. */
 const DEFAULT_GIT_URL = process.env.BMAD_SDLC_GIT_URL || "";
 
+/** Org-wide artifacts ledger. Override anytime via --artifacts-repo= or BMAD_ARTIFACTS_REPO. */
+const DEFAULT_ARTIFACTS_REPO = "git@github.com:highspot/bmad-sdlc-artifacts.git";
+
 const STACK_PRESETS = {
   "ruby-react": {
     label: "Ruby (Rails) backend + React frontend",
@@ -98,6 +101,13 @@ function parseArgs(argv) {
     gitUrl: null,
     preset: null,
     artifactDir: null,
+    // Artifact ledger configuration
+    artifactsEnabled: null,    // true | false | null (ask)
+    artifactsRepo: null,
+    artifactsMode: null,       // org_wide | per_project | per_team
+    artifactsProject: null,
+    artifactsTeam: null,
+    artifactsAuth: null,       // ssh_deploy_key | github_app | pat_env
   };
   for (const a of argv) {
     if (a === "--yes" || a === "-y") flags.yes = true;
@@ -111,6 +121,18 @@ function parseArgs(argv) {
     else if (a.startsWith("--preset=")) flags.preset = a.slice("--preset=".length);
     else if (a.startsWith("--artifact-dir="))
       flags.artifactDir = a.slice("--artifact-dir=".length);
+    else if (a === "--no-artifacts") flags.artifactsEnabled = false;
+    else if (a === "--artifacts") flags.artifactsEnabled = true;
+    else if (a.startsWith("--artifacts-repo="))
+      flags.artifactsRepo = a.slice("--artifacts-repo=".length);
+    else if (a.startsWith("--artifacts-mode="))
+      flags.artifactsMode = a.slice("--artifacts-mode=".length);
+    else if (a.startsWith("--artifacts-project="))
+      flags.artifactsProject = a.slice("--artifacts-project=".length);
+    else if (a.startsWith("--artifacts-team="))
+      flags.artifactsTeam = a.slice("--artifacts-team=".length);
+    else if (a.startsWith("--artifacts-auth="))
+      flags.artifactsAuth = a.slice("--artifacts-auth=".length);
   }
   return flags;
 }
@@ -275,12 +297,54 @@ function resolvePresetKey(raw) {
   return STACK_PRESETS[k] ? k : "ruby-react";
 }
 
+function buildArtifactsBlock(a) {
+  if (!a || !a.enabled) {
+    return `artifacts:
+  enabled: false              # Set to true to enable the versioned artifact ledger.
+  # repo: ${DEFAULT_ARTIFACTS_REPO}
+  # mode: org_wide            # org_wide | per_project | per_team
+  # project_slug: ${yamlString(a?.projectSlug || "your-project")}
+  # default_branch: main
+  # prompt_after_each_phase: true
+  # default_answer: Y
+  # auth:
+  #   method: ssh_deploy_key  # ssh_deploy_key | github_app | pat_env
+`;
+  }
+  const repo = yamlString(a.repo);
+  const mode = yamlString(a.mode);
+  const projectSlug = yamlString(a.projectSlug);
+  const team = a.teamSlug ? `\n  team_slug: ${yamlString(a.teamSlug)}` : "";
+  const auth = yamlString(a.authMethod);
+  return `artifacts:
+  enabled: true
+  mode: ${mode}
+  repo: ${repo}
+  default_branch: main
+  project_slug: ${projectSlug}${team}
+  branch_strategy: mirror_source
+  prompt_after_each_phase: true
+  default_answer: Y
+  pr_on_complete: true
+  auth:
+    method: ${auth}
+    pat_env_var: BMAD_ARTIFACTS_TOKEN
+    github_app_id_env: BMAD_GH_APP_ID
+    github_app_key_env: BMAD_GH_APP_PRIVATE_KEY
+  approver_identity: git_config
+  attribution:
+    bot_name: bmad-sdlc-bot
+    bot_email: bmad-sdlc-bot@users.noreply.github.com
+`;
+}
+
 function buildConfigYaml({
   projectName,
   modulePath,
   jiraKey,
   artifactDir,
   stackYaml,
+  artifactsBlock,
 }) {
   const mp = yamlString(modulePath);
   const jk = yamlString(jiraKey);
@@ -317,6 +381,7 @@ e2e:
     folder: /Automated/Features
     labels: [automated, e2e]
 
+${artifactsBlock}
 conventions:
   feature_flags: none
   ci: github-actions
@@ -327,6 +392,129 @@ models:
   generation: claude-sonnet-4-20250514
   review: claude-sonnet-4-20250514
 `;
+}
+
+function slugifyName(s) {
+  return String(s)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+function resolveArtifactsMode(raw) {
+  const k = (raw || "").trim().toLowerCase();
+  if (k === "1" || k === "org" || k === "org_wide" || k === "org-wide") return "org_wide";
+  if (k === "2" || k === "per_project" || k === "per-project" || k === "project")
+    return "per_project";
+  if (k === "3" || k === "per_team" || k === "per-team" || k === "team") return "per_team";
+  return null;
+}
+
+function resolveArtifactsAuth(raw) {
+  const k = (raw || "").trim().toLowerCase();
+  if (k === "1" || k === "ssh" || k === "ssh_deploy_key") return "ssh_deploy_key";
+  if (k === "2" || k === "app" || k === "github_app") return "github_app";
+  if (k === "3" || k === "pat" || k === "pat_env") return "pat_env";
+  return null;
+}
+
+function resolveArtifactsNonInteractive(flags, projectName) {
+  // Three signals enable artifacts in --yes mode:
+  //   1) explicit --artifacts flag
+  //   2) BMAD_ARTIFACTS_REPO env var
+  //   3) --artifacts-repo=
+  const explicit = flags.artifactsEnabled === true;
+  const explicitDisable = flags.artifactsEnabled === false;
+  // When --artifacts is passed without a repo, default to the org-wide repo
+  // hosted at highspot/bmad-sdlc-artifacts. Override anytime with
+  // --artifacts-repo= or BMAD_ARTIFACTS_REPO.
+  const repo =
+    flags.artifactsRepo ||
+    process.env.BMAD_ARTIFACTS_REPO ||
+    (explicit ? DEFAULT_ARTIFACTS_REPO : null);
+  if (explicitDisable) return null;
+  if (!explicit && !repo) return null;
+  if (!repo) {
+    console.error(
+      "Artifacts enabled but no repo provided. Set --artifacts-repo=... or BMAD_ARTIFACTS_REPO."
+    );
+    process.exit(1);
+  }
+  const mode =
+    resolveArtifactsMode(flags.artifactsMode || process.env.BMAD_ARTIFACTS_MODE) ||
+    "org_wide";
+  const projectSlug =
+    flags.artifactsProject ||
+    process.env.BMAD_ARTIFACTS_PROJECT ||
+    slugifyName(projectName);
+  const teamSlug =
+    mode === "per_team"
+      ? flags.artifactsTeam || process.env.BMAD_ARTIFACTS_TEAM || null
+      : null;
+  if (mode === "per_team" && !teamSlug) {
+    console.error(
+      "mode: per_team requires --artifacts-team= or BMAD_ARTIFACTS_TEAM."
+    );
+    process.exit(1);
+  }
+  const authMethod =
+    resolveArtifactsAuth(flags.artifactsAuth || process.env.BMAD_ARTIFACTS_AUTH) ||
+    "ssh_deploy_key";
+  return { enabled: true, repo, mode, projectSlug, teamSlug, authMethod };
+}
+
+async function promptArtifacts(rl, flags, projectName) {
+  // Allow flags to short-circuit either way
+  if (flags.artifactsEnabled === false) return null;
+  const flagShortCircuit =
+    flags.artifactsRepo ||
+    flags.artifactsMode ||
+    flags.artifactsProject ||
+    flags.artifactsAuth ||
+    flags.artifactsEnabled === true ||
+    process.env.BMAD_ARTIFACTS_REPO;
+  if (flagShortCircuit) {
+    return resolveArtifactsNonInteractive(flags, projectName);
+  }
+
+  console.log(
+    "\nArtifact ledger (versioned record of every spec/design/test plan you approve)."
+  );
+  const enableRaw = await rl.question(
+    "Enable the artifact ledger? [y/N]: "
+  );
+  if (!/^y(es)?$/i.test(enableRaw.trim())) return null;
+
+  const repoRaw = await rl.question(
+    `Artifacts repo URL (ssh or https) [${DEFAULT_ARTIFACTS_REPO}]: `
+  );
+  const repo = (repoRaw.trim() || DEFAULT_ARTIFACTS_REPO).trim();
+  console.log(
+    "\nTopology:\n  1) org-wide  — single repo, paths use <project>/<feature>/\n  2) per-project — one repo per source project\n  3) per-team — single repo, paths use <team>/<project>/<feature>/"
+  );
+  const modeRaw = await rl.question("Choose [1]: ");
+  const mode = resolveArtifactsMode(modeRaw || "1") || "org_wide";
+  const defaultProject = slugifyName(projectName);
+  const projRaw = await rl.question(
+    `Project slug (path/branch prefix) [${defaultProject}]: `
+  );
+  const projectSlug = (projRaw.trim() || defaultProject).trim();
+  let teamSlug = null;
+  if (mode === "per_team") {
+    const teamRaw = await rl.question("Team slug (required for per_team): ");
+    teamSlug = teamRaw.trim();
+    if (!teamSlug) {
+      console.error("Team slug is required when mode is per_team. Skipping artifact ledger.");
+      return null;
+    }
+  }
+  console.log(
+    "\nAuth method:\n  1) ssh deploy key (default — uses your existing SSH keys)\n  2) GitHub App (env: BMAD_GH_APP_ID, BMAD_GH_APP_PRIVATE_KEY)\n  3) PAT in env var BMAD_ARTIFACTS_TOKEN"
+  );
+  const authRaw = await rl.question("Choose [1]: ");
+  const authMethod = resolveArtifactsAuth(authRaw || "1") || "ssh_deploy_key";
+  return { enabled: true, repo, mode, projectSlug, teamSlug, authMethod };
 }
 
 function parseStackMenu() {
@@ -412,6 +600,7 @@ async function main() {
   let stackKey;
   let modulePathAbs;
   let toolsChoice = "cursor";
+  let artifactsCfg = null; // Filled in below; null disables ledger
 
   if (flags.yes) {
     targetAbs = path.resolve(flags.dir || process.env.BMAD_SDA_TARGET || process.cwd());
@@ -423,6 +612,7 @@ async function main() {
       ""
     );
     stackKey = resolvePresetKey(flags.preset || process.env.BMAD_SDA_PRESET || "ruby-react");
+    artifactsCfg = resolveArtifactsNonInteractive(flags, projectName);
 
     if (npmOk) {
       const custom =
@@ -504,6 +694,8 @@ async function main() {
       console.log(`\n${parseStackMenu()}`);
       const pRaw = await rl.question("Choose [1]: ");
       stackKey = resolvePresetKey(pRaw || "1");
+
+      artifactsCfg = await promptArtifacts(rl, flags, projectName);
 
       let moduleRootForConfig;
 
@@ -603,6 +795,7 @@ async function main() {
   }
 
   const stackYaml = STACK_PRESETS[stackKey]?.yaml || STACK_PRESETS["ruby-react"].yaml;
+  const artifactsBlock = buildArtifactsBlock(artifactsCfg);
 
   fs.mkdirSync(path.dirname(configPath), { recursive: true });
   fs.writeFileSync(
@@ -613,6 +806,7 @@ async function main() {
       jiraKey,
       artifactDir,
       stackYaml,
+      artifactsBlock,
     }),
     "utf8"
   );

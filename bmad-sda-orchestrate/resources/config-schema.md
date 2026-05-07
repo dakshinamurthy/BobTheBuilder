@@ -71,6 +71,50 @@ models:
   review: string            # Model for review phases (review-tdd, review-code, meta-review).
                             # If not set, the orchestrator will ask the user at review time.
 
+artifacts:
+  enabled: boolean          # Master switch for the artifacts ledger. Default: false (no behavior change).
+                            # When true, the orchestrator offers to push artifacts to a separate GitHub repo
+                            # after each phase, the SDLC Sync helper provides list/fetch commands, and a
+                            # GitHub Action in the artifacts repo cuts vMAJOR.MINOR.PATCH tags on merge.
+  mode: string              # org_wide | per_project | per_team
+                            #   org_wide   — single artifacts repo, paths use <project_slug>/<feature-slug>/
+                            #   per_project— one artifacts repo per source project, paths skip the project prefix
+                            #   per_team   — single artifacts repo per team, paths use <team_slug>/<project_slug>/
+                            # Default: org_wide
+  repo: string              # Artifacts repo URL (ssh or https). Required when artifacts.enabled is true.
+                            # Default (org-wide): git@github.com:highspot/bmad-sdlc-artifacts.git
+                            # Example (https):    https://github.com/highspot/bmad-sdlc-artifacts.git
+  default_branch: string    # Canonical branch in the artifacts repo (default: main)
+  project_slug: string      # Used as path/branch prefix; defaults to project.name kebab-cased
+  team_slug: string         # Required only when mode: per_team
+  branch_strategy: string   # mirror_source | per_feature_slug
+                            #   mirror_source — artifact branch name = "<project_slug>/<source_branch>"
+                            #   per_feature_slug — artifact branch name = "<project_slug>/<feature-slug>"
+                            # Default: mirror_source
+  prompt_after_each_phase: boolean
+                            # When true, orchestrator prompts Y/n/later/never after each phase.
+                            # When false, falls back to fully automatic push on approve (use for CI).
+                            # Default: true
+  default_answer: string    # What Enter selects when prompted: Y | n | later | never. Default: Y
+  push_on:                  # Used when prompt_after_each_phase is false
+    approve: boolean        # Default: true
+    request_changes: boolean # Default: true (commits with "wip:" prefix)
+    skip: boolean           # Default: true (writes only .meta/approvals/<phase>.yaml)
+    stop: boolean           # Default: true
+  pr_on_complete: boolean   # Open a PR feature -> default_branch after Phase 9. Default: true.
+                            # Always asks Y/n unless prompt_after_each_phase is false.
+  auth:
+    method: string          # ssh_deploy_key | github_app | pat_env. Default: ssh_deploy_key
+    pat_env_var: string     # Env var name holding the PAT (used when method: pat_env). Default: BMAD_ARTIFACTS_TOKEN
+    github_app_id_env: string  # Env var name for GitHub App ID (used when method: github_app)
+    github_app_key_env: string # Env var name for GitHub App private key path (used when method: github_app)
+  approver_identity: string # env | git_config | prompt — how the helper resolves the human approver name/email
+                            # for commit attribution. Default: git_config
+  attribution:
+    bot_name: string        # Co-author name on commits. Default: bmad-sdlc-bot
+    bot_email: string       # Co-author email. Default: bmad-sdlc-bot@users.noreply.github.com
+  cache_dir: string         # Local cache clone path. Default: ~/.bmad/artifacts-cache
+
 knowledge_base:
   dir: string               # Root directory containing KB files (e.g., knowledge_base/)
   index: string             # Path to the KB index file (e.g., knowledge_base/kb_index.json)
@@ -140,6 +184,15 @@ actual test and source directories as defined in `stack`.
 ```yaml
 feature: feature-slug
 created: 2026-02-24T00:00:00Z
+artifacts:                          # Present only when artifacts.enabled is true
+  repo: git@github.com:highspot/bmad-sdlc-artifacts.git
+  branch: nutella/feat/feature-slug    # Mirrors source branch by default
+  last_pushed_phase: design
+  last_pushed_sha: 9e3a1b2
+  pending_push_queue:                # Phases the user said "later" for; flushed on next Y
+    - user-flows
+  session_prompt_disabled: false     # Set true when the user picks "never" for the session
+  pr_url: null                       # Populated when sync-artifacts complete opens the PR
 phases:
   groom:
     status: completed | in_progress | pending | skipped
@@ -150,6 +203,9 @@ phases:
       output: 8500
       model: claude-4-opus        # which model ran this phase
       estimated_cost: "$0.12"
+    artifact_commit: 9e3a1b2          # Per-phase pin in artifacts repo (null until pushed)
+    push_decision: Y                  # Y | n | later | never | auto (when prompts are off)
+    push_decision_at: 2026-02-24T00:01:00Z
   design:
     status: pending
     artifact: technical-design.md
