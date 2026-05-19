@@ -15,6 +15,29 @@ Generates runnable test files that define the expected behavior. All tests start
 - Approved `tasks.md` (file paths and acceptance criteria)
 - `golden-data.md` and `golden-data.json` — **EXPECTED if `ai_driven: true`** (drafted by groom §3c.5, refined by design §4d, hardened by security review §6b). Phase 6 generates **snapshot tests** that load `golden-data.json` directly per Step 5b. If missing, Step 5b warns and skips snapshot generation — not a blocker.
 - `.sdlc/config.yaml` (test frameworks and directories)
+- **Normalized stack list and `stacks_in_scope`** passed in by the orchestrator (see `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling"). The orchestrator hands you a `stacks` object (`{ backends: [...], frontends: [...] }` with every configured stack) plus `stacks_in_scope` (a list of names from `progress.yaml`).
+
+## Multi-Stack Iteration (read before Step 1)
+
+A project may have multiple backend stacks and/or multiple frontend stacks (e.g., a Highspot-style workspace with services in Ruby + Python + Go and frontends in React + Angular). When that is the case, this skill MUST generate one set of test files **per in-scope stack** — each using that stack's own `test_framework`, `test_dir`, and `source_dirs`.
+
+Procedure that wraps the rest of this skill:
+
+1. Read `progress.yaml.stacks_in_scope`. Filter the orchestrator-supplied `stacks.backends[]` and `stacks.frontends[]` to only the entries whose `name` appears in `stacks_in_scope`.
+2. For each filtered stack:
+   - Re-read the file-path conventions in Step 3 and the framework-specific generation logic in Step 4 (RSpec) / Step 5 (Jest) substituting that stack's `language`, `framework`, `test_framework`, `source_dirs`, and `test_dir`.
+   - Generate test files under that stack's `test_dir`. Group them so each stack has its own subtree — never mix file outputs from different stacks into the same directory.
+3. The ATDD ordering rule (Step 3) still applies *within each stack* — generate Playwright/E2E first, then integration, then unit. Across stacks, generate in declaration order from `stacks_in_scope`.
+4. Step 8 (Self-Review) coverage counts MUST be **per stack** and total — report counts like:
+   ```
+   Stack `api` (ruby/rspec):  E2E 3, Integration 8, Unit 14
+   Stack `web` (typescript/jest): E2E 5 (Playwright), Component 12, Hook 4
+   ```
+5. If a test case in the plan doesn't say which stack it belongs to, infer from the file paths in `tasks.md`. If still ambiguous, surface a `subagent_question`.
+
+When `stacks_in_scope` is unset or empty, treat **every** configured stack as in scope (backward-compatible for single-stack projects).
+
+The single-stack examples (RSpec/Jest blocks below) describe the per-stack work for one Ruby+RSpec backend or one TypeScript+Jest frontend. Apply them N times, once per in-scope stack, swapping framework details to match.
 
 ## Instructions
 

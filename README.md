@@ -25,7 +25,7 @@ The module provides a structured pipeline with human review gates between phases
 | # | Phase | Skill | Output |
 |---|---|---|---|
 | 1 | Feature Grooming | `bmad-sda-groom` | `feature-spec.md` (+ `prompt.md` if AI-driven) |
-| 2 | Technical Design | `bmad-sda-design` | `technical-design.md` |
+| 2 | Technical Design | `bmad-sda-design` | `technical-design.md` (canonical, long) + `design-brief.md` (3–5 pages, reviewer-friendly) |
 | 2b | **Security Review** | `bmad-sda-security-review` | `security-review.md` |
 | 3 | User Flows | `bmad-sda-user-flows` | `user-flows.md` |
 | 4 | Test Plan | `bmad-sda-test-plan` | `test-plan.md` |
@@ -34,7 +34,9 @@ The module provides a structured pipeline with human review gates between phases
 | 6a | TDD Review | `bmad-sda-code-review` | `review-tdd.md` |
 | 7 | Generate Code | `bmad-sda-scaffold` | Source code in project dirs |
 | 8 | Review Code | `bmad-sda-code-review` | `review-code.md` |
+| 8a | **PR Plan** *(optional)* | `bmad-sda-pr-plan` | `pr-plan.md` (byte-sized PR slices) |
 | 9 | Jira Sync | orchestrator-driven | `jira-sync.md` (tasks + test cases in Jira) |
+| 9a | **PR Create** *(optional, final delivery step)* | `bmad-sda-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` (opened-PR registry) |
 
 Optional / supporting skills (not in the numbered pipeline above): **`bmad-sda-ui-mock`** (renders wireframe and high-fidelity mocks at phases 1a / 2a when used).
 
@@ -274,6 +276,18 @@ conventions:
   feature_flags: launchdarkly
   ci: github-actions
   branching: feature-branch
+  base_branch: main
+
+pr:
+  provider: github
+  mcp_server: github-mcp
+  max_loc_per_pr: 400
+  max_files_per_pr: 8
+  title_template: "[{epic}][{task_ids}] {summary}"
+  draft_by_default: false
+  target_branch: main
+  auto_link_jira: true
+  commit_strategy: checkout-restore
 
 models:
   thinking: claude-4-opus
@@ -313,6 +327,53 @@ jira:
 ```
 
 A `jira-sync.md` artifact is written to the feature directory with the full registry of created issues for traceability.
+
+### Pull Request Automation (Optional)
+
+After code review, the pipeline can split your feature's diff into byte-sized PRs and open them via a configured GitHub MCP. Two optional sub-phases bracket Jira Sync:
+
+| # | Phase | Skill | Output |
+|---|---|---|---|
+| 8a | PR Plan | `bmad-sda-pr-plan` | `pr-plan.md` — deterministic split of the diff into independent slices |
+| 9a | PR Create | `bmad-sda-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` — registry of opened PRs |
+
+**Why byte-sized PRs?** Each slice targets ~30 minutes of review time. The planner enforces hard caps: `<= 400 changed LOC` AND `<= 8 files` per PR by default. Slices are grouped by repo, then by parallel stream from `tasks.md`, then greedily bin-packed.
+
+**Branch model.** Every slice is a fresh sub-branch cut off `origin/<pr.target_branch>` (default: `main`) and opened as an independent PR. The feature branch acts only as the source of truth for cherry-picking — it is never the merge target. Cross-PR dependencies are annotated so reviewers and merge automation can honor landing order without forcing a stacked-PR tool.
+
+**Required GitHub MCP tool surface.** The configured MCP MUST expose **all four** tools (or aliases via `pr.mcp_tool_overrides`):
+
+| Tool | Used for |
+|------|----------|
+| `create_pull_request` | Opening each slice's PR |
+| `get_pull_request` | Verifying the PR was opened correctly |
+| `update_pull_request` | Toggling draft/ready, editing the body |
+| `add_issue_comment` | Auto-link comments + (via the Jira MCP) posting PR URLs onto Jira tasks |
+
+The orchestrator validates all four are reachable before Phase 9a starts. Any missing tool aborts the phase before any branch is touched.
+
+**Config (under `.sdlc/config.yaml`):**
+
+```yaml
+pr:
+  provider: github
+  mcp_server: github-mcp           # The MCP server identifier you have configured
+  max_loc_per_pr: 400              # Hard cap (additions + deletions)
+  max_files_per_pr: 8              # Hard cap
+  title_template: "[{epic}][{task_ids}] {summary}"
+  draft_by_default: false
+  target_branch: main              # Defaults to conventions.base_branch
+  auto_link_jira: true             # PR body cites Jira keys for auto-linking;
+                                   # Phase 9a also posts PR URLs back to Jira tasks
+  commit_strategy: checkout-restore # or "cherry-pick"
+  # mcp_tool_overrides:            # Optional — map canonical → MCP-specific names
+  #   create_pr: createPullRequest
+  #   get_pr: getPullRequest
+  #   update_pr: updatePullRequest
+  #   add_comment: addIssueComment
+```
+
+**Skipping.** Both 8a and 9a are optional. Skipping 8a auto-skips 9a. Skipping 9a after 8a runs leaves `pr-plan.md` for you to open the PRs manually — you can also re-enter Phase 9a later from `progress.yaml`; it is idempotent and only re-tries slices that didn't open cleanly.
 
 ### E2E Testing with Zephyr + Playwright (Optional)
 
@@ -433,18 +494,21 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
     progress.yaml
     feature-spec.md           # Includes §10 AI-Driven Profile + §11 Security Callouts (groom)
     prompt.md                 # Only for AI-driven features — canonical LLM prompt(s), tools, untrusted-content wrapping
-    technical-design.md
+    technical-design.md       # Canonical engineering spec (long; consumed by every downstream phase)
+    design-brief.md           # 3–5 page reviewer-friendly distillation of technical-design.md (Phase 2 review surface)
     security-review.md        # Architect (Security) — OWASP Top 10 + LLM Top 10 findings, groom-callout resolutions, prompt edits
     user-flows.md
     test-plan.md              # Includes TC-SEC- and TC-SEC-AI- security cases
     tasks.md
     review-tdd.md
     review-code.md
+    pr-plan.md                # Phase 8a (optional) — byte-sized PR split plan
     jira-sync.md              # Jira issue registry (EPIC, tasks, Zephyr tests)
+    pr-sync.md                # Phase 9a (optional) — opened-PR registry
     manual-test-checklist.md  # Manual test cases for QA
 ```
 
-Test files and source files are written to your actual project directories based on `stack.backend.test_dir`, `stack.frontend.test_dir`, and `source_dirs`.
+Test files and source files are written to your actual project directories based on each configured stack's `test_dir` and `source_dirs`. For single-stack projects this is `stack.backend.*` / `stack.frontend.*`; for multi-stack projects (e.g., Highspot workspaces with several backends and frontends) it is each entry under `stack.backends[]` / `stack.frontends[]`. See `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling" for the full normalization rules.
 
 ## Project Switcher (working on multiple projects)
 
@@ -536,7 +600,7 @@ cd "$(bmad-projects path)"
 
 ## Phase Boundary Protocol
 
-Every phase (except Phase 1 Groom and Phase 9 Jira Sync) ends with a two-step protocol the orchestrator runs **before** the next phase begins. This is a deliberate slowdown — the slowdown is the point.
+Every phase (except Phase 1 Groom and Phase 9a PR Create) ends with a two-step protocol the orchestrator runs **before** the next phase begins. This is a deliberate slowdown — the slowdown is the point. Phase 9a is orchestrator-driven and runs its own per-PR confirmation gate in place of the standard protocol.
 
 ### 1. Back-propagation review (explicit, never automatic)
 
@@ -752,8 +816,11 @@ Before publishing to other repos or teams:
 
 ### Generated files appear in the wrong directory
 
-- Verify `stack.backend.source_dirs`, `stack.backend.test_dir`, `stack.frontend.source_dirs`, and `stack.frontend.test_dir`
+- Verify each stack's `source_dirs` and `test_dir`:
+  - Single-stack projects: `stack.backend.*` and `stack.frontend.*`
+  - Multi-stack projects: every entry under `stack.backends[]` and `stack.frontends[]`
 - Check whether your repo has multiple roots or nested workspaces
+- For multi-stack projects, confirm that Phase 2's "Stacks in Scope" table in `technical-design.md` lists the stack the file belongs to — if a stack was incorrectly marked out-of-scope, downstream phases will skip it
 
 ### Design format is not what you expected
 

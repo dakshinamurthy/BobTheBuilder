@@ -12,6 +12,19 @@ description: >-
 
 Produces a standalone HTML file that visualizes all key screens and states for a feature, themed to the project's actual design system.
 
+## When this skill runs
+
+This skill is **only invoked when the user picked `generate` as the UI mock source** for the relevant phase (see `bmad-sda-orchestrate/SKILL.md` → "UI Mock Sources"). The user has three other options at Phase 1a (Wireframe) and Phase 2a (High-Fidelity):
+
+| User-selected source | Who handles the phase | This skill runs? |
+|----------------------|----------------------|------------------|
+| `generate` | This skill, sandboxed | **Yes** |
+| `html` | Orchestrator copies the user's HTML to `<feature-dir>/ui-mock.html` | No |
+| `figma` | Orchestrator records the user's Figma URL in `progress.yaml.ui_mock.figma_url` | No |
+| `skip` | Orchestrator marks the phase `skipped` | No |
+
+If you are reading this inside a sandbox invocation, the orchestrator has already verified the source is `generate`. Proceed with the instructions below.
+
 ## Prerequisites
 
 - An approved `feature-spec.md` (for wireframe-fidelity mocks)

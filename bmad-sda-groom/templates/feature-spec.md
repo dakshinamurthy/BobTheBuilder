@@ -7,6 +7,7 @@
 | **Author** | *<author>* |
 | **Date** | *<date>* |
 | **Status** | *Draft / Review / Approved* |
+| **Work Type** | *New Feature / Enhancement / Bug Fix / Tech Debt / Engineering Refactoring* |
 | **Jira** | *<ticket or N/A>* |
 | **Feature Flag(s)** | *<flags or N/A>* |
 | **AI-Driven** | *Yes / No* |

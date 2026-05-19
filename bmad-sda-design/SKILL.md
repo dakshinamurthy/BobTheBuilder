@@ -1,16 +1,31 @@
 ---
 name: bmad-sda-design
-description: Generates a technical design document from an approved feature spec, grounded in actual codebase patterns. Use when creating a technical design, writing an engineering spec, or planning implementation architecture.
+description: Generates two artifacts from an approved feature spec — (1) `technical-design.md`, the comprehensive engineering specification grounded in actual codebase patterns, and (2) `design-brief.md`, a 3–5 page reviewer-friendly distillation suitable for peer review. Use when creating a technical design, writing an engineering spec, planning implementation architecture, or preparing a design for peer review.
 ---
 
 # Technical Design Generation
 
-Produces a detailed technical design document grounded in the project's actual codebase.
+Produces two sibling artifacts:
+
+1. **`technical-design.md`** — the canonical, comprehensive engineering specification grounded in the project's actual codebase. Consumed by every downstream phase (Security Review, User Flows, Test Plan, TDD, Scaffold, Code Review, PR Plan).
+2. **`design-brief.md`** — a short-form (3–5 page) distillation optimized for peer review. Contains only the chosen solution, the few decisions with non-obvious tradeoffs, explicit reviewer focus areas, and risks. It links into `technical-design.md` for everything else.
+
+The long doc is canonical — if the two ever disagree, the long doc wins. The brief exists to make Phase 2's approval gate actually reviewable in ~15–20 minutes instead of forcing a 50-page read.
 
 ## Prerequisites
 
 - An approved `feature-spec.md` from the grooming phase
 - Access to `.sdlc/config.yaml` for project stack details
+- **Proposed source-control plan provided by the orchestrator** — when the orchestrator launches this sandbox, it passes:
+  - `proposed_branch_name` — derived from `jira.epic_key` (if set) and the feature slug, sanitized per `git check-ref-format`
+  - `base_branch` — from `conventions.base_branch` (default `main`)
+  - `repositories[]` — the list of git repo roots discovered by walking every normalized stack's `source_dirs` / `test_dir` and `e2e.test_dir`, merged with any explicit `conventions.repos`
+
+  These values are inputs only — the sandbox MUST NOT run `git`. Branch creation happens in the orchestrator immediately before Phase 6 (TDD); see `bmad-sda-orchestrate/SKILL.md` → "Source Control — Branch Determination & Creation".
+
+- **Normalized stack list provided by the orchestrator** — `stacks` is a `{ backends: [...], frontends: [...] }` object with one entry per configured stack (see `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling"). Each entry has `name`, `language`, `framework`, `test_framework`, `source_dirs[]`, `test_dir`. The design subagent's job in Step 4f is to identify which of these stacks the feature touches and produce `stacks_in_scope` (a list of stack names) that downstream phases will iterate over.
+
+- **UX reference provided by the orchestrator** (optional) — when the user picked `generate` or `html` for the wireframe, the file `<feature-dir>/ui-mock.html` is on disk; when they picked `figma`, `progress.yaml.ui_mock.figma_url` is set; when they picked `skip`, no UX reference exists. The design subagent uses whichever reference is provided as input to the UX-facing sections (Frontend Changes, Sequence Diagram).
 
 ## Instructions
 
@@ -154,6 +169,75 @@ If `ai_driven: true` was set retroactively (legacy feature) and groom did not pr
 
 If `ai_driven: false`, skip this step entirely (golden datasets are AI-only).
 
+### Step 4e: Record Source Control Plan (Mandatory)
+
+The technical design must state, in writing, which branch the feature will be implemented on and which repositories will receive changes. Downstream phases (TDD, Scaffold, Code Review, Jira Sync) rely on this section to know where to commit.
+
+The orchestrator already computed the proposed plan and passed it into this sandbox as `proposed_branch_name`, `base_branch`, and `repositories[]` (see **Prerequisites**). Your job in this step is to render the plan into the `## Source Control` section of `technical-design.md` exactly as the template specifies.
+
+Rules:
+
+1. **Do not invent or modify the branch name.** Use `proposed_branch_name` verbatim. If you believe the name is wrong (e.g., the epic was set after groom and the slug looks stale), surface this as a `subagent_question` instead of silently editing the value — the orchestrator owns naming.
+2. **Do not run `git`.** This sandbox is read-only with respect to source control. Branch creation is handled by the orchestrator in the pre-Phase-6 step.
+3. **Populate the Repositories Touched table** with one row per entry in `repositories[]`. For the "Reason in scope" column, derive a short justification from the implementation sections you wrote in Step 4 (e.g., "Backend API + RSpec specs", "Frontend React components + Jest tests", "Playwright E2E"). For the "Pre-TDD Action" column, leave the value as `pending` — the orchestrator overwrites it when it actually creates the branch.
+4. **Leave the "Created At (Phase 6 pre-flight)" field as the literal string `pending — set by orchestrator`** (matching the template). The orchestrator searches for this exact string and replaces it with the ISO timestamp when the branch is created.
+5. If `repositories[]` is empty, this is a configuration error — surface a `subagent_question` asking the user to either populate `stack.*.source_dirs` or set `conventions.repos`. Do not write `technical-design.md` with an empty Repositories Touched table.
+
+This section is **not** a recommendation — it is the binding source-control contract for the rest of the pipeline. The orchestrator reads it back when persisting `source_control` into `progress.yaml`.
+
+### Step 4f: Identify Stacks in Scope (Mandatory)
+
+A project may configure multiple backend stacks and multiple frontend stacks (see `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling"). Most features only touch a subset — e.g., a search-relevance change might involve the `search` backend stack and the `web` frontend stack, but leave the `mobile`, `admin`, and `jobs` stacks untouched. Phase 2 (Design) is responsible for declaring which stacks are in scope so that Phases 4 (Test Plan), 6 (TDD), 7 (Scaffold), 6a / 8 (Code Review) iterate only over those.
+
+Procedure:
+
+1. **Walk every entry** in the `stacks.backends[]` and `stacks.frontends[]` lists the orchestrator passed in.
+2. **For each stack**, ask: does any change described in the Implementation, Data Model, or API Contracts sections of this design land in that stack's `source_dirs`? Or does the Frontend / Backend Changes section call out files in that stack's `source_dirs`?
+   - If yes → in scope.
+   - If no → out of scope.
+3. **At least one stack MUST be in scope.** A feature that touches zero configured stacks is a configuration error — surface a `subagent_question` asking whether (a) the design is incomplete, or (b) the project's `stack.*` configuration is missing the codebase this feature actually touches.
+4. **Populate the "Stacks in Scope" subsection** of the `## Source Control` section in `technical-design.md` per the template — one row per in-scope stack with name, role (`backend` / `frontend`), language/framework, and a short justification linking back to the Implementation section.
+5. **Out-of-scope stacks**: list them in a one-line note below the table, so reviewers can sanity-check that nothing was accidentally dropped (e.g., *"Out of scope: jobs, mobile — feature is search-relevance only and has no async or mobile surface."*).
+
+The orchestrator reads this section back when Phase 2 completes and persists the resolved name list to `progress.yaml.stacks_in_scope`. Downstream phases use that persisted list — not the prose — so the names you write here MUST exactly match the `name:` field of each stack as passed in by the orchestrator.
+
+### Step 4g: Generate Design Brief (Mandatory)
+
+Now that `technical-design.md` is complete, distill it into a peer-review-optimized **design brief** at `<artifact_dir>/<feature-slug>/design-brief.md` using the template at [templates/design-brief.md](templates/design-brief.md).
+
+**Why a second artifact:** `technical-design.md` is correctly comprehensive — every downstream phase reads specific sections of it (Test Plan reads API Contracts; TDD reads Data Model; Code Review reads NFRs; Security Review reads everything). That makes the long doc indispensable but also unreviewable in a 30-minute pre-merge gate. The brief is the reviewer's entry point; the long doc is the engineer's reference.
+
+**Hard length budget:** the populated brief MUST be **≤ 200 lines of markdown** (roughly 3–5 rendered pages). If a section pushes the brief past 200 lines, compress that section and link out to the corresponding §section of `technical-design.md`. Never re-fill the brief by trimming substance from the long doc — the long doc stays canonical.
+
+**Content rules:**
+
+1. **Problem (≤ 2 sentences).** Link to `feature-spec.md` for the full motivation. Do NOT restate the spec.
+2. **Solution (≤ 150 words).** Describe the chosen approach in plain prose with confidence. Do NOT discuss alternatives in this section — they're under [Key Decisions](#key-decisions) below and the full discussion lives in `technical-design.md` § Considered Solutions. Cite 2–4 concrete codebase anchors (file paths, classes, pattern IDs).
+3. **Architecture (one diagram).** Re-use the system-context Mermaid graph from `technical-design.md` § Architecture Overview. Component-internal diagrams and sequence diagrams stay in the long doc.
+4. **Key Decisions (≤ 4 entries).** Only decisions with non-obvious tradeoffs and on which you actively want reviewer input. Each entry has four lines: *What we chose / Alternative considered (with link to long doc) / Why this (with codebase evidence) / Risk if wrong*. Boilerplate / consensus choices (e.g., "use the existing validation library") do NOT belong in the brief. If you find yourself wanting to add a 5th decision, the design has too many open questions — surface that as a `subagent_question` rather than padding the brief.
+5. **What I Need From Reviewers (≤ 5 questions).** Be explicit. Reviewers reading this must know what feedback would be useful and what would be noise. Each question SHOULD link to the specific Decision or §section it references.
+6. **Risks & Open Issues.** A small table — only what's not yet decided OR what's decided with a meaningful chance of changing. Severity is `Low / Medium / High`. Every row has a named owner and a next-step.
+7. **Out of Scope (explicit).** So reviewers don't critique the wrong axis. Bulleted, one line each.
+8. **Pointers to Deep Dives.** A small table mapping topics (Data model, API contracts, Observability, NFRs, Source Control, Stacks in Scope, Security Review, Golden Dataset, Feature Spec) to the corresponding §anchor in `technical-design.md` / sibling artifact. Reviewers who want depth go there.
+
+**What MUST NOT be in the brief:**
+
+- Full data model. Link to it.
+- Full API contracts (request/response schemas). Link to them.
+- Per-stack iteration of Backend Changes / Frontend Changes. The brief is one-shot per feature, not per stack.
+- The Considered Solutions section in full. The brief mentions one alternative per Decision; the rest live in the long doc.
+- Observability instrumentation details (New Relic event names, Amplitude funnels). Link out.
+- Source Control table. Link out.
+- NFR tables / latency budgets / retry curves. Link out.
+- Self-review checklists.
+- Golden dataset entries.
+
+**Coherence with the long doc:**
+
+- Every Decision in the brief MUST also appear in `technical-design.md` § Chosen Solution or § Considered Solutions. The brief does not introduce new content; it surfaces a curated subset.
+- The architecture diagram in the brief MUST be identical to (or a strict simplification of) the one in `technical-design.md` § Architecture Overview. No new arrows, no new nodes that weren't in the long doc.
+- If a reviewer's feedback during the Phase 2 approval gate triggers a change, the change MUST be applied to **both** files. Back-propagation always updates the long doc first, then re-derives the brief.
+
 ### Step 5: Self-Review
 
 Verify before presenting:
@@ -171,4 +255,10 @@ Verify before presenting:
 - [ ] **Reliability NFR has fallback and retry details** (not boilerplate)
 - [ ] **Performance NFR has latency budgets and load estimates** (not boilerplate)
 - [ ] Every design claim cites evidence from the codebase (file paths, existing patterns)
+- [ ] **Source Control section is present and complete** (Step 4e): `Feature Branch` matches the orchestrator-supplied `proposed_branch_name` verbatim, `Base Branch` matches `base_branch`, the Repositories Touched table lists every entry from `repositories[]` with a non-placeholder "Reason in scope", and the "Pre-TDD Action" column is left as `pending` for the orchestrator to fill in
+- [ ] **Stacks in Scope is populated** (Step 4f): every in-scope stack has a row with a justification grounded in the Implementation section; at least one stack is in scope; out-of-scope stacks are listed in the one-line note; every name matches a `name:` from the orchestrator-supplied `stacks.backends[]` / `stacks.frontends[]` exactly (no typos, no invented names)
 - [ ] **Golden dataset refined (if `ai_driven: true`)**: every `GD-NNN`'s `expected_output_contract` is concrete (no `"status": "TBD — design phase"` entries remain); design-driven cases (chunking, streaming, caching, tenant isolation, tool-calling) are added where the architecture introduces them; every distinct API / data-model shape has at least one happy + one edge `GD-NNN`; `golden-data.md` and `golden-data.json` are byte-equivalent in content and `schema_version` / `refined_in_phase` are bumped
+- [ ] **Design brief exists and respects the length budget (Step 4g)**: `<artifact_dir>/<feature-slug>/design-brief.md` is written, is **≤ 200 lines** of markdown, contains the eight required sections (Problem, Solution, Architecture, Key Decisions, Reviewer asks, Risks & Open Issues, Out of Scope, Pointers to Deep Dives), and contains NO new content that is not also in `technical-design.md`
+- [ ] **Brief decision caps respected**: Key Decisions has 1–4 entries (not 0, not 5+); What I Need From Reviewers has 1–5 questions; both lists link into the specific §section of `technical-design.md` they reference
+- [ ] **Brief and long doc agree**: every Decision in the brief is also in `technical-design.md` § Chosen Solution or § Considered Solutions; the brief's architecture diagram is identical to (or a strict simplification of) the long doc's § Architecture Overview diagram (no new arrows or nodes)
+- [ ] **Reviewer focus line is set**: the "At a Glance" table's *Reviewer focus (one line)* field names the single most important thing reviewers should weigh in on — not boilerplate like "please review the design"

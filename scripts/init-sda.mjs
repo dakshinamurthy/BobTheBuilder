@@ -88,6 +88,54 @@ const STACK_PRESETS = {
     test_dir: web/src/__tests__/
 `,
   },
+  "workspace-multi": {
+    label:
+      "Multi-stack workspace (e.g., Highspot: several backends + several frontends, polyglot)",
+    yaml: `# Multi-stack workspace template. Each backend / frontend codebase appears as a
+# named entry. Add or remove entries to match the repos you actually have.
+# The orchestrator normalizes this into progress.yaml.stacks at Setup, and
+# Phase 2 (Design) records progress.yaml.stacks_in_scope per feature so
+# downstream phases only generate work for stacks the feature touches.
+stack:
+  backends:
+    - name: api
+      language: ruby
+      framework: rails
+      test_framework: rspec
+      source_dirs:
+        - api/app/
+      test_dir: api/spec/
+    - name: jobs
+      language: python
+      framework: celery
+      test_framework: pytest
+      source_dirs:
+        - jobs/src/
+      test_dir: jobs/tests/
+    - name: search
+      language: go
+      framework: chi
+      test_framework: go-test
+      source_dirs:
+        - search/
+      test_dir: search/
+  frontends:
+    - name: web
+      language: typescript
+      framework: react
+      test_framework: jest
+      source_dirs:
+        - web/src/
+      test_dir: web/src/__tests__/
+    - name: admin
+      language: typescript
+      framework: angular
+      test_framework: karma
+      source_dirs:
+        - admin/src/
+      test_dir: admin/src/
+`,
+  },
 };
 
 function parseArgs(argv) {
@@ -386,6 +434,18 @@ conventions:
   feature_flags: none
   ci: github-actions
   branching: feature-branch
+  base_branch: main
+
+pr:
+  provider: github
+  mcp_server: github-mcp
+  max_loc_per_pr: 400
+  max_files_per_pr: 8
+  title_template: "[{epic}][{task_ids}] {summary}"
+  draft_by_default: false
+  target_branch: main
+  auto_link_jira: true
+  commit_strategy: checkout-restore
 
 models:
   thinking: claude-sonnet-4-20250514

@@ -14,6 +14,19 @@ Produces a complete test plan with prioritized test cases mapped to requirements
 - Approved `security-review.md` (security findings, AI / LLM risk assessment, hand-off list of security test cases)
 - Approved `user-flows.md` (all flows with steps and exit points)
 - `golden-data.md` and `golden-data.json` — **EXPECTED if `ai_driven: true`** (drafted by groom §3c.5, refined by design §4d, hardened by security review §6b). Every TC for an AI-driven feature MUST cite at least one `GD-NNN`. If missing, the test plan warns at the top and proceeds with reduced traceability — not a blocker.
+- **Normalized stack list and `stacks_in_scope`** passed in by the orchestrator (see `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling").
+
+## Multi-Stack Iteration (read before Step 0)
+
+When the feature touches multiple backend or frontend stacks, the test plan MUST cover each in-scope stack with its own layered set of test cases (unit / integration / E2E). Tag every test case with the stack it belongs to so Phase 6 (TDD) can route generation correctly.
+
+Procedure:
+
+1. Read `progress.yaml.stacks_in_scope`. Filter the orchestrator-supplied `stacks` lists to those names.
+2. For each in-scope stack, generate the per-layer test cases using that stack's `test_framework` and `test_dir` (these drive the Automation column values — e.g., `Automated — Unit (rspec)` vs `Automated — Unit (pytest)`).
+3. Add a `Stack` column to every test-case table, populated with the stack `name`. Cross-stack test cases (e.g., contract tests between a backend stack and a frontend stack) use `<backend-name> ↔ <frontend-name>` and live in an integration section.
+4. The coverage summary at the end of the test plan MUST be per-stack AND total — readers must be able to see at-a-glance that every in-scope stack has a reasonable share of P0 + P1 cases.
+5. If `stacks_in_scope` is unset or empty, default to every configured stack (single-stack backward compatibility).
 
 ## Instructions
 

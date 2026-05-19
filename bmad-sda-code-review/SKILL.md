@@ -16,10 +16,23 @@ Reviews generated code against the SDLC artifacts (feature spec, technical desig
 
 ## Inputs
 
-The orchestrator passes two parameters when invoking this skill:
+The orchestrator passes three parameters when invoking this skill:
 
 1. **scope**: `tdd` or `scaffold`
 2. **files**: list of file paths to review (test files for tdd, source + test files for scaffold)
+3. **stacks**: the normalized stack list (`{ backends: [...], frontends: [...] }`) filtered by `progress.yaml.stacks_in_scope`. See `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling".
+
+## Multi-Stack Iteration (read before Step 0)
+
+When the feature touches multiple stacks (Highspot-style polyglot workspace), this review covers **all of them**. Treat each in-scope stack as its own review subject and apply the per-language guidance against the files that live under that stack's `source_dirs` / `test_dir`.
+
+Procedure:
+
+1. Group the `files` parameter by stack — for each file, determine which stack's `source_dirs` or `test_dir` it lives under; if none, list it under an `<unscoped>` group and surface that in the review report (likely a misplaced file).
+2. For each stack, apply the relevant KB and pattern checks below using that stack's `language` / `framework` / `test_framework`. Don't apply Ruby-only rules to TypeScript files, etc.
+3. Findings format: every finding MUST include a `Stack: <stack-name>` field so reviewers can scope follow-up work. Findings about cross-stack contracts (e.g., backend response shape mismatched with frontend types) get `Stack: <backend-name> ↔ <frontend-name>`.
+4. The verdict (Approve / Request Changes / Block) is **single-pipeline** — one verdict for the whole review, regardless of stack count. Block-level findings from any stack drive the verdict.
+5. If `stacks` is empty or absent, default to every configured stack (single-stack backward compatibility).
 
 ## Instructions
 
@@ -354,6 +367,31 @@ Compile the subagent's findings into a structured report.
 
 ## Verdict Rationale
 <Explanation of why Approve / Request Changes / Block was chosen>
+
+## Hand-off to PR Plan
+
+> Populated only when scope is `scaffold` (Phase 8). For `tdd` scope (Phase 6a), omit this section entirely.
+
+This section is a **non-binding hint** to Phase 8a (PR Plan). The PR planner reads `tasks.md` and the per-repo diff to do its own deterministic split; the suggestions below are read as recommendations the planner SHOULD honor if they don't conflict with the byte-size budget. If the planner rejects a suggestion, it records the rejection in the `pr-plan.md` warnings section.
+
+### Suggested PR Groupings
+
+| Suggested PR | Rationale | Files (representative) | Related Tasks | Notes for Reviewer |
+|--------------|-----------|------------------------|---------------|--------------------|
+| Group A: <one-line title> | <why these files belong together — shared abstraction, single concern, etc.> | `path/to/file_a.rb`, `path/to/file_b.rb` | T-001, T-003 | <e.g., "Land before Group B — defines symbols consumed by Group B."> |
+| Group B: <one-line title> | <…> | `path/to/file_c.ts` | T-004 | <…> |
+
+### Cross-PR Concerns
+
+- **Migrations & data backfills**: <one-line note on which files must land first/last, e.g., "DB migrations in Group A must merge before any code in Group B reads the new column.">
+- **API contracts**: <one-line note on cross-stack contracts and which PR owns the canonical schema, e.g., "Group A owns the OpenAPI delta; Group C's TS types are generated from it.">
+- **Feature-flag staging**: <one-line note on which PR introduces the flag and which PR(s) gate behavior behind it.>
+
+### Files Out of Scope for PRs
+
+> List any changed files that should NOT be included in any PR — typically generated artifacts, lockfile-only changes that need rebuilding from source, or accidental diffs the reviewer caught and the author should remove before delivery.
+
+- `path/to/file` — <reason>
 ```
 
 **Verdict criteria:**

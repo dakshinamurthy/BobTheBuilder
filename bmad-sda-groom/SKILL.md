@@ -7,6 +7,16 @@ description: Grooms a feature from raw input into a structured feature specifica
 
 Transforms raw feature input into a structured, scored feature specification. Validates business justification, proactively identifies conflicts with existing behavior, policies, and workflows, classifies the feature as AI-driven (or not), and surfaces early security callouts. Groom is intentionally **non-blocking** on security findings — concerns are recorded as hand-off notes and resolved in the formal Phase 2b Security Review.
 
+## Confirmation Protocol
+
+**This skill runs in step-gated mode regardless of IDE mode (Agent or Plan).** Before executing any consequential action — advancing to the next major step, writing a file, or searching the codebase — the skill MUST:
+
+1. **Announce the plan**: State in one or two sentences exactly what will happen next (e.g., "I'm about to run the Business Justification Validation — I'll challenge 3 claims and ask for supporting evidence.").
+2. **Wait for explicit approval**: Show the prompt: `Proceed? [Y = yes / N = stop / C = change direction]`
+3. **Do not auto-advance**: Even if the user has been continuously responsive, do not skip the gate. Silence or ellipsis is not approval.
+
+Steps that require an approval gate are marked **[CHECKPOINT]** in their heading. For file writes, always state the target path and a brief summary of what will be written before touching the filesystem.
+
 ## Instructions
 
 ### Step 0: Load Knowledge Base Context
@@ -18,6 +28,49 @@ If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped 
 - **Repo structure**: During impact analysis (Step 3b), use the repo tree to identify which directories and files the feature will touch, making impact analysis concrete rather than abstract.
 - **Validation limits** (`patterns_validation_complete.md`): When grooming features that involve form fields, uploads, or sharing, reference the KEY CONSTANTS table (title 200 chars, description 2000, upload 20GB vs DocumentUploadModal 50MB, share 50k/1k users, search 512 chars). Write acceptance criteria with exact limit values, not vague "reasonable limits." Also reference the GOTCHAS & TRAPS section to surface known landmines as risks in the spec.
 - **Analytics/Magma patterns** (`patterns_magma_analytics.md`): When the feature touches analytics, scorecards, or reporting, reference the Magma service boundary. Acceptance criteria should NOT assume changes to Magma internals — only Nutella's integration points. Flag `schemaVersion` / `minDatasetVersion` coupling if the feature requires new analytics data.
+
+### Step 0.5: Work Type Classification [CHECKPOINT]
+
+**Before assessing the input**, identify the type of work. Do not assume based on the description alone — always ask explicitly.
+
+Present this menu to the user:
+
+> "Before we dive in — which best describes what you're working on?
+>
+> 1. **New Feature** — net-new capability that doesn't exist today
+> 2. **Enhancement** — improving or extending an existing capability
+> 3. **Bug Fix** — correcting unintended or broken behavior
+> 4. **Tech Debt** — paying down shortcuts or legacy code without changing external behavior
+> 5. **Engineering Refactoring** — restructuring code without changing external behavior (rename, extract, reorganize)
+>
+> (If none of these fit, describe it in your own words and I'll help classify it.)"
+
+**Re-confirm the selection** before proceeding:
+> "Got it — you're working on a **[Work Type]**, which means [one sentence paraphrase specific to what they described]. Is that right, or would you describe it differently?"
+
+Wait for an explicit "yes" (or equivalent). Do not proceed until confirmed.
+
+**If work type is Enhancement, Bug Fix, Tech Debt, or Engineering Refactoring — ask for existing code location:**
+> "Since we're building on existing code, can you point me to where it lives? A file path, directory, module name, or component description is enough to start."
+
+- If the user is unsure: "No problem — describe what the code does and I'll search for it. What is it called, or what does it do?"
+- **Do not proceed to Step 1 until you have a file path, a directory, or a concrete description you can search against.** If the codebase location is still unclear after one follow-up, ask once more and then state: "I'll flag this as an open question and we can resolve it before impact analysis."
+
+**Pipeline calibration by work type:**
+
+| Work Type | Elicitation (Step 2) | Business Justification (2b) | Adversarial Validation (2c) | Impact Analysis (3b) |
+|---|---|---|---|---|
+| New Feature | Full (all rounds) | Full challenge | Full challenge | Additive surfaces only |
+| Enhancement | Full, grounded in what changes vs. today | Full challenge | Full challenge | **Primary focus** — document every behavioral delta |
+| Bug Fix | Abbreviated — reproduction steps, root cause hypothesis, affected scope, regression risk | Lightweight — "why fix now" sufficient | Lightweight | Focused on blast radius and regression |
+| Tech Debt | Abbreviated — scope, external-behavior contract, regression risk | Lightweight — unmaintainability is sufficient justification | Lightweight | Focused on regression risk |
+| Engineering Refactoring | Abbreviated — scope, what stays the same externally, regression risk | Lightweight | Lightweight | **Primary focus** — no behavior change is the goal; any delta is a bug |
+
+Record the selected work type in the spec front-matter table `Work Type` field.
+
+> **[CHECKPOINT]** State the confirmed work type and (if applicable) the existing code location. Ask: `Proceed to assess the input? [Y / N / C]`
+
+---
 
 ### Step 1: Assess the Input
 
@@ -50,7 +103,9 @@ When the input is sparse, ask these questions to build up the spec. Ask 2-3 at a
 - "What Amplitude events should we track? (e.g., feature_used, feature_engagement, conversion events)"
 - If the user cannot answer, do NOT skip. Propose specific events based on the feature's user flows and ask for confirmation. Every user-facing feature MUST have at least one Amplitude event and one New Relic instrumentation point defined before this phase can complete.
 
-After gathering answers, proceed to Step 2b.
+After gathering answers:
+
+> **[CHECKPOINT]** Summarize what was learned in one short paragraph. Ask: `I have enough context to validate the business justification and run adversarial checks. Proceed to Step 2b? [Y / N / C]`
 
 ### Step 2b: Business Justification Validation
 
@@ -84,6 +139,8 @@ Before proceeding to spec generation, challenge every major claim the user has m
 4. **Question scope creep**: If the user's requirements exceed what the stated problem demands, push back: "Requirement R-00X seems to go beyond the stated problem. Is this truly P0, or is this a nice-to-have being elevated?"
 
 Do NOT proceed to spec generation until the user has addressed the challenges or explicitly acknowledged the risk of proceeding without evidence.
+
+> **[CHECKPOINT]** State the adversarial validation outcome (claims challenged, evidence received or acknowledged). Ask: `Ready to move to Spec Evaluation / Impact Analysis. Proceed? [Y / N / C]`
 
 ### Step 3: Spec Evaluation
 
@@ -126,7 +183,9 @@ Scan the spec for terminology that does not align with Highspot's product langua
 
 Flag every instance of incorrect terminology and correct it in the generated spec. If the spec references Highspot concepts, verify the usage is consistent with how the product actually works (check the codebase if unsure).
 
-### Step 3b: Impact Analysis Against Existing Behavior
+### Step 3b: Impact Analysis Against Existing Behavior [CHECKPOINT]
+
+> **[CHECKPOINT]** Before searching the codebase, state the plan: list the code areas you intend to investigate and the behavioral questions you will answer (e.g., "I'll look at `app/models/item.rb`, the authorization matrix, and the content-approval flow"). Ask: `Proceed with impact analysis? [Y / N / C]`
 
 This is critical. Before the spec can be approved, actively investigate whether the proposed feature conflicts with or changes existing behavior.
 
@@ -449,7 +508,16 @@ If `ai_driven: true`, also state:
 
 > *"Feature is tagged as AI-driven. A draft `prompt.md` has been written to the artifact directory. The design phase will refine it; Phase 2b will harden it for prompt-injection and excessive-agency risks."*
 
-### Step 4: Generate the Feature Spec
+### Step 4: Generate the Feature Spec [CHECKPOINT]
+
+> **[CHECKPOINT]** Before writing any files, present a summary of what will be created:
+> - **`<artifact_dir>/<feature-slug>/feature-spec.md`** — the full feature spec (list the major sections and any notable decisions/conflicts captured)
+> - **`<artifact_dir>/<feature-slug>/prompt.md`** *(if `ai_driven: true`)* — draft canonical prompts
+> - **`<artifact_dir>/<feature-slug>/golden-data.md` + `golden-data.json`** *(if `ai_driven: true`)* — golden dataset skeleton
+>
+> Ask: `Ready to write the above files. Proceed? [Y / N / C]`
+
+Do not write any file until the user confirms.
 
 Read the template at [templates/feature-spec.md](templates/feature-spec.md).
 

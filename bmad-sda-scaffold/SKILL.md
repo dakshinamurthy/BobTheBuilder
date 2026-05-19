@@ -14,6 +14,21 @@ Generates the minimal source code needed to make all TDD tests pass (the "green"
 - Approved `security-review.md` (Mitigation Plan and **Hand-Off Notes → Scaffold constraints** — these are MANDATORY constraints on generated code)
 - Approved `tasks.md` (file paths, acceptance criteria)
 - `.sdlc/config.yaml` (source directories, frameworks)
+- **Normalized stack list and `stacks_in_scope`** passed in by the orchestrator (see `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling"). The orchestrator hands you a `stacks` object plus `stacks_in_scope`.
+
+## Multi-Stack Iteration (read before Step 1)
+
+When the project configures multiple backend stacks and/or multiple frontend stacks, this skill MUST scaffold source code **once per in-scope stack** — each using that stack's own `language`, `framework`, and `source_dirs`. Do NOT collapse stacks into a single output directory.
+
+Procedure:
+
+1. Read `progress.yaml.stacks_in_scope`. Filter the orchestrator-supplied `stacks.backends[]` and `stacks.frontends[]` to only the entries whose `name` appears in the list.
+2. For each filtered stack, run the rest of this skill scoped to that stack: substitute the stack's `language` / `framework` into the style / pattern checks, write files only into the stack's `source_dirs`, make the failing tests under that stack's `test_dir` go green.
+3. Repos that the orchestrator marked `action: skipped` in `progress.yaml.source_control.repos.<root>` MUST be silently dropped — every stack whose `source_dirs` resolve to a skipped repo is out of scope for scaffolding, even if it appears in `stacks_in_scope`. Surface the skip in your self-review summary.
+4. Stacks are completed in `stacks_in_scope` declaration order.
+5. When `stacks_in_scope` is unset or empty, default to every configured stack (single-stack backward compatibility).
+
+The single-stack KB / pattern guidance below (Ruby on Rails / React / etc.) describes the per-stack work. Apply it N times, once per in-scope stack, swapping framework details to match.
 
 ## Instructions
 
