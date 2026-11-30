@@ -7,13 +7,13 @@ description: Performs a structured security review of a feature against the appr
 
 Independent, design-level security review of a feature. Produces `security-review.md` containing the attack surface, asset inventory, findings (severity + category + suggested mitigation), and an explicit AI / LLM risk assessment for any feature that touches model inputs, model outputs, or AI-generated code.
 
-This phase runs **after** technical design (and any UI mocks) and **before** user flows / test plan, so its findings can shape user flows (auth-fail / abuse paths), test plan (security test cases), TDD (security test generation), scaffold (secure-by-default code), and code review (security checklist).
+This phase runs **after** technical design (and any UI mocks) and **before** user flows / test plan, so its findings can shape user flows (auth-fail / abuse paths), test plan (security test cases), TDD (security test generation), implement (secure-by-default code), and code review (security checklist).
 
 ## Prerequisites
 
 - Approved `feature-spec.md` (requirements, acceptance criteria, AI / data dependencies, **AI-Driven Feature Profile (§10)**, **Security Challenge & Callouts (§11)** from groom Steps 3c–3d)
 - Approved `technical-design.md` (architecture, API contracts, data model, trust boundaries)
-- `prompt.md` — **REQUIRED if `ai_driven: true`**. The canonical prompt(s) the feature will pass to the LLM. Phase 2b is the last gate before scaffold uses it.
+- `prompt.md` — **REQUIRED if `ai_driven: true`**. The canonical prompt(s) the feature will pass to the LLM. Phase 2b is the last gate before implementation uses it.
 - `golden-data.md` and `golden-data.json` — **EXPECTED if `ai_driven: true`** (drafted by groom §3c.5, refined by design §4d). Phase 2b appends adversarial `GD-NNN` cases (one per LLM Top 10 Gap / Risk) per Step 6b. If missing, Phase 2b warns and flags the gap in Hand-Off Notes — not a blocker.
 - `.sdlc/config.yaml` with `models.review` configured (independent reviewer model)
 - (Optional) `ui-mock.html` — informs UI-level threats (XSS surfaces, sensitive UI fields, file upload widgets)
@@ -310,7 +310,7 @@ Emit explicit hand-off notes the orchestrator will pass forward:
    - Traditional: AuthZ bypass, IDOR per role/tenant, injection (SQL / NoSQL / command / SSRF / open redirect), XSS in every text field rendered, CSRF on every state-changing endpoint, rate-limit enforcement, secret-leak in logs.
    - **AI / LLM**: direct prompt injection on each LLM-facing input, indirect prompt injection via every untrusted source the model reads, tool-arg schema-violation rejection, system-prompt extraction probe, sensitive-data-in-prompt unit test, slopsquatting check on dependency manifest.
 3. **For `bmad-sda-tdd`**: any test fixtures the security cases need (fake malicious payloads, untrusted-content corpora, mocked LLM provider returning crafted output).
-4. **For `bmad-sda-scaffold`**: explicit secure-by-default constraints (e.g., "all outbound URLs MUST go through `httpClient.fetchSafe`", "every LLM call MUST go through `llmGateway.invoke` which enforces token caps and prompt wrapping").
+4. **For `bmad-sda-implement`**: explicit secure-by-default constraints (e.g., "all outbound URLs MUST go through `httpClient.fetchSafe`", "every LLM call MUST go through `llmGateway.invoke` which enforces token caps and prompt wrapping").
 5. **For `bmad-sda-code-review`**: any feature-specific items to add to the security checklist beyond the standard one.
 6. **For the Golden Dataset (`golden-data.{md,json}`)** *(only if `ai_driven: true`)*: list every new or augmented `GD-NNN` case added in Step 6b with its `category`, originating finding ID, and the specific payload / assertion it codifies. If the dataset was missing entirely and could not be backfilled in this review, surface that as an explicit risk note for the Phase 4 (Test Plan) and Phase 6 (TDD) phases to handle.
 
@@ -359,9 +359,9 @@ Write the report to `<artifact_dir>/<feature-slug>/security-review.md`:
 - **User Flows**: ...
 - **Test Plan (TC-SEC-XXX)**: ...
 - **TDD fixtures**: ...
-- **Scaffold constraints**: ...
+- **Implementation constraints**: ...
 - **Code Review additions**: ...
-- **Prompt edits (`prompt.md`)** *(if `ai_driven`)*: concrete edits the design / scaffold MUST apply (e.g., "tighten system-prompt refusal clause", "add `<UNTRUSTED_CONTENT>` wrapper around `{{retrieved_context}}`", "remove tool `execute_sql`; replace with `query_orders(filters)` schema-validated wrapper", "add per-tenant token cap of 50K/day in `llmGateway.invoke`").
+- **Prompt edits (`prompt.md`)** *(if `ai_driven`)*: concrete edits the design / implementation MUST apply (e.g., "tighten system-prompt refusal clause", "add `<UNTRUSTED_CONTENT>` wrapper around `{{retrieved_context}}`", "remove tool `execute_sql`; replace with `query_orders(filters)` schema-validated wrapper", "add per-tenant token cap of 50K/day in `llmGateway.invoke`").
 - **Golden Dataset (`golden-data.{md,json}`)** *(if `ai_driven`)*: list of new / augmented `GD-NNN` cases produced by Step 6b — `<GD-NNN> | <category> | <originating finding ID> | <one-line description>`. Flag explicitly if the dataset was missing entirely.
 
 ## Verdict Rationale
@@ -381,7 +381,7 @@ Before presenting:
 - [ ] Every category in Step 4 has a status (N/A / Pass / Gap / Risk) — no silent skips.
 - [ ] Step 5 (AI / LLM) is either fully filled in **or** explicitly marked "no AI surface" with one-line justification.
 - [ ] Every Gap / Risk has a mitigation, a target location, and a verification test idea.
-- [ ] Hand-off notes name the **specific** downstream artifacts (test plan, TDD fixtures, scaffold constraints, code-review checklist additions).
+- [ ] Hand-off notes name the **specific** downstream artifacts (test plan, TDD fixtures, implementation constraints, code-review checklist additions).
 - [ ] CWE / OWASP / LLM Top 10 references are present for every finding.
 - [ ] No PII / secrets / customer data appear in the report itself.
 - [ ] **Every `SC-NNN` callout from groom §11c appears in the Groom Callout Resolution table** with status Resolved / Waived / Carried Forward.

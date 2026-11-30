@@ -4,7 +4,7 @@
     {
       "name": "start-sdlc",
       "menu-code": "SS",
-      "description": "Start the full SDLC pipeline for a new feature — from grooming through code scaffolding with human review gates.",
+      "description": "Start the full SDLC pipeline for a new feature — from grooming through implementation with human review gates.",
       "supports-headless": false,
       "phase-name": "anytime"
     },

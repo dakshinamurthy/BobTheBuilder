@@ -1,0 +1,15 @@
+{
+  "module-code": "sda",
+  "capabilities": [
+    {
+      "name": "implement-feature",
+      "menu-code": "IM",
+      "description": "Implement the feature in production code so every TDD test passes and every task meets its acceptance criteria — the 'green' phase of test-driven development.",
+      "supports-headless": true,
+      "phase-name": "implementation",
+      "after": ["review-tdd"],
+      "is-required": true,
+      "before": ["review-code"]
+    }
+  ]
+}

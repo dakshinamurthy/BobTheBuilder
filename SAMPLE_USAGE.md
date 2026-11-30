@@ -149,7 +149,7 @@ Expected artifact:
 
 - `.sdlc/stale-draft-reminders/review-tdd.md`
 
-### 8) Generate code (green phase)
+### 8) Implement (green phase)
 
 Invoke:
 
@@ -157,11 +157,11 @@ Invoke:
 bmad-sda-dev
 ```
 
-Select: `GC`
+Select: `IM`
 
 Expected output:
 
-- source files generated/updated in project source directories
+- source files created/updated in project source directories, with all new tests passing and each task's acceptance criteria met
 
 ### 9) Review code
 

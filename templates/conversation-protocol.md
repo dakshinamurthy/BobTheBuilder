@@ -10,7 +10,7 @@ This file is referenced by `bmad-sda-orchestrate/SKILL.md` and is also injected 
 
 A conversation log is the chronological transcript of every user-facing exchange that happened during one phase: orchestrator gates, free-text user inputs, and the clarifying Q&A the in-sandbox subagent had with the user.
 
-The conversation log is a **record of the run, not an input to the run.** Downstream phases never read it. The drift detector never hashes it. Editing one never invalidates a downstream phase. Logs document what happened; they do not drive what happens next.
+The conversation log is a **record of the run, not an input to the run.** Downstream phases never read it. Editing one never invalidates a downstream phase. Logs document what happened; they do not drive what happens next.
 
 ## File location
 
@@ -32,7 +32,7 @@ One file per phase, named to match the `progress.yaml` phase key:
 | Phase 5 — Task Breakdown | `conversation-task-breakdown.md` |
 | Phase 6 — TDD Templates | `conversation-tdd.md` |
 | Phase 6a — Review TDD | `conversation-review-tdd.md` |
-| Phase 7 — Code Scaffold | `conversation-scaffold.md` |
+| Phase 7 — Implement | `conversation-implement.md` |
 | Phase 8 — Review Code | `conversation-review-code.md` |
 | Phase 8a — PR Plan | `conversation-pr-plan.md` |
 | Phase 9 — Jira Sync | `conversation-jira-sync.md` |

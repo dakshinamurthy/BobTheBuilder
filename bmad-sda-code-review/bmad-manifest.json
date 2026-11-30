@@ -9,7 +9,7 @@
       "phase-name": "implementation",
       "after": ["generate-tdd"],
       "is-required": false,
-      "before": ["generate_code"],
+      "before": ["implement-feature"],
       "output-location": "{artifact_dir}/{feature-slug}/review-tdd.md"
     },
     {
@@ -18,7 +18,7 @@
       "description": "Automated code review of generated source code — checks correctness, security, performance, and test alignment.",
       "supports-headless": true,
       "phase-name": "implementation",
-      "after": ["generate_code"],
+      "after": ["implement-feature"],
       "is-required": false,
       "output-location": "{artifact_dir}/{feature-slug}/review-code.md"
     }

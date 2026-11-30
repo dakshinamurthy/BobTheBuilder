@@ -7,9 +7,9 @@
       "description": "Generate two design artifacts from an approved feature spec: technical-design.md (comprehensive engineering reference) and design-brief.md (a 3–5 page reviewer-friendly distillation).",
       "supports-headless": false,
       "phase-name": "planning",
-      "after": ["groom-feature"],
+      "after": ["groom-feature", "ui-mock-wireframe"],
       "is-required": true,
-      "before": ["map-user-flows"],
+      "before": ["ui-mock-hifi", "security-review"],
       "output-location": "{artifact_dir}/{feature-slug}/technical-design.md",
       "additional-outputs": [
         "{artifact_dir}/{feature-slug}/design-brief.md"

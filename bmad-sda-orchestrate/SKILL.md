@@ -1,6 +1,6 @@
 ---
 name: bmad-sda-orchestrate
-description: Orchestrates the full SDLC automation pipeline for feature development. Use when the user says "start SDLC", "plan feature", "automate feature development", "run SDLC pipeline", or wants to go through the full feature development lifecycle from grooming to code scaffolding.
+description: Orchestrates the full SDLC automation pipeline for feature development. Use when the user says "start SDLC", "plan feature", "automate feature development", "run SDLC pipeline", or wants to go through the full feature development lifecycle from grooming to implementation.
 ---
 
 # SDLC Orchestrator
@@ -9,10 +9,7 @@ Drives a 12-phase feature development pipeline with human review gates between e
 
 ## Setup
 
-1. **Resolve the project root.** In order:
-   1. If `.sdlc/config.yaml` exists in the current working directory, use the cwd as the project root.
-   2. Otherwise, read `~/.bmad/state.json` (the **project switcher** state). If `current_project` is set and that project's `root` (looked up in `~/.bmad/projects.json`) contains a `.sdlc/config.yaml`, use that root and tell the user *"Resuming current project: <name> at <root>"* before any prompts.
-   3. Otherwise, ask the user for project details and create `.sdlc/config.yaml` using the schema in `resources/config-schema.md`. After creating it, register the project via the **bmad-sda-projects** skill (or `node <module>/scripts/bmad-projects.mjs add --path=<root> --current --yes`).
+1. **Resolve the project root.** If `.sdlc/config.yaml` exists in the current working directory, use the cwd as the project root. Otherwise, ask the user for project details and create `.sdlc/config.yaml` using the schema in `resources/config-schema.md`.
 2. Read `.sdlc/config.yaml` from the resolved project root.
 3. **Resolve the SDA module path**: Read `sda.module_path` from config. If set, all skill directories (`bmad-sda-*`) and templates are resolved relative to that path. If not set, look in the current working directory. Verify the path exists and contains the expected skill directories.
 4. Determine the feature: ask the user what they want to build. Accept free text, a spec document, or a Jira ticket description. **Preserve the user's verbatim input** — once the feature directory exists (step 5), the orchestrator MUST log this input as a `user_input` entry in `conversation-groom.md` (see **Conversation Capture** below).
@@ -31,7 +28,7 @@ Drives a 12-phase feature development pipeline with human review gates between e
    {artifact_dir}/{feature-slug}/conversation-task-breakdown.md
    {artifact_dir}/{feature-slug}/conversation-tdd.md
    {artifact_dir}/{feature-slug}/conversation-review-tdd.md
-   {artifact_dir}/{feature-slug}/conversation-scaffold.md
+   {artifact_dir}/{feature-slug}/conversation-implement.md
    {artifact_dir}/{feature-slug}/conversation-review-code.md
    {artifact_dir}/{feature-slug}/conversation-pr-plan.md
    {artifact_dir}/{feature-slug}/conversation-jira-sync.md
@@ -41,18 +38,7 @@ Drives a 12-phase feature development pipeline with human review gates between e
    Each is initialized from `{sda.module_path}/templates/conversation.md` with the placeholders substituted. Then append the verbatim user input from step 4 to `conversation-groom.md` as a `user_input` entry (per the **Conversation Capture Protocol**).
 6. **Normalize the stack list.** Run the procedure in **Stack Resolution & Multi-Stack Handling** → Normalization to convert `stack:` (single-stack shorthand or multi-stack arrays) into the canonical `progress.yaml.stacks` shape. Tell the user what was detected (count of backends/frontends + their names). Abort Setup on any validation error described in that section.
 7. **Choose UI mock sources.** Run the procedure in **UI Mock Sources (Phases 1a and 2a)** → Setup-time selection to capture `progress.yaml.ui_mock.wireframe_source` and `progress.yaml.ui_mock.hifi_source` (and any associated `html_path` / `figma_url`). If `ui_mock.default_*_source` is set in `.sdlc/config.yaml`, use it without prompting; otherwise ask the user.
-8. If `progress.yaml` already exists, resume from the first non-completed phase.
-9. **Resume-time drift scan**: if `progress.yaml` shows any completed phases, run
-
-   ```bash
-   node {sda.module_path}/scripts/bmad-drift.mjs check \
-     --root <project-root> --feature <feature-slug> --json
-   ```
-
-   before continuing. If the `stale` array is non-empty (i.e. an upstream artifact was edited outside the orchestrator since that phase ran), present the list to the user with the same `[A]/[S]/[N]` prompt described in **End-of-Phase Protocol Step B**, and update `progress.yaml` accordingly. Phases marked `stale_review_needed` re-run when the orchestrator next reaches them; phases left as-is are accepted drift and recorded under `back_propagation.drift_notes`.
-
-> **Working on multiple projects?** Use the `bmad-sda-projects` skill to list / switch between registered projects. The orchestrator picks up the active project from `~/.bmad/state.json` whenever it cannot find a `.sdlc/config.yaml` in the cwd.
-
+8. If `progress.yaml` already exists, resume from the first non-completed phase. **Legacy phase name:** Phase 7 was previously called `scaffold`. If `progress.yaml` has a `phases.scaffold` entry, rename it to `phases.implement` (keeping its status and back-propagation fields) and rename `conversation-scaffold.md` to `conversation-implement.md` if it exists, then tell the user you did so. Likewise, read a `knowledge_base.phase_mapping.scaffold` key in `.sdlc/config.yaml` as `implement`.
 ### Path Resolution
 
 The SDA module can live anywhere — inside the project, in a sibling directory, or in a shared tools location. The `sda.module_path` config key tells the orchestrator where to find it.
@@ -137,7 +123,7 @@ Not every feature touches every configured stack. Phase 2 (Technical Design) det
 - The orchestrator passes the full normalized stack list (`progress.yaml.stacks`) into the design sandbox.
 - The design sandbox identifies which stacks the feature actually touches and reports them back. The orchestrator persists the list to `progress.yaml.stacks_in_scope` (a list of stack names).
 - If the design phase does NOT populate `stacks_in_scope`, downstream phases default to **all** configured stacks. (Backward-compatible for single-stack projects.)
-- Downstream phases (TDD, Scaffold, Code Review, Test Plan) MUST iterate only over `stacks_in_scope`; they MUST NOT generate files for out-of-scope stacks.
+- Downstream phases (TDD, Implement, Code Review, Test Plan) MUST iterate only over `stacks_in_scope`; they MUST NOT generate files for out-of-scope stacks.
 
 ### What downstream skills should read
 
@@ -145,7 +131,7 @@ Not every feature touches every configured stack. Phase 2 (Technical Design) det
 |-------|------------------|------------------|
 | Test Plan (Phase 4) | One block of test layers per in-scope stack | `progress.yaml.stacks` filtered by `stacks_in_scope` |
 | TDD (Phase 6) | One set of test files per in-scope stack, using that stack's `test_framework` + `test_dir` | same |
-| Scaffold (Phase 7) | Source files into each in-scope stack's `source_dirs` | same |
+| Implement (Phase 7) | Source files into each in-scope stack's `source_dirs` | same |
 | Code Review (Phase 6a / 8) | Group findings by stack; cite the stack name in each finding | same |
 
 Skills that previously hard-coded `stack.backend` / `stack.frontend` MUST be updated to read from `progress.yaml.stacks` and iterate. See each skill's **Multi-Stack Iteration** preamble.
@@ -168,8 +154,8 @@ Configs using the single-stack shorthand continue to work — they just get norm
 | 5 | Task Breakdown | `bmad-sda-task-breakdown` | `tasks.md` |
 | 6 | TDD Templates | `bmad-sda-tdd` | test files in project dirs (+ Playwright E2E if enabled) |
 | 6a | Review TDD | `bmad-sda-code-review` (scope: tdd) | `review-tdd.md` |
-| 7 | Code Scaffold | `bmad-sda-scaffold` | source files in project dirs |
-| 8 | Review Code | `bmad-sda-code-review` (scope: scaffold) | `review-code.md` |
+| 7 | Implement | `bmad-sda-implement` | source files in project dirs |
+| 8 | Review Code | `bmad-sda-code-review` (scope: implement) | `review-code.md` |
 | 8a | PR Plan — **optional** | `bmad-sda-pr-plan` | `pr-plan.md` (byte-sized PR slices) |
 | 9 | Jira Sync | orchestrator-driven | `jira-sync.md` (references `pr-plan.md` when present) |
 | 9a | PR Create — **optional, final delivery step** | `bmad-sda-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` (registry of opened PRs) |
@@ -181,7 +167,7 @@ Each phase uses a specific model based on the type of work:
 | Model | Config Key | Used By | Purpose |
 |-------|-----------|---------|---------|
 | **Thinking** | `models.thinking` | Phases 1-5, 8a (groom, design, user-flows, test-plan, task-breakdown, PR plan) | Analysis, planning, reasoning about requirements and architecture |
-| **Generation** | `models.generation` | Phases 1a, 2a, 6, 7 (UI mocks, TDD, scaffold) | Producing code, HTML mocks, and documentation artifacts |
+| **Generation** | `models.generation` | Phases 1a, 2a, 6, 7 (UI mocks, TDD, implement) | Producing code, HTML mocks, and documentation artifacts |
 | **Review** | `models.review` | Phases 2b, 6a, 8 (security-review, review-tdd, review-code) | Independent security review, code review, and meta-review |
 | **None (orchestrator-driven)** | — | Phases 9 (Jira Sync), 9a (PR Create) | Mechanical, deterministic API/MCP calls that the orchestrator runs itself — no sandboxed LLM step |
 
@@ -229,7 +215,7 @@ The orchestrator does NOT execute skill instructions itself — it delegates eve
 
 ## Conversation Capture
 
-When `conversation_capture.enabled: true` in `.sdlc/config.yaml` (the default), every user-facing exchange during the run is captured as a per-phase conversation log under `{artifact_dir}/{feature-slug}/conversation-<phase>.md`. The conversation log is a **record of the run, not an input to the run** — downstream phases never read it, and the drift detector deliberately ignores it (see **Forward Cascade — Drift Detection** → Scope).
+When `conversation_capture.enabled: true` in `.sdlc/config.yaml` (the default), every user-facing exchange during the run is captured as a per-phase conversation log under `{artifact_dir}/{feature-slug}/conversation-<phase>.md`. The conversation log is a **record of the run, not an input to the run** — downstream phases never read it, and editing it never makes a phase stale.
 
 ### Files
 
@@ -247,7 +233,7 @@ One file per phase, named to match the `progress.yaml` phase key:
 | Phase 5 — Task Breakdown | `conversation-task-breakdown.md` |
 | Phase 6 — TDD Templates | `conversation-tdd.md` |
 | Phase 6a — Review TDD | `conversation-review-tdd.md` |
-| Phase 7 — Code Scaffold | `conversation-scaffold.md` |
+| Phase 7 — Implement | `conversation-implement.md` |
 | Phase 8 — Review Code | `conversation-review-code.md` |
 | Phase 8a — PR Plan | `conversation-pr-plan.md` |
 | Phase 9 — Jira Sync | `conversation-jira-sync.md` |
@@ -322,7 +308,7 @@ For each phase (in order):
       2. Branch identically to Phase 1a but with fidelity flag `high-fidelity` when source is `generate`.
     - **If next phase is `design` (Phase 2)**: pass `progress.yaml.stacks` (the normalized full stack list) into the sandbox so the design step can identify `stacks_in_scope`. Then run **Source Control — Branch Determination & Creation** → Stage 1 (Determination). Persist the resulting branch name, base branch, and repo list to `progress.yaml.source_control`. Add `proposed_branch_name`, `base_branch`, and `repositories[]` to the inputs the sandbox will receive in Step 5.
     - **If next phase is `tdd` (Phase 6)**: run **Source Control — Branch Determination & Creation** → Stage 2 (Creation). This is a hard gate — the TDD sandbox MUST NOT launch until every repo is either branched or explicitly skipped. Update `progress.yaml.source_control.repos` and `technical-design.md` → `## Source Control` → `Repositories Touched` with the per-repo outcome. Also pass the in-scope stack list (`progress.yaml.stacks` filtered by `stacks_in_scope`) so the TDD sandbox iterates per stack.
-    - **If next phase is `test-plan`, `task-breakdown`, `scaffold`, `review-tdd`, or `review-code`**: pass the in-scope stack list (`progress.yaml.stacks` filtered by `stacks_in_scope`) so the sandbox iterates per stack.
+    - **If next phase is `test-plan`, `task-breakdown`, `implement`, `review-tdd`, or `review-code`**: pass the in-scope stack list (`progress.yaml.stacks` filtered by `stacks_in_scope`) so the sandbox iterates per stack.
     - **If next phase is `pr-plan` (Phase 8a)**:
       1. Verify Phase 8 (`review-code`) has been completed and `code-review.md` exists. If the Phase 8 verdict was `Block`, refuse to enter 8a and report the blocker to the user. If it was `Request Changes`, prompt the user `[C]ontinue anyway (I'll fix the requested changes after PRs are open) / [A]bort` — `[A]` is the default.
       2. Resolve the `pr:` config block (apply defaults: `provider: github`, `max_loc_per_pr: 400`, `max_files_per_pr: 8`, `target_branch: <conventions.base_branch || "main">`, `title_template: "[{epic}][{task_ids}] {summary}"`, `draft_by_default: false`, `auto_link_jira: true`). Persist the resolved block to `progress.yaml.pr.resolved_config`.
@@ -341,8 +327,6 @@ For each phase (in order):
     - **Phase 2 special case**: the design subagent produces two artifacts — `technical-design.md` (canonical) and `design-brief.md` (3–5 page reviewer-friendly summary). The orchestrator MUST display the **brief first** as the primary review surface, with the long doc presented as a linked deep-dive (e.g., *"Full engineering spec at `<artifact_dir>/<feature-slug>/technical-design.md` — open it if you need to verify a specific API contract, data-model field, NFR, or §section the brief links to."*). The Approve / Request Changes / Skip / Stop gate in step 9 applies to **both** files atomically — there is no "approve brief but not long doc" path; if the brief drifts from the long doc, the change request must specify which one is wrong (the long doc wins by convention; see `bmad-sda-design/SKILL.md` Step 4g).
 9. **Ask for approval** with options: Approve / Request Changes / Skip / Stop. **When conversation capture is enabled**, append an `approval` entry to `conversation-<phase>.md` capturing the user's decision (`Decision: Approve` / `Decision: Request Changes` / `Decision: Skip` / `Decision: Stop`). If the decision is `Request Changes`, immediately follow with a `change_request` entry containing the user's verbatim free-text feedback (use `>` blockquotes).
 10. **Handle response**: Update `progress.yaml` and run the **End-of-Phase Protocol** (next section) before iterating to the next phase.
-11. **Offer artifact push** (only when `artifacts.enabled: true` in config — see [Artifact Versioning](#artifact-versioning-per-phase-push-to-a-separate-repo) below). Runs after the End-of-Phase Protocol completes, so any back-propagation edits are captured in the same commit.
-
 ## End-of-Phase Protocol
 
 **This protocol runs after every phase that produced or modified an artifact** (phases 1, 1a, 2, 2a, 2b, 3, 4, 5, 6, 6a, 7, 8, 8a, 9). Phase 9a (PR Create) is the terminal phase — Step C (Plan-Mode Hand-Off) does not run after it, but Step A (persist) and Step B (back-prop, scoped to `tasks.md` if a slice failed for reasons traceable upstream) still do.
@@ -352,7 +336,7 @@ The protocol has two mandatory checkpoints between consecutive phases:
 1. **Back-Propagation Review** — explicitly ask the user whether anything in the just-completed phase implies updates to upstream artifacts. Never modify upstream artifacts silently.
 2. **Plan-Mode Hand-Off** — before executing the next phase, switch the IDE into Plan Mode so the user reviews and approves the plan for the next phase before any tool calls run.
 
-### Step A. Persist phase outcome and snapshot inputs
+### Step A. Persist phase outcome
 
 1. Update `progress.yaml`:
 
@@ -365,20 +349,7 @@ The protocol has two mandatory checkpoints between consecutive phases:
        tokens: { ... }                      # from Step 7
    ```
 
-2. Snapshot the input fingerprint for this phase via the drift CLI:
-
-   ```bash
-   node <sda.module_path>/scripts/bmad-drift.mjs snapshot \
-     --root <project-root> \
-     --feature <feature-slug> \
-     --phase <phase>
-   ```
-
-   This writes `phases.<phase>.inputs` and `phases.<phase>.inputs_hash` into `<artifact_dir>/<feature-slug>/inputs.json`. The fingerprint is what later phases compare against to detect upstream drift. See **Forward Cascade — Drift Detection** below for the full schema.
-
-   On a `Skip` outcome, do **not** snapshot — a skipped phase has no recorded inputs.
-
-3. **When conversation capture is enabled**, append a `phase_end` entry to `conversation-<phase>.md` as the final action of Step A. The body summarizes:
+2. **When conversation capture is enabled**, append a `phase_end` entry to `conversation-<phase>.md` as the final action of Step A. The body summarizes:
 
    ```
    Status: <completed|skipped|stale_review_needed>.
@@ -404,7 +375,7 @@ For phases 2 and later, the upstream-artifact set is everything earlier in the *
 | 5 (Task Breakdown) | Risks, dependencies, or sequencing constraints that the **technical design** glossed over. |
 | 6 (TDD) | Contract-level inconsistencies in the **technical design** revealed by writing tests against it. |
 | 6a (Review TDD) | Reviewer-flagged ambiguities that are really upstream gaps. |
-| 7 (Scaffold) | Implementation realities that contradict the **technical design** (e.g., chosen library APIs differ from the design's pseudo-code). |
+| 7 (Implement) | Implementation realities that contradict the **technical design** (e.g., chosen library APIs differ from the design's pseudo-code). |
 | 8 (Review Code) | Reviewer-flagged design or spec contradictions surfaced by the implementation. |
 | 8a (PR Plan) | A planning constraint discovered during the split (e.g., a file actually belongs to a different task than `tasks.md` claims, or a cross-PR dependency hints that two tasks should have been merged into one). Back-prop targets are **tasks.md** and, rarely, **technical-design.md**. |
 
@@ -433,21 +404,14 @@ Branch (in every branch below, **when conversation capture is enabled**, append 
 - **[N]** Record `back_propagation.reviewed: true, decisions: []` in `progress.yaml` and continue to Step C.
 - **[Y]** Have the user enumerate (or have the agent propose, but never apply unilaterally) the specific edits per upstream artifact. Show a unified diff and require explicit approval per file. After applying:
   1. Record each edit under `back_propagation.upstream_edits` in `progress.yaml`. **When conversation capture is enabled**, also append one `back_prop_edit` entry per applied edit to this phase's `conversation-<phase>.md` — body lists the artefact path, the edit summary, and any `stale_phases:` populated in step 3 below.
-  2. Run the drift detector to find every completed downstream phase that consumed the previous version of any modified artifact:
-
-     ```bash
-     node <sda.module_path>/scripts/bmad-drift.mjs check \
-       --root <project-root> --feature <feature-slug> --json
-     ```
-
-     The JSON output includes a `stale` array `[{ phase, changed_inputs: [...] }]`. The orchestrator MUST present this verbatim — do not paraphrase the changed-inputs list, since the user uses it to judge severity per phase.
+  2. Find every completed downstream phase that reads any modified artifact, using the input lists in **Context Accumulation**. For each one, note which of the modified artifacts it reads.
 
   3. Ask the user, one prompt:
 
      ```
      The following completed phases consumed the previous version of <artifact>:
-       - <phase-1>   (changed: <files>)
-       - <phase-2>   (changed: <files>)
+       - <phase-1>   (reads: <files>)
+       - <phase-2>   (reads: <files>)
 
      Mark them stale (re-run when we next reach them), or leave as-is?
        [A] Mark all stale
@@ -457,7 +421,7 @@ Branch (in every branch below, **when conversation capture is enabled**, append 
 
      Honor the answer in `progress.yaml`: set `status: stale_review_needed` for the phases the user marked stale; leave the others' `status: completed` unchanged. Record the chosen stale phases inside the matching `back_propagation.upstream_edits` entry under `stale_phases:`.
 
-  4. When a phase later re-runs (because the user accepted the next-phase plan or chose to address a stale phase first), Step A's `snapshot` call automatically refreshes that phase's `inputs.json` entry so the drift cascade self-heals.
+  4. When a stale phase later re-runs (because the user accepted the next-phase plan or chose to address it first), Step A sets its status back to `completed`.
 - **[D]** Append a one-line note to `back_propagation.drift_notes` describing what was deferred, then continue. Drift notes are never silent — always shown back to the user at pipeline completion. **When conversation capture is enabled**, also append a `drift_note` entry to this phase's `conversation-<phase>.md` containing the same one-line note (verbatim).
 - **[V]** Show the diff (or summary if no prior version exists), then re-prompt with `[N]/[Y]/[D]`. The `[V]` decision itself is logged as a `back_prop_decision` entry; the eventual N/Y/D answer is logged as a SECOND `back_prop_decision` entry. Both stay in the file — the `[V]` entry documents that the user chose to inspect first.
 
@@ -503,76 +467,19 @@ If the user-approved plan modifies what the next phase consumes (e.g., they said
 
 If the user resumes the pipeline in a later session and `progress.yaml` shows the most recent completed phase has a `back_propagation.reviewed: false` (or unset), the orchestrator MUST run **Step B** for that phase before launching anything new — back-propagation is a one-time gate that cannot be skipped by quitting and resuming. Step C also runs unconditionally at every resume that has a "next" phase.
 
-## Forward Cascade — Drift Detection
+## Stale Phases
 
-The orchestrator detects when an upstream artifact has been edited (whether by back-propagation in Step B, by the user editing files directly, or in a prior session) and surfaces every completed downstream phase that consumed the old version as **stale**. This is the forward cascade companion to back-propagation: backward edits are proposal-only and human-approved, but their forward impact is detected automatically.
+When Step B applies an upstream edit, the completed downstream phases that read the edited artifact may no longer match it. The orchestrator lists them and the user decides which to mark **stale**. This is the forward companion to back-propagation: backward edits are proposal-only and human-approved, and their forward impact is surfaced, never acted on automatically.
 
-### Storage
+A phase's status in `progress.yaml.phases.<phase>.status` is one of:
 
-`<artifact_dir>/<feature-slug>/inputs.json` stores per-phase fingerprints. The file is machine-managed — written by `scripts/bmad-drift.mjs`, read by the orchestrator. Schema:
+- **`completed`** — the phase ran and nothing it reads has been edited since (or the user accepted the edit as-is).
+- **`stale_review_needed`** — the user marked it stale after an upstream edit. The orchestrator MUST re-prompt the user before the next phase runs. Re-running the phase sets it back to `completed`.
+- **`pending` / `skipped` / `in_progress`** — unchanged by this.
 
-```json
-{
-  "version": 1,
-  "feature": "<slug>",
-  "phases": {
-    "design": {
-      "inputs": {
-        "feature-spec.md": "sha256:abc...",
-        "prompt.md": "sha256:def..."
-      },
-      "inputs_hash": "sha256:xyz...",
-      "snapshot_at": "2026-04-27T19:00:00Z",
-      "ai_driven": true,
-      "missing_inputs": []
-    }
-  }
-}
-```
+Conversation files (`conversation-<phase>.md`), `.sdlc/config.yaml`, `ui-mock.html` and source/test trees never make a phase stale. Edits made outside the orchestrator are not detected; if the user says they edited an artifact by hand, treat it as a Step B `[Y]` edit and run steps 2–3 for it.
 
-`inputs_hash` is the aggregate SHA-256 of `{path: hash, ...}` for that phase's input set. `inputs` is kept alongside so the user can see *which* file changed, not just that something did.
-
-### Scope (v1)
-
-- **Hashed**: every markdown artifact in `Context Accumulation` and `prompt.md` when `ai_driven: true`.
-- **Not hashed**: `.sdlc/config.yaml`, `ui-mock.html`, source / test directories. Config edits never raise drift; UI mocks are render artifacts; source/test trees are still gated by the orchestrator's normal approval flow on phases 6 / 6a / 7 / 8.
-- **Not tracked**: SKILL.md content. Updating a phase's skill is a tooling change, not artifact drift; if a skill update meaningfully changes outputs, re-run the affected phase manually.
-- **Not tracked**: conversation files (`conversation-<phase>.md`). They document the run; they do not drive it. Editing one never invalidates a downstream phase. See **Conversation Capture**.
-
-### CLI
-
-```bash
-node <sda.module_path>/scripts/bmad-drift.mjs snapshot     --root <project-root> --feature <slug> --phase <phase> [--ai-driven]
-node <sda.module_path>/scripts/bmad-drift.mjs snapshot-all --root <project-root> --feature <slug> [--ai-driven]
-node <sda.module_path>/scripts/bmad-drift.mjs check        --root <project-root> --feature <slug> [--json]
-node <sda.module_path>/scripts/bmad-drift.mjs impact       --root <project-root> --feature <slug> --artifact <relative-path> [--json]
-node <sda.module_path>/scripts/bmad-drift.mjs list-inputs  --phase <phase> [--ai-driven]
-```
-
-The script auto-detects `ai_driven` by checking for `prompt.md` in the feature directory; pass `--ai-driven` to override (useful when re-checking historical state).
-
-### When the orchestrator invokes it
-
-| Trigger | Command | Why |
-|---------|---------|-----|
-| End of Step A (every artifact-producing phase) | `snapshot --phase <just-completed>` | Records the fingerprint that future drift checks compare against. |
-| Step B branch [Y] (after applying upstream edits) | `check --json` | Lists every completed downstream phase the edit invalidated. The orchestrator presents this verbatim. |
-| Setup step 7 (every resume that has completed phases) | `check --json` | Catches edits made outside the orchestrator (e.g., user opened the file in their editor between sessions). |
-| When a previously-stale phase re-runs | `snapshot --phase <that-phase>` | Refreshes the fingerprint and clears that phase's drift. The cascade self-heals as phases re-run. |
-
-### Stale-state semantics
-
-A phase has three drift states, all visible in `progress.yaml.phases.<phase>.status`:
-
-- **`completed`** — phase has run AND its `inputs_hash` matches current upstream content. Skipping it on resume is safe.
-- **`stale_review_needed`** — phase has run but its `inputs_hash` no longer matches. The orchestrator MUST re-prompt the user before the next phase runs (it may be safe drift, or it may invalidate downstream work). Re-running clears this back to `completed`.
-- **`pending` / `skipped` / `in_progress`** — pre-existing statuses, unchanged by drift detection.
-
-### What the orchestrator must NOT do
-
-- Auto-rerun stale phases without user confirmation. Drift detection lists; humans decide.
-- Treat *unrecorded* completed phases (i.e. completed but no `inputs.json` entry, e.g. completed in a previous SDA version) as drift. The orchestrator should backfill snapshots silently the next time the user reaches a relevant decision point and surface them in the resume prompt for transparency.
-- Hash files outside the documented scope. If you find yourself wanting to track config or source-tree edits, that's a v2 design conversation, not a quick patch.
+The orchestrator MUST NOT re-run stale phases without user confirmation. It lists; the user decides.
 
 ## Source Control — Branch Determination & Creation
 
@@ -700,77 +607,13 @@ For each repo `R` in `progress.yaml.source_control.repos` (resolved from Stage 1
 ### What downstream phases consume
 
 - **Phase 6 (TDD)**: writes test files only to repos with `action != skipped`. Tests are written on whatever branch the orchestrator placed each repo on; the orchestrator does NOT commit on the sandbox's behalf — the human reviews and commits during the standard approval gate.
-- **Phase 7 (Scaffold)**: same rule as Phase 6 — write only to repos that successfully got a branch.
+- **Phase 7 (Implement)**: same rule as Phase 6 — write only to repos that successfully got a branch.
 - **Phase 8 (Review Code)**: review only the diffs on the feature branch in each non-skipped repo (e.g., `git -C <R> diff origin/<base_branch>...<branch>`).
 - **Phase 9 (Jira Sync)**: `jira-sync.md` MUST cite `source_control.branch` (and per-repo renames, if any) in the registry header so reviewers can trace tasks → branch → PRs.
 
 ### Resume across sessions
 
 If the user resumes mid-pipeline and `progress.yaml.source_control.branch` is set but `progress.yaml.source_control.repos` is empty (i.e. Stage 1 completed but Stage 2 didn't), the orchestrator re-runs Stage 2 from scratch before continuing. It does NOT re-derive the branch name — once Stage 1 sets it, the name is sticky for the run.
-
-## Artifact Versioning (per-phase push to a separate repo)
-
-When `artifacts.enabled: true` in `.sdlc/config.yaml`, the orchestrator offers to push the just-approved artifact to a versioned ledger repo (default: [`highspot/bmad-sdlc-artifacts`](https://github.com/highspot/bmad-sdlc-artifacts)) after every phase. The ledger is a regular GitHub repo with branches that mirror the source feature branch and tags of the form `artifacts/<project>/<feature>/vMAJOR.MINOR.PATCH` cut on merge to `main` by a GitHub Action. See `resources/config-schema.md` for the full `artifacts:` config and the extended `progress.yaml` fields.
-
-### Step 11. Offer artifact push
-
-Insert this step at the end of the Phase Execution Loop, after the user's approval has been recorded.
-
-1. **Skip when disabled**: If `artifacts.enabled` is missing or `false`, do nothing. The pipeline behaves exactly as before.
-2. **Skip when session prompt is muted**: If `progress.yaml -> artifacts.session_prompt_disabled` is `true` (the user picked `never` earlier), do nothing.
-3. **First push of the run**: Before the first push, run `node {sda.module_path}/scripts/sync-artifacts.mjs init --feature <slug>` to clone the ledger and create the branch. This is idempotent.
-4. **Print a one-line preview**:
-
-   ```
-   Phase '<phase>' approved. Push <comma-separated changed files> to <repo>@<branch>?
-   ```
-
-5. **Prompt** with the four options (default = `artifacts.default_answer`, usually `Y`):
-
-   ```
-   [Y] push now    [n] skip this push    [later] queue for next   [never] mute for the session
-   ```
-
-   When `artifacts.prompt_after_each_phase: false`, skip the prompt and apply `push_on.<verdict>` from config (auto-push mode used in CI).
-
-6. **Handle the answer**:
-
-   | Answer | Action |
-   |---|---|
-   | `Y` | Run `sync-artifacts.mjs push --feature <slug> --phase <name> --verdict <approve\|wip\|skip\|stop>`. The helper writes a follow-up commit that pins `phases.<name>.artifact_commit` in `progress.yaml` so `fetch --version phase:<name>` resolves at any future tag. |
-   | `n` | Record `phases.<name>.push_decision: n` in `progress.yaml` and continue. The orchestrator will ask again next phase. |
-   | `later` | Append `<phase>` to `progress.yaml -> artifacts.pending_push_queue` and record `push_decision: later`. The next phase's prompt offers `flush queue (N phases)` as a sub-option that runs `sync-artifacts.mjs push-pending --feature <slug>`. |
-   | `never` | Set `progress.yaml -> artifacts.session_prompt_disabled: true`. Stop prompting for the rest of this run. The user can resume by setting it back to `false` or running `node {sda.module_path}/scripts/sync-artifacts.mjs push --feature <slug> --phase <name>` manually. |
-
-7. **Display the resolved commit SHA** (truncated, 7 chars) on success. The pin is also visible in the updated `progress.yaml`.
-
-### After SDLC complete (Phase 9)
-
-When the pipeline finishes (Phase 9 done or explicitly skipped):
-
-1. If `progress.yaml -> artifacts.pending_push_queue` is non-empty, offer: `Flush <N> queued phases as a single commit before completing? [Y/n]`. On `Y` run `sync-artifacts.mjs push-pending --feature <slug>`.
-2. If `artifacts.pr_on_complete: true` (default), prompt: `Open PR feature -> <default_branch> in the artifacts repo? [Y/n]`. On `Y` run `sync-artifacts.mjs complete --feature <slug>`.
-3. The merge of that PR triggers the artifacts repo's GitHub Action which cuts `artifacts/<project>/<feature>/vMAJOR.MINOR.PATCH`, moves the `latest` alias, and regenerates `<project>/.index.json`.
-
-### Resume / hydrate from remote
-
-If the user runs the orchestrator on a feature whose `.sdlc/<feature-slug>/` directory is missing locally but exists in the artifacts repo (e.g., a teammate's branch picked up on a fresh machine), offer:
-
-```
-Local artifact dir for '<feature>' is missing. Hydrate from <repo>@<branch>? [Y/n]
-```
-
-On `Y`, run `node {sda.module_path}/scripts/sync-artifacts.mjs fetch --feature <slug> --version branch:<branch> --dest <artifact_dir>/<slug>`. Then read `progress.yaml` and resume from the first non-completed phase.
-
-### Consumer commands (anyone can run these)
-
-- `sync-artifacts list` — table of all features in the project + their latest released version (reads `<project>/.index.json` from the artifacts repo's `main`).
-- `sync-artifacts versions --feature <slug>` — list every released tag plus the in-flight branch HEAD.
-- `sync-artifacts fetch --feature <slug> [--version latest|vX.Y.Z|<sha>|branch:<n>|phase:<name>]` — download artifacts into `--dest` (default `.sdlc/<feature>/`).
-- `sync-artifacts show --feature <slug> --artifact <file> [--version ...]` — print one file at a specific version to stdout.
-- `sync-artifacts checkout --feature <slug> --version <sel>` — alias for `fetch` that writes into `.sdlc/<feature>/`.
-
-These do NOT modify the artifacts repo.
 
 ## Jira Integration & EPIC-Driven Workflow
 
@@ -954,7 +797,7 @@ For each UI mock phase, the orchestrator dispatches based on the chosen source:
 | `figma` | No sandbox. The orchestrator confirms `progress.yaml.ui_mock.figma_url` is set, marks the phase `status: completed`, records `source: figma-url`, and pastes the URL into the conversation file so reviewers can open it. |
 | `skip` | No sandbox. The orchestrator marks the phase `status: skipped` and continues. No `ui-mock.html` is created. |
 
-Regardless of source, the phase still runs the **End-of-Phase Protocol** (Step A persist + Step B back-prop review + Step C plan-mode hand-off). For `skip`, Step A still snapshots inputs (an empty set) so the drift detector knows the phase was deliberately skipped.
+Regardless of source, the phase still runs the **End-of-Phase Protocol** (Step A persist + Step B back-prop review + Step C plan-mode hand-off).
 
 ### Downstream consumption
 
@@ -976,14 +819,14 @@ These use `models.review` — a separate model from both thinking and generation
 2. Gather `feature-spec.md` (including the §11 **Security Challenge & Callouts** from groom), `technical-design.md` (NOT `design-brief.md` — the brief is review-only and is never an input to a downstream phase), `ui-mock.html` (if present), and `prompt.md` (if `ai_driven: true`).
 3. Launch a sandboxed subagent with `bmad-sda-security-review` SKILL.md and all context. The subagent runs in **readonly mode** using the review model.
 4. The subagent MUST **resolve or explicitly waive every `SC-NNN` groom callout** in its findings table (concern → finding ID → resolution).
-5. Present the verdict (Approve / Request Changes / Block), top findings, the resolution status of each groom callout, and the explicit hand-off notes for downstream phases (user flows, test plan, TDD, scaffold, code review).
+5. Present the verdict (Approve / Request Changes / Block), top findings, the resolution status of each groom callout, and the explicit hand-off notes for downstream phases (user flows, test plan, TDD, implementation, code review).
 6. If **Block** or **Request Changes** with high-severity findings, the user may re-run Phase 2 (design) with the security feedback before proceeding. For AI-driven features, this typically includes refining `prompt.md` (system prompt, untrusted-content wrapping, tool definitions, refusal rules).
 7. Once approved, the orchestrator passes `security-review.md` (especially the **Hand-Off Notes** section) and the *hardened* `prompt.md` into every subsequent phase.
 
 **Phase 6a (Review TDD) and Phase 8 (Review Code):**
 1. Read `models.review` from config. If not set, ask the user.
 2. Gather all prior artifacts plus the files to review (test files for 6a, source files for 8).
-3. Launch a sandboxed subagent with `bmad-sda-code-review` SKILL.md, scope (`tdd` or `scaffold`), and all context.
+3. Launch a sandboxed subagent with `bmad-sda-code-review` SKILL.md, scope (`tdd` or `implement`), and all context.
 4. The subagent runs in **readonly mode** using the review model. The reviewer MUST consult `security-review.md` and explicitly call out security findings (traditional + AI / LLM) in its report (see `bmad-sda-code-review` Step 4 / Step 5).
 5. Present the verdict and findings. If "Request Changes" or "Block", the user may re-run the prior phase.
 
@@ -1005,7 +848,7 @@ Each phase reads all prior completed artifacts. The orchestrator assembles this 
 - Phase 5 (task-breakdown): config + all above + `test-plan.md` (security mitigations MUST surface as explicit tasks)
 - Phase 6 (TDD): config + all above + `tasks.md` + `prompt.md` (if `ai_driven`) — security test cases generate runnable tests, including prompt-injection cases anchored to the canonical prompts in `prompt.md`
 - Phase 6a (review-tdd): config + all above + generated test files (reviewer verifies security tests are present, meaningful, and exercise the prompts in `prompt.md`)
-- Phase 7 (scaffold): config + all above + `review-tdd.md` + test files + `prompt.md` (if `ai_driven`) — scaffold MUST honor the secure-by-default constraints from `security-review.md` and use the prompts in `prompt.md` verbatim (no silent edits)
+- Phase 7 (implement): config + all above + `review-tdd.md` + test files + `prompt.md` (if `ai_driven`) — the implement phase MUST honor the secure-by-default constraints from `security-review.md` and use the prompts in `prompt.md` verbatim (no silent edits)
 - Phase 8 (review-code): config + all above + generated source files + `prompt.md` (if `ai_driven`) — reviewer applies the security checklist for both traditional and AI / LLM risks and verifies the implementation matches `prompt.md` exactly
 - Phase 8a (pr-plan): the resolved `pr:` config + `progress.yaml.source_control.repos` (filtered to `action != skipped`) + `progress.yaml.stacks_in_scope` + normalized `progress.yaml.stacks` + `tasks.md` + `code-review.md` + the per-repo diff (`git diff --name-only` and `git diff --numstat` against `pr.target_branch`). NO source code is read into the sandbox — only file paths and LOC deltas. The plan does NOT consume `feature-spec.md` / `technical-design.md` / `test-plan.md` directly; their content already informed `tasks.md`.
 - Phase 9 (jira-sync) — see **Jira Integration & EPIC-Driven Workflow**. When `pr-plan.md` exists, Phase 9 ALSO reads it and includes a one-line "Delivered in PR-XX of N (see pr-plan.md)" reference in every Jira task description it creates. The Jira sync does NOT block on PR creation — actual PR URLs are appended as comments by Phase 9a.
@@ -1033,7 +876,7 @@ When `knowledge_base` is configured in `.sdlc/config.yaml`, the orchestrator loa
 | **task_breakdown** | Accurate file paths; complexity estimation from real patterns; risk assessment from bug pattern density; test effort from coverage gaps | `style_guide`, `repo_structure`, all `patterns`, `index` |
 | **tdd** | Follow project test conventions exactly; correct mocking per validation system; boundary tests from limits; Magma test gating; ticket IDs in regression tests | `style_guide`, all `patterns`, `index` |
 | **code_review** | Enforce coding standards; catch known anti-patterns; verify validation system usage; verify hardcoded limits match constants; check Magma integration; check Blueprint/DataView; verify gotchas | `style_guide`, all `patterns`, `index` |
-| **scaffold** | Follow coding standards; use correct validation patterns per subsystem; enforce exact limits from constants; correct Magma integration; ensure testability | `style_guide`, `repo_structure`, all `patterns`, `index` |
+| **implement** | Follow coding standards; use correct validation patterns per subsystem; enforce exact limits from constants; correct Magma integration; ensure testability | `style_guide`, `repo_structure`, all `patterns`, `index` |
 
 ### Prompt Structure for KB Context
 
@@ -1138,14 +981,6 @@ pr_plan:                    # Populated by Phase 8a.
 pr_sync:                    # Populated by Phase 9a.
   status: pending           # pending | in_progress | completed | completed_with_failures | failed | skipped
   prs: []                   # List of opened-PR objects — see bmad-sda-pr-create/SKILL.md Step 5.3.
-artifacts:                  # Present only when artifacts.enabled is true in config
-  repo: null                # Set on first push
-  branch: null              # Set on first push (mirrors source branch)
-  last_pushed_phase: null
-  last_pushed_sha: null
-  pending_push_queue: []
-  session_prompt_disabled: false
-  pr_url: null
 phases:
   groom: { status: pending, artifact: feature-spec.md, conversation_artifact: conversation-groom.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   ui-mock-wireframe: { status: pending, artifact: ui-mock.html, conversation_artifact: conversation-ui-mock-wireframe.md, fidelity: wireframe, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
@@ -1157,7 +992,7 @@ phases:
   task-breakdown: { status: pending, artifact: tasks.md, conversation_artifact: conversation-task-breakdown.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   tdd: { status: pending, artifact: null, conversation_artifact: conversation-tdd.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   review-tdd: { status: pending, artifact: review-tdd.md, conversation_artifact: conversation-review-tdd.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
-  scaffold: { status: pending, artifact: null, conversation_artifact: conversation-scaffold.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
+  implement: { status: pending, artifact: null, conversation_artifact: conversation-implement.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   review-code: { status: pending, artifact: review-code.md, conversation_artifact: conversation-review-code.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   pr-plan: { status: pending, artifact: pr-plan.md, conversation_artifact: conversation-pr-plan.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   jira-sync: { status: pending, artifact: jira-sync.md, conversation_artifact: conversation-jira-sync.md, epic_key: null, tasks_created: 0, tests_created: 0 }

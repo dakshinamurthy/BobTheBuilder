@@ -5,7 +5,7 @@ description: Generates failing TDD test files from the test plan, ready for impl
 
 # TDD Test Generation
 
-Generates runnable test files that define the expected behavior. All tests start in the "red" state (failing) -- the scaffolding phase will make them pass.
+Generates runnable test files that define the expected behavior. All tests start in the "red" state (failing) -- the implement phase will make them pass.
 
 ## Prerequisites
 

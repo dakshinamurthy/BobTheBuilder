@@ -7,7 +7,7 @@
       "description": "Identify and document all user flows with Mermaid diagrams and requirement traceability.",
       "supports-headless": false,
       "phase-name": "planning",
-      "after": ["design-feature"],
+      "after": ["design-feature", "security-review"],
       "is-required": true,
       "before": ["create-test-plan"],
       "output-location": "{artifact_dir}/{feature-slug}/user-flows.md"

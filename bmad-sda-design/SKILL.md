@@ -7,7 +7,7 @@ description: Generates two artifacts from an approved feature spec — (1) `tech
 
 Produces two sibling artifacts:
 
-1. **`technical-design.md`** — the canonical, comprehensive engineering specification grounded in the project's actual codebase. Consumed by every downstream phase (Security Review, User Flows, Test Plan, TDD, Scaffold, Code Review, PR Plan).
+1. **`technical-design.md`** — the canonical, comprehensive engineering specification grounded in the project's actual codebase. Consumed by every downstream phase (Security Review, User Flows, Test Plan, TDD, Implement, Code Review, PR Plan).
 2. **`design-brief.md`** — a short-form (3–5 page) distillation optimized for peer review. Contains only the chosen solution, the few decisions with non-obvious tradeoffs, explicit reviewer focus areas, and risks. It links into `technical-design.md` for everything else.
 
 The long doc is canonical — if the two ever disagree, the long doc wins. The brief exists to make Phase 2's approval gate actually reviewable in ~15–20 minutes instead of forcing a 50-page read.
@@ -171,7 +171,7 @@ If `ai_driven: false`, skip this step entirely (golden datasets are AI-only).
 
 ### Step 4e: Record Source Control Plan (Mandatory)
 
-The technical design must state, in writing, which branch the feature will be implemented on and which repositories will receive changes. Downstream phases (TDD, Scaffold, Code Review, Jira Sync) rely on this section to know where to commit.
+The technical design must state, in writing, which branch the feature will be implemented on and which repositories will receive changes. Downstream phases (TDD, Implement, Code Review, Jira Sync) rely on this section to know where to commit.
 
 The orchestrator already computed the proposed plan and passed it into this sandbox as `proposed_branch_name`, `base_branch`, and `repositories[]` (see **Prerequisites**). Your job in this step is to render the plan into the `## Source Control` section of `technical-design.md` exactly as the template specifies.
 
@@ -187,7 +187,7 @@ This section is **not** a recommendation — it is the binding source-control co
 
 ### Step 4f: Identify Stacks in Scope (Mandatory)
 
-A project may configure multiple backend stacks and multiple frontend stacks (see `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling"). Most features only touch a subset — e.g., a search-relevance change might involve the `search` backend stack and the `web` frontend stack, but leave the `mobile`, `admin`, and `jobs` stacks untouched. Phase 2 (Design) is responsible for declaring which stacks are in scope so that Phases 4 (Test Plan), 6 (TDD), 7 (Scaffold), 6a / 8 (Code Review) iterate only over those.
+A project may configure multiple backend stacks and multiple frontend stacks (see `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling"). Most features only touch a subset — e.g., a search-relevance change might involve the `search` backend stack and the `web` frontend stack, but leave the `mobile`, `admin`, and `jobs` stacks untouched. Phase 2 (Design) is responsible for declaring which stacks are in scope so that Phases 4 (Test Plan), 6 (TDD), 7 (Implement), 6a / 8 (Code Review) iterate only over those.
 
 Procedure:
 

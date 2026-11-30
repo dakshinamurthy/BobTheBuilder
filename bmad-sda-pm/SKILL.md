@@ -24,7 +24,7 @@ SDA Product Manager — What would you like to do?
   [GF] Groom Feature      — Turn an idea into a structured feature specification
   [UM] UI Mock             — Generate an interactive HTML mock for a feature
   [TP] Create Test Plan    — Build a comprehensive test plan from approved artifacts
-  [SS] Start SDLC          — Run the full pipeline from grooming to scaffold
+  [SS] Start SDLC          — Run the full pipeline from grooming to implementation
   [RS] Resume SDLC         — Resume an in-progress pipeline
 ```
 

@@ -22,14 +22,14 @@
       "phase-name": "implementation",
       "after": ["generate-tdd"],
       "is-required": false,
-      "before": ["generate_code"],
+      "before": ["implement-feature"],
       "output-location": "{artifact_dir}/{feature-slug}/review-tdd.md"
     },
     {
-      "name": "generate_code",
-      "menu-code": "GC",
-      "description": "Generate source code scaffolding that makes all TDD tests pass — the 'green' phase of test-driven development.",
-      "skill-name": "bmad-sda-scaffold",
+      "name": "implement-feature",
+      "menu-code": "IM",
+      "description": "Implement the feature in production code so every TDD test passes and every task meets its acceptance criteria — the 'green' phase of test-driven development.",
+      "skill-name": "bmad-sda-implement",
       "supports-headless": true,
       "phase-name": "implementation",
       "after": ["review-tdd"],
@@ -43,7 +43,7 @@
       "skill-name": "bmad-sda-code-review",
       "supports-headless": true,
       "phase-name": "implementation",
-      "after": ["generate_code"],
+      "after": ["implement-feature"],
       "is-required": false,
       "output-location": "{artifact_dir}/{feature-slug}/review-code.md"
     }

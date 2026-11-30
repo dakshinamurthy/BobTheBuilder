@@ -124,7 +124,7 @@ sequenceDiagram
 
 ## Source Control
 
-*Branch and repository plan for this feature. Populated by the orchestrator (see `bmad-sda-orchestrate/SKILL.md` → "Source Control — Branch Determination & Creation"). All downstream phases (TDD, Scaffold, Code Review, Jira Sync) MUST commit to the **Feature Branch** below in each of the listed **Repositories**.*
+*Branch and repository plan for this feature. Populated by the orchestrator (see `bmad-sda-orchestrate/SKILL.md` → "Source Control — Branch Determination & Creation"). All downstream phases (TDD, Implement, Code Review, Jira Sync) MUST commit to the **Feature Branch** below in each of the listed **Repositories**.*
 
 | Field | Value |
 |:------|:------|
@@ -143,7 +143,7 @@ sequenceDiagram
 
 ### Stacks in Scope
 
-*One row per configured stack that this feature touches. Names MUST match the `name:` field of each entry under `progress.yaml.stacks.backends[]` / `stacks.frontends[]` exactly — they are the keys that Phase 4 (Test Plan), Phase 6 (TDD), Phase 7 (Scaffold), and the Code Review phases use to scope their work. Filled in by the design subagent per `bmad-sda-design/SKILL.md` Step 4f.*
+*One row per configured stack that this feature touches. Names MUST match the `name:` field of each entry under `progress.yaml.stacks.backends[]` / `stacks.frontends[]` exactly — they are the keys that Phase 4 (Test Plan), Phase 6 (TDD), Phase 7 (Implement), and the Code Review phases use to scope their work. Filled in by the design subagent per `bmad-sda-design/SKILL.md` Step 4f.*
 
 | Stack Name | Role | Language / Framework | Justification |
 |------------|------|----------------------|---------------|

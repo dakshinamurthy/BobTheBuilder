@@ -1,6 +1,6 @@
 ---
 name: bmad-sda-code-review
-description: Reviews generated test files and/or source code against SDLC artifacts using a configurable model. Use when reviewing TDD templates or scaffolded code.
+description: Reviews generated test files and/or source code against SDLC artifacts using a configurable model. Use when reviewing TDD templates or implemented code.
 ---
 
 # Code Review
@@ -12,14 +12,14 @@ Reviews generated code against the SDLC artifacts (feature spec, technical desig
 - `.sdlc/config.yaml` with `models.review` configured (the review model, NOT the thinking or generation model)
 - Completed prior phases depending on scope:
   - **tdd** scope: `feature-spec.md`, `technical-design.md`, `security-review.md`, `user-flows.md`, `test-plan.md`, `tasks.md`, generated test files; plus `golden-data.md` + `golden-data.json` when `ai_driven: true` (consumed by the §4h Golden Dataset Coverage check)
-  - **scaffold** scope: all of the above plus generated source files
+  - **implement** scope: all of the above plus generated source files
 
 ## Inputs
 
 The orchestrator passes three parameters when invoking this skill:
 
-1. **scope**: `tdd` or `scaffold`
-2. **files**: list of file paths to review (test files for tdd, source + test files for scaffold)
+1. **scope**: `tdd` or `implement`
+2. **files**: list of file paths to review (test files for tdd, source + test files for implement)
 3. **stacks**: the normalized stack list (`{ backends: [...], frontends: [...] }`) filtered by `progress.yaml.stacks_in_scope`. See `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling".
 
 ## Multi-Stack Iteration (read before Step 0)
@@ -92,7 +92,7 @@ If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped 
 - Read all test files generated in Phase 6 (paths from `progress.yaml` or `tasks.md`)
 - These are the spec files written to the project's test directories
 
-**For `scaffold` scope:**
+**For `implement` scope:**
 - Read all source files modified/created in Phase 7 (paths from `tasks.md`)
 - Also re-read the test files from Phase 6 to check alignment
 
@@ -157,7 +157,7 @@ When `scope = tdd`, the reviewer evaluates the generated test files against thes
 - [ ] Insecure output handling (LLM02) tests assert tool-arg schema rejection and XSS-safe rendering of model output
 - [ ] System-prompt extraction probes are present, with a structured assertion (refusal flag / audit entry), not only natural-language matching
 - [ ] Excessive agency (LLM08) tests assert that destructive tool calls are blocked without an explicit human-approval token
-- [ ] Slopsquatting (LLM05) tests verify every dependency-manifest entry against the official registry whenever AI-assisted scaffolding adds dependencies
+- [ ] Slopsquatting (LLM05) tests verify every dependency-manifest entry against the official registry whenever AI-assisted implementation adds dependencies
 - [ ] Authorization / IDOR / SSRF / open-redirect / secret-in-logs / rate-limit / ReDoS tests are present per the test plan and security review
 - [ ] Every Critical / High / Medium finding in `security-review.md` is traceable to at least one test case ID
 
@@ -181,9 +181,9 @@ When `scope = tdd`, the reviewer evaluates the generated test files against thes
 
 If `golden-data.{md,json}` is missing for an AI-driven feature, raise it as **Major** (not Critical) with a recommendation to backfill per `bmad-sda-groom/SKILL.md` §3c.5. Do not Block solely on missing goldens — the warn-only gating model is intentional.
 
-### Step 5: Scaffold Review Checklist
+### Step 5: Implementation Review Checklist
 
-When `scope = scaffold`, the reviewer evaluates the source code against these criteria:
+When `scope = implement`, the reviewer evaluates the source code against these criteria:
 
 #### 5a: Correctness
 
@@ -192,6 +192,7 @@ When `scope = scaffold`, the reviewer evaluates the source code against these cr
 - [ ] All branches in the dispatcher/router are reachable and correct
 - [ ] Method signatures match what the tests expect
 - [ ] Return types and data shapes match API contracts in technical-design.md
+- [ ] The implementation is complete: no stubs, return values hardcoded only to satisfy a test, or `TODO: implement` placeholders; every acceptance criterion in `tasks.md` for the in-scope stacks is met (remaining TODOs are limited to unverifiable dependencies, APIs or secrets and are listed in the implementation report)
 
 #### 5b: Security (mandatory — every Critical / High / Medium finding in `security-review.md` must be addressed)
 
@@ -370,7 +371,7 @@ Compile the subagent's findings into a structured report.
 
 ## Hand-off to PR Plan
 
-> Populated only when scope is `scaffold` (Phase 8). For `tdd` scope (Phase 6a), omit this section entirely.
+> Populated only when scope is `implement` (Phase 8). For `tdd` scope (Phase 6a), omit this section entirely.
 
 This section is a **non-binding hint** to Phase 8a (PR Plan). The PR planner reads `tasks.md` and the per-repo diff to do its own deterministic split; the suggestions below are read as recommendations the planner SHOULD honor if they don't conflict with the byte-size budget. If the planner rejects a suggestion, it records the rejection in the `pr-plan.md` warnings section.
 
@@ -417,7 +418,7 @@ This section is a **non-binding hint** to Phase 8a (PR Plan). The PR planner rea
 
 Write the review report to:
 - `<artifact_dir>/<feature-slug>/review-tdd.md` (for tdd scope)
-- `<artifact_dir>/<feature-slug>/review-code.md` (for scaffold scope)
+- `<artifact_dir>/<feature-slug>/review-code.md` (for implement scope)
 
 ### Step 8: Present to User
 
@@ -429,5 +430,5 @@ Present a summary of the review to the user:
 
 The human review gate then applies:
 - **If Approve**: Mark phase as completed, proceed to next phase
-- **If Request Changes**: User reviews findings, may ask to re-run the reviewed phase (TDD or Scaffold) with fixes, then re-review
+- **If Request Changes**: User reviews findings, may ask to re-run the reviewed phase (TDD or Implement) with fixes, then re-review
 - **If Block**: User must address critical findings before proceeding

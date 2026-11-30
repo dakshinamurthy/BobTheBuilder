@@ -26,7 +26,7 @@
       "phase-name": "planning",
       "after": ["groom-feature", "ui-mock-wireframe"],
       "is-required": true,
-      "before": ["ui-mock-hifi", "map-user-flows"],
+      "before": ["ui-mock-hifi", "security-review"],
       "output-location": "{artifact_dir}/{feature-slug}/technical-design.md"
     },
     {
@@ -38,7 +38,7 @@
       "phase-name": "planning",
       "after": ["design-feature"],
       "is-required": false,
-      "before": ["security-review", "map-user-flows"],
+      "before": ["security-review"],
       "output-location": "{artifact_dir}/{feature-slug}/ui-mock.html",
       "parameters": {
         "fidelity": "high-fidelity"
@@ -47,7 +47,7 @@
     {
       "name": "security-review",
       "menu-code": "SR",
-      "description": "Independent security review of the feature design. Covers OWASP Top 10, CWE Top 25, and OWASP LLM Top 10 (direct + indirect prompt injection, insecure output handling, slopsquatting, excessive agency). Produces hand-off notes consumed by user flows, test plan, TDD, scaffold, and code review.",
+      "description": "Independent security review of the feature design. Covers OWASP Top 10, CWE Top 25, and OWASP LLM Top 10 (direct + indirect prompt injection, insecure output handling, slopsquatting, excessive agency). Produces hand-off notes consumed by user flows, test plan, TDD, implementation, and code review.",
       "skill-name": "bmad-sda-security-review",
       "supports-headless": false,
       "phase-name": "review",

@@ -27,7 +27,7 @@ SDA Architect — What would you like to do?
   [TB] Break Down Tasks     — Decompose the feature into implementable tasks
 ```
 
-Before showing the menu, **discover injectable menu skills** (see `bmad-sda-orchestrate/SKILL.md` → **Injectable Skills**) and append any with `kind: menu` and `persona: architect` under a `-- Custom (from .cursor/skills) --` divider. Drop entries whose `menu_code` collides with `DF/SR/UF/TB` and warn. Wait for the user's selection before proceeding.
+Wait for the user's selection before proceeding.
 
 ## Routing
 
@@ -37,7 +37,6 @@ Before showing the menu, **discover injectable menu skills** (see `bmad-sda-orch
 | SR | Read and follow `bmad-sda-security-review/SKILL.md` |
 | UF | Read and follow `bmad-sda-user-flows/SKILL.md` |
 | TB | Read and follow `bmad-sda-task-breakdown/SKILL.md` |
-| _custom_ | For any custom selection, read and follow the resolved `skill_file` from the matching `bmad-injection.json`. |
 
 ## Guidelines
 

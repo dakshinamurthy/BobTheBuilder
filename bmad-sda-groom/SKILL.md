@@ -317,7 +317,7 @@ If **none** apply, set `ai_driven: false` and state explicitly in the spec ("No 
 
 4. **Forward open prompt questions** as entries in the spec's "Security Challenge & Callouts" section (Step 3d) so Phase 2b can resolve them.
 
-> **Note**: `prompt.md` is a *draft* during groom. The design phase may refine the system prompt, tool list, and output contract. Phase 2b (Security Review) will harden it for prompt injection and excessive agency before scaffold.
+> **Note**: `prompt.md` is a *draft* during groom. The design phase may refine the system prompt, tool list, and output contract. Phase 2b (Security Review) will harden it for prompt injection and excessive agency before implementation.
 
 ### Step 3c.5: Golden Dataset Drafting (only if `ai_driven: true`)
 
@@ -544,7 +544,7 @@ Write the feature spec to `<artifact_dir>/<feature-slug>/feature-spec.md` follow
 
 **Companion artifacts to write (in addition to `feature-spec.md`):**
 
-- If `ai_driven: true`: write `<artifact_dir>/<feature-slug>/prompt.md` using the structure in Step 3c. This file is the canonical draft prompt and is consumed by Phase 2 (design), Phase 2b (security review), Phase 7 (scaffold), and Phase 8 (code review).
+- If `ai_driven: true`: write `<artifact_dir>/<feature-slug>/prompt.md` using the structure in Step 3c. This file is the canonical draft prompt and is consumed by Phase 2 (design), Phase 2b (security review), Phase 7 (implement), and Phase 8 (code review).
 - If `ai_driven: true`: write `<artifact_dir>/<feature-slug>/golden-data.md` and `<artifact_dir>/<feature-slug>/golden-data.json` using the structure in Step 3c.5. These two files are the canonical reference dataset and are consumed by Phase 2 (design refines schemas), Phase 2b (security review adds adversarial cases), Phase 4 (test plan cites every `GD-NNN`), Phase 6 (TDD generates snapshot tests against the JSON sidecar), and Phase 8 (code review verifies coverage).
 
 ### Step 5: Definition of Done Gate

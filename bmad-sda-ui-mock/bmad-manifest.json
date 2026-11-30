@@ -26,7 +26,7 @@
       "phase-name": "planning",
       "after": ["design-feature"],
       "is-required": false,
-      "before": ["map-user-flows"],
+      "before": ["security-review"],
       "output-location": "{artifact_dir}/{feature-slug}/ui-mock.html",
       "parameters": {
         "fidelity": "high-fidelity"
