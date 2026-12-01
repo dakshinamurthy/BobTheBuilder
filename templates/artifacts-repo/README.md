@@ -1,6 +1,6 @@
-# BMAD SDA Artifacts Repo — starter
+# BoB Artifacts Repo — starter
 
-This directory is a **template** for the artifacts repo (e.g. `bmad-sdlc-artifacts`) that pairs with this BMAD module. Copy its contents into the root of a new private GitHub repo to wire up validation and automatic semver tagging.
+This directory is a **template** for the artifacts repo (e.g. `my-org-artifacts`) that pairs with BoB. Copy its contents into the root of a new private GitHub repo to wire up validation and automatic semver tagging.
 
 ## What gets copied
 
@@ -10,23 +10,23 @@ This directory is a **template** for the artifacts repo (e.g. `bmad-sdlc-artifac
 
 ## Setup
 
-The org-wide ledger is **[`highspot/bmad-sdlc-artifacts`](https://github.com/highspot/bmad-sdlc-artifacts)**. Bootstrapping is a one-time job — open a PR rather than pushing directly to `main`:
+The org-wide ledger is **[`<org>/<artifacts-repo>`](https://github.com/<org>/<artifacts-repo>)**. Bootstrapping is a one-time job — open a PR rather than pushing directly to `main`:
 
 ```bash
 # 1) Clone the existing repo (already created in the org)
-git clone git@github.com:highspot/bmad-sdlc-artifacts.git
-cd bmad-sdlc-artifacts
+git clone git@github.com:<org>/<artifacts-repo>.git
+cd <artifacts-repo>
 
 # 2) Apply this starter on a feature branch and open a PR
 git checkout -b chore/bootstrap
-cp -r /path/to/bmad-sdlc-module/templates/artifacts-repo/. ./
+cp -r /path/to/bob/templates/artifacts-repo/. ./
 git add .
-git commit -m "chore: starter from bmad-sdlc-module"
+git commit -m "chore: starter from BoB"
 git push -u origin chore/bootstrap
 gh pr create --fill --base main
 
 # 3) After review/merge, protect main and require the validate job
-gh api repos/highspot/bmad-sdlc-artifacts/branches/main/protection -X PUT \
+gh api repos/<org>/<artifacts-repo>/branches/main/protection -X PUT \
   -f required_status_checks.strict=true \
   -f required_status_checks.contexts[]=validate-artifacts \
   -f enforce_admins=true \
@@ -59,7 +59,7 @@ Defaults: every merge bumps **MINOR**. Override by passing `--bump=major` or `--
 
 ```json
 {
-  "project": "nutella",
+  "project": "my-app",
   "updated_at": "2026-04-29T...",
   "features": {
     "stale-draft-reminders": {

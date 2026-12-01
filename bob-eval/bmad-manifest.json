@@ -1,0 +1,36 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "plan-evals",
+      "menu-code": "EP",
+      "description": "For AI-driven features: define eval criteria, rubric, LLM-judge prompt, dev/holdout splits, user-set thresholds and the human scoring plan.",
+      "supports-headless": false,
+      "phase-name": "solutioning",
+      "after": ["create-test-plan"],
+      "is-required": false,
+      "before": ["break-down-tasks"],
+      "output-location": "{artifact_dir}/{feature-slug}/evals/eval-plan.md"
+    },
+    {
+      "name": "run-evals",
+      "menu-code": "ER",
+      "description": "Run the golden dataset through the feature, apply deterministic checks and the LLM judge, and report scores against the user's thresholds and the baseline.",
+      "supports-headless": true,
+      "phase-name": "implementation",
+      "after": ["plan-evals"],
+      "is-required": false,
+      "output-location": "{artifact_dir}/{feature-slug}/evals/eval-report.md"
+    },
+    {
+      "name": "calibrate-judge",
+      "menu-code": "HS",
+      "description": "Human-in-the-loop scoring: people score a blind sample with the rubric, then judge-human agreement is measured and the judge is fixed where it disagrees.",
+      "supports-headless": false,
+      "phase-name": "implementation",
+      "after": ["run-evals"],
+      "is-required": false,
+      "output-location": "{artifact_dir}/{feature-slug}/evals/hitl/"
+    }
+  ]
+}

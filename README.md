@@ -1,20 +1,20 @@
-# BMAD SDLC Automation Module (SDA)
+# BoB
 
-The SDA module brings a structured, repeatable Software Development Lifecycle to BMAD. It takes a feature from initial idea through specification, design, testing strategy, implementation code generation, and review, with human checkpoints between phases.
+BoB (as in Bob the Builder) takes a feature from idea to a reviewed, working MVP: grooming, design, security review, tests, task-by-task implementation and PRs, with a human gate and a user-defined definition of done at every phase. Every phase leaves an artifact you can audit and re-run.
 
-This README is written as a complete user guide for first-time setup and day-to-day use.
+This README is the complete guide for first-time setup and day-to-day use.
 
 ## About this repository
 
-**bmad-sdlc-module** is the **BMAD SDLC Automation (SDA)** package: a collection of **skills** (`bmad-sda-*`), **templates**, and optional **knowledge base** samples that extend [BMad Method](https://docs.bmad-method.org/) with a structured SDLC pipeline (grooming → design → tests → code → review → Jira).
+This repository holds BoB's **skills** (`bob-*`), **templates**, and optional **knowledge base** samples.
 
-- This repo is **not** the core [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) framework; that project ships the `bmad-method` CLI, core modules, and installer. **This repo is add-on content** you install as a **custom source** next to (or without) official modules such as **BMM** (`bmm`).
-- Runtime behavior in your application is driven by **`.sdlc/config.yaml`** at the project root, especially **`sda.module_path`**, which must resolve to the folder that contains **`bmad-sda-orchestrate/`** (skills and `templates/` load from there).
-- The module is Markdown skills and templates only; there are no scripts to run. Install it with one of the [Installation](#installation) options and point `sda.module_path` at it.
+- It is Markdown skills and templates only; there are no scripts to run.
+- Runtime behaviour in your application is driven by **`.sdlc/config.yaml`** at the project root, especially **`bob.module_path`**, which must resolve to the folder that contains **`bob-orchestrate/`** (skills and `templates/` load from there).
+- BoB started as an add-on to [BMad Method](https://docs.bmad-method.org/) and can still be installed with its installer as a **custom source** (see [Installation](#installation)); it doesn't depend on BMad otherwise.
 
 ## Who This Is For
 
-- Teams using BMAD who want consistent SDLC artifacts and implementation flow
+- Teams who want consistent, auditable SDLC artifacts and a repeatable path to a working MVP
 - Engineers who want test-first code generation with review checkpoints
 - Tech leads who need traceability from requirements to generated tests/code
 
@@ -24,19 +24,21 @@ The module provides a structured pipeline with human review gates between phases
 
 | # | Phase | Skill | Output |
 |---|---|---|---|
-| 1 | Feature Grooming | `bmad-sda-groom` | `feature-spec.md` (+ `prompt.md` if AI-driven) |
-| 2 | Technical Design | `bmad-sda-design` | `technical-design.md` (canonical, long) + `design-brief.md` (3–5 pages, reviewer-friendly) |
-| 2b | **Security Review** | `bmad-sda-security-review` | `security-review.md` |
-| 3 | User Flows | `bmad-sda-user-flows` | `user-flows.md` |
-| 4 | Test Plan | `bmad-sda-test-plan` | `test-plan.md` |
-| 5 | Task Breakdown | `bmad-sda-task-breakdown` | `tasks.md` (vertical-slice tasks with blocking edges) |
-| 7 | Implement, one task at a time | `bmad-sda-implement` (runs the `bmad-sda-tdd` loop) | Tests + source code in project dirs |
-| 8 | Review Code | `bmad-sda-code-review` | `review-code.md` |
-| 8a | **PR Plan** *(optional)* | `bmad-sda-pr-plan` | `pr-plan.md` (byte-sized PR slices) |
+| 1 | Feature Grooming | `bob-groom` | `feature-spec.md` (+ `prompt.md` if AI-driven) |
+| 2 | Technical Design | `bob-design` | `technical-design.md` (TL;DR, decision log, MVP scope) |
+| 2b | **Security Review** | `bob-security-review` | `security-review.md` |
+| 3 | User Flows | `bob-user-flows` | `user-flows.md` |
+| 4 | Test Plan | `bob-test-plan` | `test-plan.md` |
+| 4a | Eval Plan (AI features only) | `bob-eval` | `evals/eval-plan.md`, rubric, judge prompt |
+| 5 | Task Breakdown | `bob-task-breakdown` | `tasks.md` (vertical-slice tasks with blocking edges) |
+| 7 | Implement, one task at a time | `bob-implement` (runs the `bob-tdd` loop) | Tests + source code in project dirs |
+| 7v | Verify Prototype | `bob-verify` | `verify/<run-id>/report.md` (CI, launch, smoke flow) |
+| 8 | Review Code | `bob-code-review` | `review-code.md` |
+| 8a | **PR Plan** *(optional)* | `bob-pr-plan` | `pr-plan.md` (byte-sized PR slices) |
 | 9 | Jira Sync | orchestrator-driven | `jira-sync.md` (tasks + test cases in Jira) |
-| 9a | **PR Create** *(optional, final delivery step)* | `bmad-sda-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` (opened-PR registry) |
+| 9a | **PR Create** *(optional, final delivery step)* | `bob-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` (opened-PR registry) |
 
-Optional / supporting skills (not in the numbered pipeline above): **`bmad-sda-ui-mock`** (renders wireframe and high-fidelity mocks at phases 1a / 2a when used).
+Optional / supporting skills (not in the numbered pipeline above): **`bob-ui-mock`** (renders wireframe and high-fidelity mocks at phases 1a / 2a when used).
 
 ### Security in the pipeline
 
@@ -78,7 +80,7 @@ npx bmad-method install
 |------|---------|
 | `--directory <path>` | Project root where `_bmad/` and tool hooks are created (required for unattended installs). |
 | `--modules <ids>` | Comma-separated official module IDs (e.g. **`bmm`** = BMad Method Master). Omit for core-only; combine with custom sources as needed. |
-| `--custom-source <paths>` | Comma-separated **local paths** or **Git URLs** of custom modules. This repo’s root is valid: it contains multiple **`bmad-sda-*/SKILL.md`** trees (**direct discovery**—one module, no `.claude-plugin/marketplace.json` required at repo root). |
+| `--custom-source <paths>` | Comma-separated **local paths** or **Git URLs** of custom modules. This repo’s root is valid: it contains multiple **`bob-*/SKILL.md`** trees (**direct discovery**—one module, no `.claude-plugin/marketplace.json` required at repo root). |
 | `--tools <ids>` | e.g. **`cursor`**, **`claude-code`**, or comma-separated; **`none`** skips IDE integration. |
 | `--yes` / `-y` | Non-interactive; accept defaults where applicable. |
 | `--action quick-update` | Refresh modules from recorded sources (see [install docs](https://docs.bmad-method.org/how-to/install-bmad/)). |
@@ -88,7 +90,7 @@ Older docs may mention **`--custom-content`**; the current CLI uses **`--custom-
 ### After install
 
 - Run the **`bmad-help`** skill in your IDE to confirm the installation (recommended upstream).
-- Point your app’s **`.sdlc/config.yaml`** → **`sda.module_path`** at the directory that contains **`bmad-sda-orchestrate/`** (often the same **local path** you passed to **`--custom-source`**; if you installed only from a Git URL, locate the materialized module under **`_bmad/`** and set **`module_path`** to the parent of **`bmad-sda-orchestrate/`**).
+- Point your app’s **`.sdlc/config.yaml`** → **`bob.module_path`** at the directory that contains **`bob-orchestrate/`** (often the same **local path** you passed to **`--custom-source`**; if you installed only from a Git URL, locate the materialized module under **`_bmad/`** and set **`module_path`** to the parent of **`bob-orchestrate/`**).
 
 ### Further reading
 
@@ -101,11 +103,11 @@ Older docs may mention **`--custom-content`**; the current CLI uses **`--custom-
 
 | Path | Role |
 |------|------|
-| **`bmad-sda-orchestrate/`** | Pipeline entry / resume; **`resources/config-schema.md`** describes `.sdlc/config.yaml`. |
-| **`bmad-sda-groom/`** … **`bmad-sda-implement/`** | Phase skills (SKILL + `bmad-manifest.json` + templates where applicable). |
-| **`bmad-sda-pm/`**, **`bmad-sda-architect/`**, **`bmad-sda-dev/`** | Persona entry skills. |
-| **`bmad-sda-ui-mock/`** | Optional UI mock skill (not in the main 9-phase table). |
-| **`templates/`** | Shared design template(s); paths in config are relative to **`sda.module_path`**. |
+| **`bob-orchestrate/`** | Pipeline entry / resume; **`resources/config-schema.md`** describes `.sdlc/config.yaml`. |
+| **`bob-groom/`** … **`bob-implement/`** | Phase skills (SKILL + `bmad-manifest.json` + templates where applicable). |
+| **`bob-pm/`**, **`bob-architect/`**, **`bob-dev/`** | Persona entry skills. |
+| **`bob-ui-mock/`** | Optional UI mock skill (not in the main 9-phase table). |
+| **`templates/`** | Shared design template(s); paths in config are relative to **`bob.module_path`**. |
 | **`knowledge_base/`** | Optional sample KB + **`kb_index.json`** for `knowledge_base` config. |
 | **`SAMPLE_USAGE.md`** | Walkthrough prompts and expected artifacts. |
 
@@ -120,30 +122,30 @@ Before installing:
 
 ## Installation
 
-The SDA module is a standalone project. It does **not** need to live inside your target project — it just needs to be reachable by path. Read **[About this repository](#about-this-repository)** and **[BMad Method (official installer)](#bmad-method-official-installer)** first if you are new to BMad vs this repo.
+BoB is a standalone folder of skills. It does **not** need to live inside your target project — it just needs to be reachable by path. Option 3 uses the BMad Method installer; see **[BMad Method (official installer)](#bmad-method-official-installer)** if you go that way.
 
 ### Option 1: Clone as a sibling project (recommended for teams)
 
 ```bash
-# In your workspace (e.g., ~/code/bmad/)
-git clone <sda-repo-url> bmad-sdlc-module
+# In your workspace (e.g., ~/code/)
+git clone <bob-repo-url> bob
 
 # In your target project's .sdlc/config.yaml, point to it:
-#   sda:
-#     module_path: /absolute/path/to/bmad-sdlc-module
+#   bob:
+#     module_path: /absolute/path/to/bob
 #   — or —
-#     module_path: ../bmad-sdlc-module    (relative to project root)
+#     module_path: ../bob    (relative to project root)
 ```
 
 ### Option 2: Install into the target project
 
 ```bash
 # From your target project root
-cp -r /path/to/bmad-sdlc-module ./_bmad
+cp -r /path/to/bob ./bob
 
 # In .sdlc/config.yaml:
-#   sda:
-#     module_path: ./_bmad
+#   bob:
+#     module_path: ./bob
 ```
 
 ### Option 3: BMad Method installer only (manual)
@@ -152,12 +154,12 @@ Use this to run the upstream installer yourself. Full behavior, flags, and post-
 
 **Interactive:** From your **target project**, run `npx bmad-method install`, select modules and tools, then add this repo when prompted for a **custom source** (HTTPS, SSH, `~/…`, or local path to a clone).
 
-**Non-interactive — core + custom SDA only** (no official `bmm`):
+**Non-interactive — core + custom BoB only** (no official `bmm`):
 
 ```bash
 npx bmad-method install \
   --directory . \
-  --custom-source /absolute/path/to/bmad-sdlc-module \
+  --custom-source /absolute/path/to/bob \
   --tools cursor \
   --yes
 ```
@@ -168,12 +170,12 @@ npx bmad-method install \
 npx bmad-method install \
   --directory . \
   --modules bmm \
-  --custom-source /absolute/path/to/bmad-sdlc-module \
+  --custom-source /absolute/path/to/bob \
   --tools cursor \
   --yes
 ```
 
-Then set **`sda.module_path`** in **`.sdlc/config.yaml`** as described in the BMad Method section and [Configuration](#configuration).
+Then set **`bob.module_path`** in **`.sdlc/config.yaml`** as described in the BMad Method section and [Configuration](#configuration).
 
 **Updates:**
 
@@ -190,10 +192,10 @@ project:
   name: your-project
   artifact_dir: .sdlc
 
-sda:
-  # Directory containing bmad-sda-orchestrate/ (absolute or relative to project root).
+bob:
+  # Directory containing bob-orchestrate/ (absolute or relative to project root).
   # After a local --custom-source install, this is usually the same path passed to --custom-source.
-  module_path: /path/to/bmad-sdlc-module
+  module_path: /path/to/bob
 
 stack:
   backend:
@@ -212,12 +214,12 @@ stack:
     test_dir: src/__tests__/
 
 templates:
-  design: templates/cog-technical-design.md   # Resolved relative to sda.module_path
+  # design: templates/design-template.md     # Optional; relative to bob.module_path. Omit to use the default design template.
   spec_evaluation: true
 
 jira:
-  project_key: HCL
-  # epic_key: HCL-1234          # Optional here — orchestrator prompts when ready
+  project_key: PROJ
+  # epic_key: PROJ-1234          # Optional here — orchestrator prompts when ready
   issue_defaults:
     task_type: Task
     subtask_type: Sub-task
@@ -265,7 +267,7 @@ The pipeline integrates with Jira to ensure all deliverables are traceable. The 
 
 1. Run the SDLC pipeline normally (phases 1-8) without needing a Jira EPIC
 2. After task breakdown (Phase 5) or code review (Phase 8), the orchestrator offers: *"Would you like to provide a Jira EPIC key to sync?"*
-3. You can provide the EPIC key at any time by saying "link to EPIC HCL-1234"
+3. You can provide the EPIC key at any time by saying "link to EPIC PROJ-1234"
 4. **Phase 9 (Jira Sync)** creates all implementation tasks and Zephyr test cases under the EPIC
 5. SDLC is marked complete only after Jira sync runs (or is explicitly skipped for exploratory work)
 
@@ -280,8 +282,8 @@ The pipeline integrates with Jira to ensure all deliverables are traceable. The 
 
 ```yaml
 jira:
-  project_key: HCL             # Your Jira project
-  # epic_key: HCL-1234         # Can set upfront or provide later
+  project_key: PROJ             # Your Jira project
+  # epic_key: PROJ-1234         # Can set upfront or provide later
   issue_defaults:
     task_type: Task             # Issue type for implementation tasks
     test_type: Test             # Issue type for Zephyr test cases
@@ -296,8 +298,8 @@ After code review, the pipeline can split your feature's diff into byte-sized PR
 
 | # | Phase | Skill | Output |
 |---|---|---|---|
-| 8a | PR Plan | `bmad-sda-pr-plan` | `pr-plan.md` — deterministic split of the diff into independent slices |
-| 9a | PR Create | `bmad-sda-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` — registry of opened PRs |
+| 8a | PR Plan | `bob-pr-plan` | `pr-plan.md` — deterministic split of the diff into independent slices |
+| 9a | PR Create | `bob-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` — registry of opened PRs |
 
 **Why byte-sized PRs?** Each slice targets ~30 minutes of review time. The planner enforces hard caps: `<= 400 changed LOC` AND `<= 8 files` per PR by default. Slices are grouped by repo, then by parallel stream from `tasks.md`, then greedily bin-packed.
 
@@ -356,12 +358,12 @@ If you have extracted patterns, coding standards, or domain knowledge, you can w
 knowledge_base:
   dir: knowledge_base/
   index: knowledge_base/kb_index.json
-  style_guide: knowledge_base/nutella_style_guide.md
-  repo_structure: knowledge_base/nutella_repo_tree.md
+  style_guide: knowledge_base/style_guide.md
+  repo_structure: knowledge_base/repo_tree.md
   patterns:
     - knowledge_base/patterns_backend_ruby.md
     - knowledge_base/patterns_frontend_react.md
-    - knowledge_base/patterns_magma_analytics.md
+    - knowledge_base/patterns_integrations.md
     - knowledge_base/patterns_testing.md
     - knowledge_base/patterns_validation_complete.md
 ```
@@ -383,18 +385,13 @@ Each phase loads the subset of KB files relevant to its task. For example, the c
 
 ### Template Configuration Notes
 
-`templates.design` accepts either:
-
-- A style token such as `COG`, `ADR`, or `RFC`
-- A template path relative to `sda.module_path`, such as `templates/cog-technical-design.md`
-
-Using an explicit path is recommended for distribution because it avoids ambiguity and ensures consistent formatting across environments.
+`templates.design` is optional: a design template path relative to `bob.module_path`. When it's omitted, the design phase uses its default, `bob-design/templates/technical-design.md` (TL;DR, decision log, MVP scope). `templates/design-template.md` is a ready alternative with a considered-solutions layout; point at it, or at your team's own template, to change the format. Any template you use should still follow `templates/doc-standard.md`.
 
 ## Quick Start (First Feature)
 
-1. Ensure `sda.module_path` in `.sdlc/config.yaml` points to this SDA module directory.
+1. Ensure `bob.module_path` in `.sdlc/config.yaml` points to this BoB directory.
 2. Start with the Product Manager persona:
-   - Run `bmad-sda-pm`
+   - Run `bob-pm`
    - Select `GF` (Groom Feature)
 3. Move through architect phases:
    - `DF` (Design Feature)
@@ -415,14 +412,14 @@ At each phase, review the generated artifact before proceeding.
 
 | Persona | Invoke | Common actions |
 |---|---|---|
-| Product Manager | `bmad-sda-pm` | `GF`, `TP`, start/resume flow |
-| Architect (Technical & Security) | `bmad-sda-architect` | `DF`, `SR`, `UF`, `TB` |
-| Developer | `bmad-sda-dev` | `TD`, `RT`, `IM`, `RC` |
+| Product Manager | `bob-pm` | `GF`, `TP`, start/resume flow |
+| Architect (Technical & Security) | `bob-architect` | `DF`, `SR`, `UF`, `TB` |
+| Developer | `bob-dev` | `TD`, `RT`, `IM`, `RC` |
 
 ### Orchestrator mode (single entry point)
 
 ```text
-bmad-sda-orchestrate
+bob-orchestrate
 ```
 
 Or start with natural language, such as: `start SDLC`.
@@ -431,16 +428,16 @@ Or start with natural language, such as: `start SDLC`.
 
 | Command | Purpose |
 |---|---|
-| `bmad-sda-groom` | Create feature spec |
-| `bmad-sda-design` | Produce technical design |
-| `bmad-sda-security-review` | Independent security review (OWASP Top 10 + LLM Top 10), produces `security-review.md` |
-| `bmad-sda-user-flows` | Map user paths and edge cases (and abuse paths from security review) |
-| `bmad-sda-test-plan` | Build comprehensive test plan including `TC-SEC-` and `TC-SEC-AI-` cases |
-| `bmad-sda-task-breakdown` | Split the feature into vertical-slice tasks with acceptance criteria, linked tests and blockers |
-| `bmad-sda-tdd` | The red-green loop: agree seams, then one failing test and the code that passes it, repeated (`TD`); used by `bmad-sda-implement` |
-| `bmad-sda-code-review` | Review the feature's tests and code (security checklist for traditional + LLM risks) |
-| `bmad-sda-implement` | Build one task test-first until its tests pass and its acceptance criteria are met (`IM`), under secure-by-default rules |
-| `bmad-sda-ui-mock` | Optional UI mock generation (supporting skill) |
+| `bob-groom` | Create feature spec |
+| `bob-design` | Produce technical design |
+| `bob-security-review` | Independent security review (OWASP Top 10 + LLM Top 10), produces `security-review.md` |
+| `bob-user-flows` | Map user paths and edge cases (and abuse paths from security review) |
+| `bob-test-plan` | Build comprehensive test plan including `TC-SEC-` and `TC-SEC-AI-` cases |
+| `bob-task-breakdown` | Split the feature into vertical-slice tasks with acceptance criteria, linked tests and blockers |
+| `bob-tdd` | The red-green loop: agree seams, then one failing test and the code that passes it, repeated (`TD`); used by `bob-implement` |
+| `bob-code-review` | Review the feature's tests and code (security checklist for traditional + LLM risks) |
+| `bob-implement` | Build one task test-first until its tests pass and its acceptance criteria are met (`IM`), under secure-by-default rules |
+| `bob-ui-mock` | Optional UI mock generation (supporting skill) |
 
 ## Outputs and Project Layout
 
@@ -454,7 +451,6 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
     feature-spec.md           # Includes §10 AI-Driven Profile + §11 Security Callouts (groom)
     prompt.md                 # Only for AI-driven features — canonical LLM prompt(s), tools, untrusted-content wrapping
     technical-design.md       # Canonical engineering spec (long; consumed by every downstream phase)
-    design-brief.md           # 3–5 page reviewer-friendly distillation of technical-design.md (Phase 2 review surface)
     security-review.md        # Architect (Security) — OWASP Top 10 + LLM Top 10 findings, groom-callout resolutions, prompt edits
     user-flows.md
     test-plan.md              # Includes TC-SEC- and TC-SEC-AI- security cases
@@ -467,7 +463,39 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
     manual-test-checklist.md  # Manual test cases for QA
 ```
 
-Test files and source files are written to your actual project directories based on each configured stack's `test_dir` and `source_dirs`. For single-stack projects this is `stack.backend.*` / `stack.frontend.*`; for multi-stack projects (e.g., Highspot workspaces with several backends and frontends) it is each entry under `stack.backends[]` / `stack.frontends[]`. See `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling" for the full normalization rules.
+Test files and source files are written to your actual project directories based on each configured stack's `test_dir` and `source_dirs`. For single-stack projects this is `stack.backend.*` / `stack.frontend.*`; for multi-stack projects (e.g., workspaces with several backends and frontends) it is each entry under `stack.backends[]` / `stack.frontends[]`. See `bob-orchestrate/resources/stacks.md` for the full normalization rules.
+
+## Prototype Verification
+
+Every Phase 7 run ends with `bob-verify`, and a build counts as working only when one run shows all three gates green:
+
+1. **CI green** on the pushed commit (BoB pushes only with your OK, or `verify.ci.auto_push: true`).
+2. **App up** using the launch command **you** supply in `.sdlc/config.yaml` → `verify.launch` (BoB asks for it before Phase 7 and never makes one up), with a ready check and timeout.
+3. **Smoke flow passes**: a 3–8 step test of the workflow just built (from `user-flows.md`, confirmed by you), run against the live app, with a screenshot or response saved per step.
+
+Evidence for each gate lands in `.sdlc/<feature>/verify/<run-id>/`. A red gate re-opens the task that owns it; you can accept a red gate only explicitly, and that's recorded. Run it any time with the dev persona's `[VP]`.
+
+## Eval-Driven Development (AI features)
+
+When grooming marks a feature `ai_driven: true`, BoB builds it **eval first**:
+
+1. **Golden dataset**: groom drafts it, design refines it, security review adds adversarial cases; you supply reference outputs for the main cases.
+2. **Eval plan (Phase 4a, `bob-eval`)**: quality criteria you confirm, split into deterministic checks and judged criteria; a 1–5 rubric with anchors; an LLM-as-a-judge prompt run on `models.review` (never the generating model); a dev/holdout split; and **thresholds you set**.
+3. **Eval harness first**: the first AI task builds the harness in your project and records a baseline. Every later AI task iterates until the dev-split thresholds are met; prompt changes go into `prompt.md` with the run that justified them.
+4. **Human-in-the-loop scoring**: people score a blind sample with the same rubric. BoB measures judge–human agreement and only trusts the judge where it agrees; human scores always win.
+5. **Release gate**: a single holdout run must meet your thresholds, or you explicitly accept the gap. Code review checks the eval report.
+
+Every run records the prompt version, models, judge version and scores, so results can be reproduced and audited.
+
+## Your Definition of Done
+
+Every phase has a **definition of done** that you write, not the agent. Before a phase runs (at the plan-mode hand-off, or when you call a skill directly), the agent asks what has to be true for you to accept its output. It may help make each item checkable ("under what latency?"), but it never drafts items for you; its own checklists are only its minimum bar. Before the approval gate it reports every item as met (with evidence), not met, or yours to check, and **Approve** is only offered once each one is met, confirmed by you, or waived by you.
+
+Team-wide starting points can live in `.sdlc/config.yaml` under `definition_of_done.<phase>`; you accept or edit them per feature. For Phase 7 you set it once and it applies to every task. The full protocol is in [`templates/definition-of-done.md`](templates/definition-of-done.md).
+
+## Plan Grill (end of planning)
+
+Once the technical design is approved, the orchestrator grills you on the spec and design: rounds of numbered questions, each with a recommended answer, until every decision later phases depend on is settled (limits, error and empty states, data migration, rollout, cross-stack contracts, AI behaviour). It uses Matt Pocock's grilling skill (`/mattpocock-skills:grill-me`) when the plugin is installed and runs the same interview itself otherwise. Answers that change the spec or design are applied as approved diffs. Skip it for a feature by saying so, or turn it off by default with `plan_grill.enabled: false`. See [`templates/plan-grill.md`](templates/plan-grill.md).
 
 ## Phase Boundary Protocol
 
@@ -502,7 +530,7 @@ Options:
 Before the orchestrator launches the next phase, it switches the IDE into **Plan Mode** via `SwitchMode` and presents a short plan:
 
 - **Phase**: name and number
-- **Skill**: `bmad-sda-<phase>` (with absolute path)
+- **Skill**: `bob-<phase>` (with absolute path)
 - **Model**: which of `models.thinking` / `models.generation` / `models.review`
 - **Inputs**: artifacts being passed to the sandbox
 - **Output**: artifact the sandbox will write
@@ -541,7 +569,7 @@ If a phase was partially completed, rerun that phase command and continue from t
 2. Architect owns `DF`, `SR` (Security Review), and `UF`.
 3. PM/QA aligns on `TP` (security cases inherited from `SR` are mandatory).
 4. Engineer performs `TB`, `TD`, `IM` under the secure-by-default rules.
-5. Independent reviewer runs `RT` and `RC`; security findings escalate to **Block** by default (see `bmad-sda-code-review` security-severity floor).
+5. Independent reviewer runs `RT` and `RC`; security findings escalate to **Block** by default (see `bob-code-review` security-severity floor).
 6. Merge only after review artifacts are approved.
 
 This division keeps accountability clear and reduces single-agent bias.
@@ -551,7 +579,7 @@ This division keeps accountability clear and reduces single-agent bias.
 Before publishing to other repos or teams:
 
 - Keep template files versioned under `templates/` within this module
-- Document the `sda.module_path` value consumers should use
+- Document the `bob.module_path` value consumers should use
 - Ensure schema docs reflect actual config behavior
 - Include at least one end-to-end example feature artifact set
 - Tag releases when changing artifact format expectations
@@ -562,14 +590,14 @@ Before publishing to other repos or teams:
 ### No artifacts are generated
 
 - Confirm `.sdlc/config.yaml` exists and is valid YAML
-- Confirm `sda.module_path` points to a valid directory containing `bmad-sda-*` skill folders
+- Confirm `bob.module_path` points to a valid directory containing `bob-*` skill folders
 - Confirm `project.artifact_dir` is writable
 - Ensure the phase command you ran matches prerequisites (for example, design requires feature spec)
 
 ### Skills or templates not found
 
-- Verify `sda.module_path` is correct (absolute path, or relative to the target project root)
-- Run `ls <sda.module_path>/bmad-sda-orchestrate/` to confirm the module is accessible
+- Verify `bob.module_path` is correct (absolute path, or relative to the target project root)
+- Run `ls <bob.module_path>/bob-orchestrate/` to confirm the module is accessible
 - If using a relative path, ensure you're running from the target project root
 - After a BMad Method install, run the **`bmad-help`** skill to confirm tool wiring (see [BMad Method (official installer)](#bmad-method-official-installer))
 
@@ -623,7 +651,7 @@ No. The SDLC pipeline works without Jira. You can explore ideas, generate specs,
 
 ### Can I sync to Jira at any point during the pipeline?
 
-Yes. Say "link to EPIC HCL-1234" at any time. The orchestrator will offer natural sync points after task breakdown and after code review, but you're never forced to sync before you're ready.
+Yes. Say "link to EPIC PROJ-1234" at any time. The orchestrator will offer natural sync points after task breakdown and after code review, but you're never forced to sync before you're ready.
 
 ### Can I control which KB files load per phase?
 

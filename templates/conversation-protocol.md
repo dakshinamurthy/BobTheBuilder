@@ -2,7 +2,7 @@
 
 The single source of truth for how per-phase conversation logs are written under `.sdlc/<feature>/conversation-<phase>.md`.
 
-This file is referenced by `bmad-sda-orchestrate/SKILL.md` and is also injected verbatim into every sandbox prompt the orchestrator launches, so the in-sandbox subagent reads identical instructions on every invocation.
+This file is referenced by `bob-orchestrate/SKILL.md` and is also injected verbatim into every sandbox prompt the orchestrator launches, so the in-sandbox subagent reads identical instructions on every invocation.
 
 ---
 
@@ -102,11 +102,14 @@ Closed set. Writers MUST use exactly one of these `event-type` values; if a futu
 | Event type | Speaker | Writer | When |
 |---|---|---|---|
 | `phase_start` | Orchestrator | Orchestrator | Phase Execution Loop step 1 (announce). |
+| `definition_of_done` | User | Orchestrator | The DoD the user set or confirmed for this phase, items verbatim (see `templates/definition-of-done.md`). Usually right after `plan_mode`. |
 | `plan_mode` | Orchestrator | Orchestrator | End-of-Phase Protocol Step C, capturing the plan-mode discussion that preceded this phase. Goes in THIS phase's file, not the prior phase's. |
 | `user_input` | User | Orchestrator | Setup (initial spec / Jira ticket text) and any free-text the user types between gates that informs the run. |
 | `subagent_question` | Subagent | Subagent | The in-sandbox phase agent asks the user a clarifying question. |
 | `user_answer` | User | Subagent | The user replies to a `subagent_question`. The subagent records the verbatim answer. |
 | `subagent_summary` | Subagent | Subagent | Final summary the subagent emits before returning control to the orchestrator. Always exactly one per phase run. |
+| `grill` | User | Orchestrator | One per plan-grill round after Phase 2 (in `conversation-design.md`): the questions asked and the user's answers verbatim. |
+| `dod_check` | User | Orchestrator | Phase Execution Loop step 8b: the per-item DoD report and the user's confirmations or waivers. Always before `approval`. |
 | `approval` | User | Orchestrator | Phase Execution Loop step 9 — the user picks Approve / Request Changes / Skip / Stop. |
 | `change_request` | User | Orchestrator | Free-text feedback when the user picks Request Changes. Always immediately follows an `approval` entry whose body is `Decision: Request Changes`. |
 | `back_prop_decision` | User | Orchestrator | End-of-Phase Protocol Step B — the N / Y / D / V outcome. |
@@ -120,7 +123,7 @@ The writer table is derived from the registry above and is the canonical answer 
 
 | Writer | Events it owns |
 |---|---|
-| Orchestrator | `phase_start`, `plan_mode`, `user_input`, `approval`, `change_request`, `back_prop_decision`, `back_prop_edit`, `drift_note`, `phase_end` |
+| Orchestrator | `phase_start`, `plan_mode`, `definition_of_done`, `user_input`, `grill`, `dod_check`, `approval`, `change_request`, `back_prop_decision`, `back_prop_edit`, `drift_note`, `phase_end` |
 | Subagent | `subagent_question`, `user_answer`, `subagent_summary` |
 
 The User does NOT write directly to the file. The User is a *speaker* in many entries; the entry is always physically appended by either the orchestrator or the subagent.
@@ -166,17 +169,17 @@ Below is what `conversation-design.md` looks like after the design phase has run
 
 > Feature: multi-item-podcast
 > Phase: design
-> Skill: bmad-sda-design
+> Skill: bob-design
 > Artefact: technical-design.md
 > Started: 2026-05-05T08:22:00Z
 >
-> Append-only chronological transcript of the conversation between the user, the orchestrator, and the phase subagent for this phase. See `<sda-module>/templates/conversation-protocol.md` for the entry format.
+> Append-only chronological transcript of the conversation between the user, the orchestrator, and the phase subagent for this phase. See `<bob-module>/templates/conversation-protocol.md` for the entry format.
 
 ---
 
 ## 2026-05-05T08:22:14Z · Orchestrator · phase_start
 
-Phase 2 (Technical Design) starting. Model: claude-4-opus. Skill: bmad-sda-design. Inputs: feature-spec.md, prompt.md.
+Phase 2 (Technical Design) starting. Model: claude-4-opus. Skill: bob-design. Inputs: feature-spec.md, prompt.md.
 
 ---
 

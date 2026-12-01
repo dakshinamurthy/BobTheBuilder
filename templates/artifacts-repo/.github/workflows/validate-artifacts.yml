@@ -1,6 +1,6 @@
 name: validate-artifacts
 
-# Lives in the **artifacts repo** (e.g. bmad-sdlc-artifacts).
+# Lives in the **artifacts repo** (e.g. my-org-artifacts).
 # - On PR: validate that the changed feature directories are well-formed.
 # - On merge to default branch: cut the next semver tag for each touched feature,
 #   move the `latest` aliases, and regenerate <project>/.index.json.
@@ -45,8 +45,8 @@ jobs:
 
       - name: Configure git
         run: |
-          git config user.name "bmad-sdlc-bot"
-          git config user.email "bmad-sdlc-bot@users.noreply.github.com"
+          git config user.name "bob-artifacts-bot"
+          git config user.email "bob-artifacts-bot@users.noreply.github.com"
 
       - name: Tag, move latest aliases, regenerate manifest
         run: node scripts/release-artifacts.mjs --before "${{ github.event.before }}" --after "${{ github.sha }}"

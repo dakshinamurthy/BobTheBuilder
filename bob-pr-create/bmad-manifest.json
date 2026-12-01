@@ -1,0 +1,15 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "create-pull-requests",
+      "menu-code": "PC",
+      "description": "Open the byte-sized PRs from an approved pr-plan.md via the configured GitHub MCP — one independent sub-branch per slice, all targeting main, with Jira keys cited in titles.",
+      "supports-headless": false,
+      "phase-name": "delivery",
+      "after": ["plan-pull-requests", "jira-sync"],
+      "is-required": false,
+      "output-location": "{artifact_dir}/{feature-slug}/pr-sync.md"
+    }
+  ]
+}

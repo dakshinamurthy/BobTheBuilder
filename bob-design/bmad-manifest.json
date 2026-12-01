@@ -1,0 +1,16 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "design-feature",
+      "menu-code": "DF",
+      "description": "Write technical-design.md from an approved feature spec: a short, decision-complete design for a working MVP, grounded in the project's real code.",
+      "supports-headless": false,
+      "phase-name": "planning",
+      "after": ["groom-feature", "ui-mock-wireframe"],
+      "is-required": true,
+      "before": ["ui-mock-hifi", "security-review"],
+      "output-location": "{artifact_dir}/{feature-slug}/technical-design.md"
+    }
+  ]
+}

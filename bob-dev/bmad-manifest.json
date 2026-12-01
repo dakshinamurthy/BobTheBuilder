@@ -1,0 +1,71 @@
+{
+  "module-code": "bob",
+  "persona": "developer",
+  "capabilities": [
+    {
+      "name": "tdd-loop",
+      "menu-code": "TD",
+      "description": "Build one behaviour test-first: agree the seams, then repeat one failing test and the least code that passes it. The implement skill runs this per task; it also works on its own.",
+      "skill-name": "bob-tdd",
+      "supports-headless": false,
+      "phase-name": "implementation",
+      "is-required": false
+    },
+    {
+      "name": "implement-feature",
+      "menu-code": "IM",
+      "description": "Build the next task (or a named T-NNN) from tasks.md test-first: agree seams, run the red-green loop, pass the full suite and meet every acceptance criterion. One task per run.",
+      "skill-name": "bob-implement",
+      "supports-headless": true,
+      "phase-name": "implementation",
+      "after": ["break-down-tasks"],
+      "is-required": true,
+      "before": ["verify-prototype"]
+    },
+    {
+      "name": "verify-prototype",
+      "menu-code": "VP",
+      "description": "Verify a build end to end: CI green on the pushed commit, the app starts with the user's launch command, and a smoke flow of the workflow just built passes against the running app.",
+      "skill-name": "bob-verify",
+      "supports-headless": false,
+      "phase-name": "implementation",
+      "after": ["implement-feature"],
+      "is-required": true,
+      "before": ["review-code"],
+      "output-location": "{artifact_dir}/{feature-slug}/verify/"
+    },
+    {
+      "name": "review-code",
+      "menu-code": "RC",
+      "description": "Automated review of the feature's diff — correctness, test quality, security, performance, and alignment with the spec and tasks.",
+      "skill-name": "bob-code-review",
+      "supports-headless": true,
+      "phase-name": "implementation",
+      "after": ["verify-prototype"],
+      "is-required": false,
+      "output-location": "{artifact_dir}/{feature-slug}/review-code.md"
+    },
+    {
+      "name": "run-evals",
+      "menu-code": "ER",
+      "description": "Run the golden dataset through the feature, apply deterministic checks and the LLM judge, and report scores against the user's thresholds and the baseline.",
+      "skill-name": "bob-eval",
+      "supports-headless": true,
+      "phase-name": "implementation",
+      "after": ["plan-evals"],
+      "is-required": false,
+      "output-location": "{artifact_dir}/{feature-slug}/evals/eval-report.md"
+    },
+    {
+      "name": "calibrate-judge",
+      "menu-code": "HS",
+      "description": "Human-in-the-loop scoring: people score a blind sample with the rubric, then judge-human agreement is measured and the judge is fixed where it disagrees.",
+      "skill-name": "bob-eval",
+      "supports-headless": false,
+      "phase-name": "implementation",
+      "after": ["run-evals"],
+      "is-required": false,
+      "output-location": "{artifact_dir}/{feature-slug}/evals/hitl/"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "verify-prototype",
+      "menu-code": "VP",
+      "description": "Verify a build end to end: CI green on the pushed commit, the app starts with the user's launch command, and a smoke flow of the workflow just built passes against the running app.",
+      "supports-headless": false,
+      "phase-name": "implementation",
+      "after": ["implement-feature"],
+      "is-required": true,
+      "before": ["review-code"],
+      "output-location": "{artifact_dir}/{feature-slug}/verify/"
+    }
+  ]
+}

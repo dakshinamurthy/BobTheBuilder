@@ -1,0 +1,15 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "implement-feature",
+      "menu-code": "IM",
+      "description": "Build the next task (or a named T-NNN) from tasks.md test-first: agree seams, run the red-green loop, pass the full suite and meet every acceptance criterion. One task per run.",
+      "supports-headless": true,
+      "phase-name": "implementation",
+      "after": ["break-down-tasks"],
+      "is-required": true,
+      "before": ["verify-prototype"]
+    }
+  ]
+}

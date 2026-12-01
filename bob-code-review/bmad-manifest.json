@@ -1,0 +1,15 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "review-code",
+      "menu-code": "RC",
+      "description": "Automated review of the feature's diff — correctness, test quality, security, performance, and alignment with the spec and tasks.",
+      "supports-headless": true,
+      "phase-name": "implementation",
+      "after": ["verify-prototype"],
+      "is-required": false,
+      "output-location": "{artifact_dir}/{feature-slug}/review-code.md"
+    }
+  ]
+}

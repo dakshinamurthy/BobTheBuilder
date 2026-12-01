@@ -1,6 +1,6 @@
-# BMAD SDA Sample Usage Walkthrough
+# BoB Sample Walkthrough
 
-This document demonstrates a complete BMAD SDA run from feature idea to reviewed code using realistic prompts and expected outputs.
+This document demonstrates a complete BoB run from feature idea to reviewed code using realistic prompts and expected outputs.
 
 ## Scenario
 
@@ -8,9 +8,11 @@ Feature idea: add a "stale draft reminder" that notifies document owners when dr
 
 ## Prerequisites
 
-- `bmad-sdlc-module` installed
+- BoB installed (its folder reachable from `bob.module_path`)
 - `.sdlc/config.yaml` exists
 - You are in your project root
+
+Every step below starts by asking for your **definition of done** for that phase (what has to be true for you to accept it) and ends by checking each item before you approve. Have it ready; the agent won't write it for you.
 
 ## Quick Run (Persona-Based)
 
@@ -19,7 +21,7 @@ Feature idea: add a "stale draft reminder" that notifies document owners when dr
 Invoke:
 
 ```text
-bmad-sda-pm
+bob-pm
 ```
 
 Select: `GF`
@@ -45,7 +47,7 @@ What to review before moving on:
 Invoke:
 
 ```text
-bmad-sda-architect
+bob-architect
 ```
 
 Select: `DF`
@@ -60,12 +62,14 @@ What to review:
 - API or job contracts
 - observability (New Relic/Amplitude) coverage
 
+Then grill the plan before moving on. In Claude Code with the `mattpocock-skills` plugin, type `/mattpocock-skills:grill-me` and point it at the spec and design; otherwise ask the architect to grill them. Answer each round until nothing is left open, and approve the resulting edits to `feature-spec.md` and `technical-design.md`. (The orchestrator does this step for you automatically.)
+
 ### 3) Map user flows
 
 Invoke:
 
 ```text
-bmad-sda-architect
+bob-architect
 ```
 
 Select: `UF`
@@ -85,7 +89,7 @@ What to review:
 Invoke:
 
 ```text
-bmad-sda-pm
+bob-pm
 ```
 
 Select: `TP`
@@ -105,7 +109,7 @@ What to review:
 Invoke:
 
 ```text
-bmad-sda-architect
+bob-architect
 ```
 
 Select: `TB`
@@ -125,7 +129,7 @@ What to review:
 Invoke:
 
 ```text
-bmad-sda-dev
+bob-dev
 ```
 
 Select: `IM`
@@ -139,12 +143,32 @@ Expected output:
 
 Review and commit the slice, then select `IM` again (ideally in a fresh session) for the next task. Repeat until every task is done.
 
-### 7) Review code
+### 7) Verify the prototype
 
 Invoke:
 
 ```text
-bmad-sda-dev
+bob-dev
+```
+
+Select: `VP`
+
+The first time, BoB asks for the command that starts your app (for example `bin/dev`), a URL that answers when it's ready, and the base URL. It confirms the smoke-flow steps with you, then:
+
+- pushes the branch (after asking) and waits for CI to go green;
+- starts the app with your command and waits for the ready check;
+- runs the smoke flow of the workflow you just built and saves a screenshot per step.
+
+Expected artifact:
+
+- `.sdlc/stale-draft-reminders/verify/<run-id>/report.md` with all three gates green
+
+### 8) Review code
+
+Invoke:
+
+```text
+bob-dev
 ```
 
 Select: `RC`
@@ -158,7 +182,7 @@ Expected artifact:
 You can run the full lifecycle via orchestrator:
 
 ```text
-bmad-sda-orchestrate
+bob-orchestrate
 ```
 
 Then provide:
@@ -184,7 +208,7 @@ Start SDLC for "stale draft reminders".
 
 ## How Resume Works
 
-If you stop after any phase, run the same persona/workflow again. SDA uses `progress.yaml` to continue from the latest completed step.
+If you stop after any phase, run the same persona/workflow again. BoB uses `progress.yaml` to continue from the latest completed step.
 
 ## Common Operator Pattern
 

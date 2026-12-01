@@ -1,0 +1,16 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "break-down-tasks",
+      "menu-code": "TB",
+      "description": "Split a feature into vertical-slice tasks: thin end-to-end behaviours with acceptance criteria, linked test cases and blocking edges, each sized for one implement run.",
+      "supports-headless": false,
+      "phase-name": "solutioning",
+      "after": ["create-test-plan"],
+      "is-required": true,
+      "before": ["implement-feature"],
+      "output-location": "{artifact_dir}/{feature-slug}/tasks.md"
+    }
+  ]
+}
