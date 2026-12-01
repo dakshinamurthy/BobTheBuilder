@@ -1,23 +1,25 @@
 # BobTheBuilder
 
 ```text
-            _____________
-          _/     BoB     \_       "Measure twice, merge once."
-         |_________________|
-           |   o     o   |        BoB has never shipped a feature
-           |      >      |        without a definition of done.
-           |    \___/    |        He once refused to pour concrete
-            \___________/         until someone wrote down what
-        _______|     |_______     "dry enough" meant.
-        |      | [=] |      |
-        |      |     |      |
-        |______|_____|______|
-               |  |  |
-               |__|__|
-              (___)(___)
-
-   spec > design > security > plan > build > verify > review > ship
+        _______________
+      _/      BoB      \_
+     |___________________|
+        |   o     o   |
+        |      >      |
+        |    \___/    |
+         \___________/
+    _________|   |_________
+   |         |[=]|         |
+   |    |    |   |    |    |
+   |____|    |___|    |____|
+             |   |
+         ____| | |____
+        |______|______|
 ```
+
+> **"Measure twice, merge once."** BoB has never shipped a feature without a definition of done. He once refused to pour concrete until someone wrote down what "dry enough" meant.
+
+`spec → design → security → plan → build → verify → review → ship`
 
 ## Meet the Crew
 
