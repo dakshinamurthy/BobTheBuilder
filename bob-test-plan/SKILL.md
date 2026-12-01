@@ -7,40 +7,21 @@ description: Creates a comprehensive test plan with Given/When/Then test cases, 
 
 Produces a complete test plan with prioritized test cases mapped to requirements and user flows. Detects whether the feature works on records inside containers (workspaces, projects, folders) and, if so, applies the access, content-rule and state matrix.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3 (met with evidence, not met, or for the user to check). The checklists and self-review in this skill are your own minimum bar; they don't count toward the user's definition of done.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
-## Document Standard
+## Inputs
 
-Write the document per `templates/doc-standard.md` in BoB: TL;DR first, readable in 15–20 minutes by a junior engineer, every decision written down, MVP scope only. It outranks any step below that asks for more length.
+- `feature-spec.md`, `technical-design.md`, `security-review.md` (its hand-off list of security test cases), `user-flows.md`, all approved
+- The normalised `stacks` and `stacks_in_scope`
+- AI features only: `golden-data.{md,json}`. Every test case for an AI feature cites at least one `GD-NNN`. If the dataset is missing, warn at the top of the plan and continue with reduced traceability
 
-## Prerequisites
+## Stacks
 
-- Approved `feature-spec.md` (requirements with acceptance criteria)
-- Approved `technical-design.md` (architecture, APIs, data model)
-- Approved `security-review.md` (security findings, AI / LLM risk assessment, hand-off list of security test cases)
-- Approved `user-flows.md` (all flows with steps and exit points)
-- `golden-data.md` and `golden-data.json` — **EXPECTED if `ai_driven: true`** (drafted by groom §3c.5, refined by design §4d, hardened by security review §6b). Every TC for an AI-driven feature MUST cite at least one `GD-NNN`. If missing, the test plan warns at the top and proceeds with reduced traceability — not a blocker.
-- **Normalized stack list and `stacks_in_scope`** passed in by the orchestrator (see `bob-orchestrate/resources/stacks.md`).
-
-## Multi-Stack Iteration (read before Step 0)
-
-When the feature touches multiple backend or frontend stacks, the test plan MUST cover each in-scope stack with its own layered set of test cases (unit / integration / E2E). Tag every test case with the stack it belongs to so Phase 7 (Implement) can route each test to the right stack.
-
-Procedure:
-
-1. Read `progress.yaml.stacks_in_scope`. Filter the orchestrator-supplied `stacks` lists to those names.
-2. For each in-scope stack, generate the per-layer test cases using that stack's `test_framework` and `test_dir` (these drive the Automation column values — e.g., `Automated — Unit (rspec)` vs `Automated — Unit (pytest)`).
-3. Add a `Stack` column to every test-case table, populated with the stack `name`. Cross-stack test cases (e.g., contract tests between a backend stack and a frontend stack) use `<backend-name> ↔ <frontend-name>` and live in an integration section.
-4. The coverage summary at the end of the test plan MUST be per-stack AND total — readers must be able to see at-a-glance that every in-scope stack has a reasonable share of P0 + P1 cases.
-5. If `stacks_in_scope` is unset or empty, default to every configured stack (single-stack backward compatibility).
+Beyond the phase contract's stack rules: cover every in-scope stack with its own unit / integration / E2E cases using that stack's `test_framework`; give every test-case table a `Stack` column (cross-stack cases use `<provider> ↔ <consumer>` and sit in an integration section) so Phase 7 can route each test; and report the coverage summary per stack as well as in total.
 
 ## Instructions
-
-### Step 0: Load Knowledge Base Context
-
-If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped to the **test_plan** phase and apply them per [references/kb-guidance.md](references/kb-guidance.md).
 
 ### Step 1: Read All Prior Artifacts
 

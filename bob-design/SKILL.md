@@ -7,34 +7,18 @@ description: Writes technical-design.md from an approved feature spec: a short, 
 
 Writes `technical-design.md`: the design a junior engineer can build the MVP from without guessing. It follows `templates/doc-standard.md` in BoB: TL;DR first, about 3,000 words at most, every decision that shapes the code written down, and nothing beyond what a working MVP needs. Every downstream phase reads it.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3 (met with evidence, not met, or for the user to check). The checklists and self-review in this skill are your own minimum bar; they don't count toward the user's definition of done.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
-## Document Standard
+## Inputs
 
-Write the document per `templates/doc-standard.md` in BoB: TL;DR first, readable in 15–20 minutes by a junior engineer, every decision written down, MVP scope only. It outranks any step below that asks for more length.
-
-## Prerequisites
-
-- An approved `feature-spec.md` from the grooming phase
-- Access to `.sdlc/config.yaml` for project stack details
-- **Proposed source-control plan provided by the orchestrator** — when the orchestrator launches this sandbox, it passes:
-  - `proposed_branch_name` — derived from `jira.epic_key` (if set) and the feature slug, sanitized per `git check-ref-format`
-  - `base_branch` — from `conventions.base_branch` (default `main`)
-  - `repositories[]` — the list of git repo roots discovered by walking every normalized stack's `source_dirs` / `test_dir` and `e2e.test_dir`, merged with any explicit `conventions.repos`
-
-  These values are inputs only — the sandbox MUST NOT run `git`. Branch creation happens in the orchestrator immediately before Phase 7 (Implement); see `bob-orchestrate/resources/source-control.md`.
-
-- **Normalized stack list provided by the orchestrator** — `stacks` is a `{ backends: [...], frontends: [...] }` object with one entry per configured stack (see `bob-orchestrate/resources/stacks.md`). Each entry has `name`, `language`, `framework`, `test_framework`, `source_dirs[]`, `test_dir`. The design subagent's job in Step 4f is to identify which of these stacks the feature touches and produce `stacks_in_scope` (a list of stack names) that downstream phases will iterate over.
-
-- **UX reference provided by the orchestrator** (optional) — when the user picked `generate` or `html` for the wireframe, the file `<feature-dir>/ui-mock.html` is on disk; when they picked `figma`, `progress.yaml.ui_mock.figma_url` is set; when they picked `skip`, no UX reference exists. The design subagent uses whichever reference is provided as input to the UX-facing sections (Frontend Changes, Sequence Diagram).
+- `feature-spec.md` (approved), `.sdlc/config.yaml`, and the normalised `stacks`
+- From the orchestrator: `proposed_branch_name`, `base_branch` and `repositories[]` for the Source Control section. These are inputs only: this phase never runs `git` (branches are created before Phase 7; see `bob-orchestrate/resources/source-control.md`)
+- The UX reference, when there is one: `ui-mock.html` (wireframe source `generate` or `html`) or `progress.yaml.ui_mock.figma_url` (`figma`); none when skipped. Use it for the frontend changes and flows
+- AI features only: `prompt.md`, `golden-data.{md,json}`
 
 ## Instructions
-
-### Step 0: Load Knowledge Base Context
-
-If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped to the **design** phase and apply them per [references/kb-guidance.md](references/kb-guidance.md).
 
 ### Step 1: Read Context
 

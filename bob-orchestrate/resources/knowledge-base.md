@@ -6,23 +6,9 @@ When `knowledge_base` is configured in `.sdlc/config.yaml`, the orchestrator loa
 
 ### How to Resolve KB Files for a Phase
 
-1. Check if `knowledge_base.phase_mapping.<phase_name>` exists in config. If yes, use those explicit file paths.
-2. If no explicit mapping, apply the defaults from the config schema (see `config-schema.md` → Knowledge Base Defaults).
-3. Read each resolved KB file and include its full content in the sandbox prompt under a `## Knowledge Base Context` section.
-
-### Phase-Specific KB Loading
-
-| Phase | KB Purpose | Default Files |
-|-------|-----------|---------------|
-| **groom** | Inform acceptance criteria with known bug patterns; validate terminology; guide impact analysis; surface documented limits for requirements | `style_guide`, `repo_structure`, `index`, limits and integration pattern files |
-| **design** | Ground architecture in real codebase patterns; choose correct validation system; understand service boundaries; verify testability; enforce exact limits in API contracts | `style_guide`, `repo_structure`, all `patterns`, `index` |
-| **security_review** | Map design against codebase auth / authZ / validation patterns; surface AI / LLM surfaces; cite known security anti-patterns and prior fixed CVEs from the bug pattern index | `style_guide`, `patterns_security` (if present), all `patterns`, `index`, `patterns_validation_complete` |
-| **user_flows** | Inform error flows with real API error shapes and UI display patterns; surface known UX bugs as edge cases; model dependency outages; use exact limits for boundary flows | `style_guide`, `repo_structure`, all `patterns`, `index` |
-| **test_plan** | Generate boundary value tests from exact limits; leverage test coverage gaps; include regression patterns; verify validation mechanisms per subsystem; handle test-environment gating | all `patterns`, `index`, `repo_structure` |
-| **task_breakdown** | Accurate file paths; complexity estimation from real patterns; risk assessment from bug pattern density; test effort from coverage gaps | `style_guide`, `repo_structure`, all `patterns`, `index` |
-| **tdd** | Follow project test conventions exactly; correct mocking per subsystem; boundary tests from limits; test-environment gating; ticket IDs in regression tests | `style_guide`, all `patterns`, `index` |
-| **code_review** | Enforce coding standards; catch known anti-patterns; verify the documented pattern per concern; verify hardcoded limits match constants; verify gotchas | `style_guide`, all `patterns`, `index` |
-| **implement** | Follow coding standards; use the documented pattern per subsystem; enforce exact limits from constants; ensure testability | `style_guide`, `repo_structure`, all `patterns`, `index` |
+1. If `knowledge_base.phase_mapping.<phase>` is set, load exactly those files.
+2. Otherwise load the `index` and `style_guide`, then use the index to pick the pattern files and bug-pattern entries for the code areas this phase's work touches (from `technical-design.md` and `tasks.md`; for groom, the areas the user named).
+3. Include each resolved file's content in the sandbox prompt under a `## Knowledge Base Context` section, after the skill instructions and artifacts. How the phase uses it is set by `templates/phase-contract.md` §5.
 
 ### Prompt Structure for KB Context
 

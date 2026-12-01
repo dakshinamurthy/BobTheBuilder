@@ -7,24 +7,16 @@ description: Identifies and documents all user flows for a feature with Mermaid 
 
 Maps every user interaction path through the feature, with diagrams and requirement traceability.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3 (met with evidence, not met, or for the user to check). The checklists and self-review in this skill are your own minimum bar; they don't count toward the user's definition of done.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
-## Document Standard
+## Inputs
 
-Write the document per `templates/doc-standard.md` in BoB: TL;DR first, readable in 15–20 minutes by a junior engineer, every decision written down, MVP scope only. It outranks any step below that asks for more length.
-
-## Prerequisites
-
-- Approved `feature-spec.md` (requirements and personas)
-- Approved `technical-design.md` (system architecture and API contracts)
+- `feature-spec.md` and `technical-design.md`, approved
+- `security-review.md` hand-off notes (abuse and failure flows) and the UX reference (`ui-mock.html` or Figma URL) when present
 
 ## Instructions
-
-### Step 0: Load Knowledge Base Context
-
-If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped to the **user_flows** phase and apply them per [references/kb-guidance.md](references/kb-guidance.md).
 
 ### Step 1: Read Prior Artifacts
 

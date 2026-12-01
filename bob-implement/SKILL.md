@@ -7,9 +7,9 @@ description: Builds one task from tasks.md test-first, from agreed seams to gree
 
 Builds **one task** from `tasks.md`: the tests that pin its behaviour and the production code that makes them pass. Each task is a vertical slice, so one run of this skill delivers one working, reviewable behaviour. Run it again for the next task, in a fresh session; everything a task needs is in its `tasks.md` entry and the artifacts it points to.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when a task is done, not you. In the pipeline, the orchestrator passes the Phase 7 definition of done the user set once for every task; run on your own, ask the user for one before the first task, per §1 of `templates/definition-of-done.md` in BoB, and never draft its items yourself. Report every item for this task in Step 7 per §3. The task's acceptance criteria, the checks in this skill and the TDD loop's rules are your own minimum bar; they don't count toward the user's definition of done.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base. The user's Phase 7 definition of done is set once and applies to every task; report each item for this task in Step 7.
 
 ## Inputs
 
@@ -17,7 +17,6 @@ The user decides when a task is done, not you. In the pipeline, the orchestrator
 - `test-plan.md`, for the test cases the task links to; `golden-data.json` for linked `GD-` cases when `ai_driven: true`.
 - `technical-design.md`, `security-review.md` (Mitigation Plan and **Hand-Off Notes → Implementation constraints**), and `prompt.md` when `ai_driven: true`.
 - `.sdlc/config.yaml`, plus the normalized `stacks` and `stacks_in_scope` the orchestrator passes in (see `bob-orchestrate/resources/stacks.md`). When `stacks_in_scope` is empty, every configured stack is in scope.
-- Knowledge base: if config has a `knowledge_base` section, read the files mapped to the **implement** phase and follow [references/kb-guidance.md](references/kb-guidance.md).
 
 ## Steps
 

@@ -25,15 +25,14 @@ This skill is **only invoked when the user picked `generate` as the UI mock sour
 
 If you are reading this inside a sandbox invocation, the orchestrator has already verified the source is `generate`. Proceed with the instructions below.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3 (met with evidence, not met, or for the user to check). The checklists and self-review in this skill are your own minimum bar; they don't count toward the user's definition of done.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
-## Prerequisites
+## Inputs
 
-- An approved `feature-spec.md` (for wireframe-fidelity mocks)
-- A `technical-design.md` (for high-fidelity mocks — optional, triggers enhanced output)
-- Access to `.sdlc/config.yaml` for project details
+- `feature-spec.md` (approved) for a wireframe; `technical-design.md` too for a high-fidelity mock
+- `.sdlc/config.yaml`
 
 ## Fidelity Modes
 

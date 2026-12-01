@@ -7,13 +7,9 @@ description: Grooms a feature from raw input into a structured feature specifica
 
 Transforms raw feature input into a structured, scored feature specification. Validates business justification, proactively identifies conflicts with existing behavior, policies, and workflows, classifies the feature as AI-driven (or not), and surfaces early security callouts. Groom is intentionally **non-blocking** on security findings — concerns are recorded as hand-off notes and resolved in the formal Phase 2b Security Review.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3 (met with evidence, not met, or for the user to check). The checklists and self-review in this skill are your own minimum bar; they don't count toward the user's definition of done.
-
-## Document Standard
-
-Write the document per `templates/doc-standard.md` in BoB: TL;DR first, readable in 15–20 minutes by a junior engineer, every decision written down, MVP scope only. It outranks any step below that asks for more length.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
 ## Confirmation Protocol
 
@@ -26,10 +22,6 @@ Write the document per `templates/doc-standard.md` in BoB: TL;DR first, readable
 Steps that require an approval gate are marked **[CHECKPOINT]** in their heading. For file writes, always state the target path and a brief summary of what will be written before touching the filesystem.
 
 ## Instructions
-
-### Step 0: Load Knowledge Base Context
-
-If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped to the **groom** phase and apply them per [references/kb-guidance.md](references/kb-guidance.md).
 
 ### Step 0.5: Work Type Classification [CHECKPOINT]
 

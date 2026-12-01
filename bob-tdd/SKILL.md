@@ -7,16 +7,15 @@ description: The red-green loop for building one behaviour at a time, test first
 
 Build behaviour one **vertical slice** at a time: one failing test, then just enough code to pass it, then the next. This skill is the loop and the rules that keep its tests worth keeping. `bob-implement` runs it once per task; you can also run it on its own for any concrete behaviour.
 
-## Definition of Done
+## Phase Contract
 
-When `bob-implement` runs this loop, its task's definition of done applies. Run on its own, ask the user what has to be true for them to accept the behaviour before the first test, per §1 of `templates/definition-of-done.md` in BoB, and never draft it yourself; report every item at the end per §3. The **Done** list below is the loop's own minimum bar and doesn't count toward the user's definition of done.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base. When `bob-implement` runs this loop, its task's definition of done applies; run on its own, ask the user for one before the first test.
 
 ## Inputs
 
 - The behaviour to build. In the pipeline this is one task from `tasks.md`: its acceptance criteria, linked test cases (`TC-`, `TC-SEC-`, `TC-SEC-AI-`, `ZTC-`), and linked golden cases (`GD-`).
 - `.sdlc/config.yaml`, for each in-scope stack's `test_framework`, `test_dir` and `source_dirs`.
 - When they exist: `technical-design.md` (contracts and names), `security-review.md` (implementation constraints), `prompt.md` (AI-driven features), `GLOSSARY.md` (domain words for test names).
-- Knowledge base: if config has a `knowledge_base` section, read the files mapped to the **tdd** phase and follow [references/kb-guidance.md](references/kb-guidance.md).
 
 ## What a good test is
 

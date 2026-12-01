@@ -9,21 +9,18 @@ The final delivery phase of the SDLC pipeline (Phase 9a). Reads the approved `pr
 
 This skill is **orchestrator-driven, not sandbox-delegated**. The orchestrator runs `git` directly via its `Shell` tool, calls the GitHub MCP via `CallMcpTool`, and writes `pr-sync.md` itself. There is no autonomous LLM step here — every operation is mechanical and idempotent.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3 (met with evidence, not met, or for the user to check). The checklists and self-review in this skill are your own minimum bar; they don't count toward the user's definition of done.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
-## Prerequisites
+## Inputs
 
-- Approved `pr-plan.md` (Phase 8a verdict was `Approve`).
-- Approved `jira-sync.md` (Phase 9) — provides the Jira issue keys that will be cited in PR titles and bodies, and the PR-URL-comment targets after creation.
-- `progress.yaml` with:
-  - `pr_plan.prs[]` populated by Phase 8a (mirrors the table in `pr-plan.md`)
-  - `source_control.branch` (the integration branch on each repo)
-  - `source_control.repos` (per-repo branch state)
-  - `jira.epic_key` and `jira-sync.md` task mapping (every `T-NNN` from `tasks.md` now has a corresponding Jira key)
-- `.sdlc/config.yaml` `pr:` block (see config schema). Required keys: `pr.provider: github`, `pr.mcp_server: <server-id>`, `pr.target_branch`. The orchestrator validates these before this phase starts; this skill assumes they're present.
-- Network access to the GitHub MCP server and to each repo's `origin` remote.
+Below, `pr_config` means the `pr:` block from `.sdlc/config.yaml` with defaults applied.
+
+- `pr-plan.md` (approved in Phase 8a) and `jira-sync.md` (Phase 9: the Jira key for every `T-NNN`)
+- From `progress.yaml`: `pr_plan.prs[]`, `jira-sync` task map, `source_control.branch` and `source_control.repos`
+- `.sdlc/config.yaml` `pr:` block with `provider: github`, `mcp_server` and `target_branch` (the orchestrator validates these before this phase)
+- Network access to the GitHub MCP server and each repo's `origin`; write `pr-sync.md` in `<artifact_dir>/<feature-slug>/`
 
 ## Required GitHub MCP tool surface
 
@@ -37,14 +34,6 @@ The orchestrator MUST verify, before any PR is created, that the MCP server iden
 | `add_issue_comment` | Post the PR URL back onto each Jira-linked GitHub issue (when applicable) and the auto-link comment | `owner`, `repo`, `issue_number`, `body` |
 
 Naming is intentionally aligned with the GitHub MCP server's standard tool names. If your MCP exposes different names, set `pr.mcp_tool_overrides` in `.sdlc/config.yaml` (an optional map: `{ create_pr: "...", get_pr: "...", update_pr: "...", add_comment: "..." }`).
-
-## Inputs (from the orchestrator)
-
-1. **`pr_plan`** — `progress.yaml.pr_plan` (the full list of slices).
-2. **`jira_sync`** — `progress.yaml.jira-sync` (task → Jira-key map).
-3. **`pr_config`** — the resolved `.sdlc/config.yaml` `pr:` block.
-4. **`source_control`** — `progress.yaml.source_control` (feature branches per repo).
-5. **`feature_dir`** — absolute path to `<artifact_dir>/<feature-slug>` so this skill can read `pr-plan.md` and write `pr-sync.md`.
 
 ## Instructions
 

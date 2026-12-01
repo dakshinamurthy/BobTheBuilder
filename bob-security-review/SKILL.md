@@ -9,38 +9,20 @@ Independent, design-level security review of a feature. Produces `security-revie
 
 This phase runs **after** technical design (and any UI mocks) and **before** user flows / test plan, so its findings can shape user flows (auth-fail / abuse paths), test plan (security test cases), TDD (security test generation), implement (secure-by-default code), and code review (security checklist).
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3 (met with evidence, not met, or for the user to check). The checklists and self-review in this skill are your own minimum bar; they don't count toward the user's definition of done.
-
-## Document Standard
-
-Write the document per `templates/doc-standard.md` in BoB: TL;DR first, readable in 15–20 minutes by a junior engineer, every decision written down, MVP scope only. It outranks any step below that asks for more length.
-
-## Prerequisites
-
-- Approved `feature-spec.md` (requirements, acceptance criteria, AI / data dependencies, **AI-Driven Feature Profile (§10)**, **Security Challenge & Callouts (§11)** from groom Steps 3c–3d)
-- Approved `technical-design.md` (architecture, API contracts, data model, trust boundaries)
-- `prompt.md` — **REQUIRED if `ai_driven: true`**. The canonical prompt(s) the feature will pass to the LLM. Phase 2b is the last gate before implementation uses it.
-- `golden-data.md` and `golden-data.json` — **EXPECTED if `ai_driven: true`** (drafted by groom §3c.5, refined by design §4d). Phase 2b appends adversarial `GD-NNN` cases (one per LLM Top 10 Gap / Risk) per Step 6b. If missing, Phase 2b warns and flags the gap in Hand-Off Notes — not a blocker.
-- `.sdlc/config.yaml` with `models.review` configured (independent reviewer model)
-- (Optional) `ui-mock.html` — informs UI-level threats (XSS surfaces, sensitive UI fields, file upload widgets)
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
 ## Inputs
 
-The orchestrator passes:
+- `feature-spec.md` (including §10 AI-Driven Profile and §11 Security Callouts) and `technical-design.md`
+- `ui-mock.html` when present (UI-level threats: XSS surfaces, sensitive fields, uploads)
+- AI features only: `prompt.md` (required; this review is the last gate before implementation uses it) and `golden-data.{md,json}` (expected; if missing, warn and flag the gap in Hand-Off Notes, without blocking)
+- `.sdlc/config.yaml` with `models.review` set, for an independent reviewer
 
-1. The full content of `feature-spec.md`, `technical-design.md`, `ui-mock.html` (if present), `prompt.md` (if `ai_driven: true`), and `golden-data.md` + `golden-data.json` (if `ai_driven: true` and they exist)
-2. `.sdlc/config.yaml`
-3. Any KB context mapped to the **security_review** phase
-
-> **Groom hand-off**: `feature-spec.md` §11c contains the `SC-NNN` callouts surfaced during grooming. Each callout MUST be **resolved** (linked to a finding) or **explicitly waived** (with rationale) in this review. See Step 1 and Step 8.
+Every `SC-NNN` callout from groom (§11c) must end up **resolved** (linked to a finding) or **explicitly waived** with a reason (Steps 1 and 8).
 
 ## Instructions
-
-### Step 0: Load Knowledge Base Context
-
-If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped to the **security_review** phase and apply them per [references/kb-guidance.md](references/kb-guidance.md).
 
 ### Step 1: Read Context
 

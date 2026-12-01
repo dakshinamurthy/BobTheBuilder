@@ -7,26 +7,16 @@ description: Splits a feature into vertical-slice tasks, each a thin end-to-end 
 
 Splits the feature into **vertical slices**: tasks that each cut a thin but complete path through every layer they need (schema, API, UI, tests) and deliver one behaviour you can demo or verify on its own. The implement phase builds one task at a time, test first, in a fresh context, so each task must carry everything that build needs.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3 (met with evidence, not met, or for the user to check). The checklists and self-review in this skill are your own minimum bar; they don't count toward the user's definition of done.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
-## Document Standard
+## Inputs
 
-Write the document per `templates/doc-standard.md` in BoB: TL;DR first, readable in 15–20 minutes by a junior engineer, every decision written down, MVP scope only. It outranks any step below that asks for more length.
-
-## Prerequisites
-
-- Approved `feature-spec.md`
-- Approved `technical-design.md`
-- Approved `user-flows.md`
-- Approved `test-plan.md`
+- `feature-spec.md`, `technical-design.md`, `user-flows.md`, `test-plan.md`, `security-review.md`, all approved
+- AI features only: `golden-data.json`, `evals/eval-plan.md`
 
 ## Instructions
-
-### Step 0: Load Knowledge Base Context
-
-If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped to the **task_breakdown** phase and apply them per [references/kb-guidance.md](references/kb-guidance.md).
 
 ### Step 1: Read All Prior Artifacts
 

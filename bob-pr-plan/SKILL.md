@@ -7,50 +7,30 @@ description: Splits an approved feature's diff into byte-sized pull requests (~3
 
 Produces `pr-plan.md` — a deterministic split of the feature branch's changes into reviewable PR slices that each fit a 30-minute review window. The plan is the input to Phase 9a (PR Create); it does NOT open any PRs itself.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3 (met with evidence, not met, or for the user to check). The checklists and self-review in this skill are your own minimum bar; they don't count toward the user's definition of done.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
-## Document Standard
+## Inputs
 
-Write the document per `templates/doc-standard.md` in BoB: TL;DR first, readable in 15–20 minutes by a junior engineer, every decision written down, MVP scope only. It outranks any step below that asks for more length.
+Below, `pr_config` means the `pr:` block from `.sdlc/config.yaml` with defaults applied.
 
-## Prerequisites
-
-- Approved `review-code.md` (Phase 8 verdict is `Approve`, or `Request Changes` with the user's explicit confirmation that follow-up will happen after PRs are open). A `Block` verdict refuses to enter Phase 8a.
-- `progress.yaml` with:
-  - `source_control.branch` (the feature branch from Phase 2 Stage 1)
-  - `source_control.repos` populated (Phase 7 pre-flight ran; each `action != skipped` entry will be planned)
-  - `stacks_in_scope` (from Phase 2 Step 4f)
-- `tasks.md` (Phase 5 output) — provides the parallel-stream grouping (A/B/C) and per-task `Files to Modify/Create` lists used to tag each diffed file.
-- `.sdlc/config.yaml` with the optional `pr:` block:
-  - `pr.max_loc_per_pr` (default 400)
-  - `pr.max_files_per_pr` (default 8)
-  - `pr.target_branch` (defaults to `conventions.base_branch`, which defaults to `main`)
-  - `pr.title_template` (default `"[{epic}][{task_ids}] {summary}"`)
-  - `pr.draft_by_default` (default `false`)
-- Read access to every repo listed in `source_control.repos` (this skill runs `git` in readonly mode — `git diff`, `git rev-parse` — never `git push` or `git checkout -b`).
+- `review-code.md` with verdict `Approve`, or `Request Changes` the user confirmed will be followed up after PRs open. A `Block` verdict stops this phase
+- `tasks.md` (task IDs and likely files, used to tag each changed file) and the "Hand-off to PR Plan" hints in `review-code.md` (hints, not rules)
+- From `progress.yaml`: `source_control.branch`, `source_control.repos` (only `action != skipped`), `stacks_in_scope`, and `jira.epic_key` if set
+- `.sdlc/config.yaml` `pr:` block, defaults applied: `max_loc_per_pr` 400, `max_files_per_pr` 8, `target_branch` = `conventions.base_branch` (`main`), `title_template` `"[{epic}][{task_ids}] {summary}"`, `draft_by_default` false
+- Read-only `git` access to each repo (`git diff`, `git rev-parse`); this phase never pushes or creates branches
 
 ## When this skill runs
 
 The orchestrator launches this skill as Phase 8a immediately after Phase 8 (Review Code) approval. It is sandboxed and read-only with respect to the repos. PR creation is a separate, orchestrator-driven phase (9a) that follows Jira Sync (Phase 9). See `bob-orchestrate/SKILL.md` → "Phases" and `bob-pr-create/SKILL.md`.
-
-## Inputs (passed by the orchestrator)
-
-1. **`pr_config`** — the resolved `pr:` block from `.sdlc/config.yaml` after defaults have been applied.
-2. **`repos`** — the filtered `source_control.repos` map (only entries with `action != skipped`).
-3. **`stacks_in_scope`** + the normalized `stacks` lists (so each file can be tagged with its stack name).
-4. **`tasks_md`** — the full content of `tasks.md`.
-5. **`review_code_md`** — the full content of `review-code.md` (the "Hand-off to PR Plan" section, if present, is treated as a hint set — not authoritative).
-6. **`feature_slug`** — used in branch naming.
-7. **`epic_key`** — from `progress.yaml.jira.epic_key` if set; used in title interpolation.
 
 ## Instructions
 
 ### Step 1: Read Context
 
 1. Load all six inputs listed above.
-2. For each repo `R` in `repos`:
+2. For each repo `R` in `source_control.repos` with `action != skipped`:
    - Compute the diff scope: `git -C <R> diff --name-only origin/<pr_config.target_branch>...<source_control.repos[R].branch>` — this yields the changed-file list for that repo.
    - Compute per-file LOC delta: `git -C <R> diff --numstat origin/<pr_config.target_branch>...<branch>` — record `additions + deletions` as the file's LOC weight.
    - **Never** run a mutating git command. Read-only operations only.
@@ -131,7 +111,7 @@ Each PR row MUST include:
 - **Related test cases**: union of `test_case_ids`, comma-separated
 - **Depends on**: list of PR IDs from Step 5, or `(none)`
 - **Suggested title**: render `pr_config.title_template` with:
-  - `{epic}` → `epic_key` (omit `[]` brackets entirely if no EPIC is set)
+  - `{epic}` → `progress.yaml.jira.epic_key` (omit `[]` brackets entirely if no EPIC is set)
   - `{task_ids}` → comma-joined `Related tasks`
   - `{summary}` → a short summary derived from the dominant task title in the slice (use the title of the first task in `Related tasks`; fall back to "Changes in <stream> stream" if the slice is `misc`-tagged with no tasks)
 - **Body template**: literal string `templates/pr-body.md` — Phase 9a renders the actual body from the template at PR-creation time

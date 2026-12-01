@@ -368,7 +368,9 @@ knowledge_base:
     - knowledge_base/patterns_validation_complete.md
 ```
 
-Each phase loads the subset of KB files relevant to its task. For example, the code review phase loads all patterns plus the style guide, while the task breakdown phase only needs the style guide and repo structure. See `config-schema.md` for the full default mapping and how to override it with explicit `phase_mapping`.
+Each phase loads the index and style guide, then the pattern files and past bugs for the code areas its work touches. How every phase uses them (precedence, citing pattern IDs, regression cases, suggesting updates) is one set of rules in `templates/phase-contract.md` §5. `phase_mapping` optionally pins exact files per phase.
+
+Keep the knowledge base to what the code can't tell an agent: unwritten conventions, the why behind choices, gotchas, past bugs and fixes, and documented limits.
 
 **What the knowledge base enables:**
 
@@ -655,7 +657,7 @@ Yes. Say "link to EPIC PROJ-1234" at any time. The orchestrator will offer natur
 
 ### Can I control which KB files load per phase?
 
-Yes. Use the `knowledge_base.phase_mapping` section in config to explicitly list which files each phase receives. If omitted, sensible defaults are applied automatically.
+Yes. `knowledge_base.phase_mapping` pins exact files per phase. Without it, each phase loads the index and style guide plus the entries for the code areas it touches.
 
 ## License
 

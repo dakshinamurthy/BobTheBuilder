@@ -261,7 +261,7 @@ knowledge_base:
   repo_structure: string    # Repository tree / file map (e.g., knowledge_base/repo_tree.md)
   patterns:                 # Domain-specific pattern files
     - string                # Each entry is a path to a pattern file (e.g., knowledge_base/patterns_backend_ruby.md)
-  phase_mapping:            # Controls which KB files load per phase (optional — defaults below apply if omitted)
+  phase_mapping:            # Optional: pin exact KB files for a phase instead of index-based loading
     groom:                  # Files loaded during grooming
       - string              # e.g., knowledge_base/fix_knowledge_base.md
     design:
@@ -280,22 +280,11 @@ knowledge_base:
       - string
 ```
 
-### Knowledge Base Defaults
+### Knowledge Base Loading
 
-When `knowledge_base` is configured but `phase_mapping` is omitted, the orchestrator applies these defaults:
+Without `phase_mapping`, each phase loads the `index`, the `style_guide`, and the pattern files the index ties to the code areas the work touches (see `templates/phase-contract.md` §5). `phase_mapping` is an optional override that pins exact files for a phase.
 
-| Phase | Default KB Context |
-|-------|-------------------|
-| **groom** | `style_guide`, `repo_structure`, `index`, limits and integration pattern files |
-| **design** | `style_guide`, `repo_structure`, all `patterns` files, `index` |
-| **user_flows** | `style_guide`, `repo_structure`, all `patterns` files, `index` |
-| **test_plan** | All `patterns` files, `index`, `repo_structure` |
-| **task_breakdown** | `style_guide`, `repo_structure`, all `patterns` files, `index` |
-| **tdd** | `style_guide`, all `patterns` files, `index` |
-| **code_review** | `style_guide`, all `patterns` files, `index` |
-| **implement** | `style_guide`, `repo_structure`, all `patterns` files, `index` |
-
-Teams can override any of these by providing explicit `phase_mapping` entries.
+Keep the knowledge base to what the code, linters and config can't tell an agent: unwritten conventions, the reasons behind choices, gotchas, past bugs and their fixes, and documented limits. A copy of something the agent can look up (a repo tree, rules a linter enforces) goes stale and misleads.
 
 ## Feature Artifact Directory Structure
 

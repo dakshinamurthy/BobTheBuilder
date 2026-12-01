@@ -22,9 +22,9 @@ flowchart LR
 
 Every run writes `<artifact_dir>/<feature-slug>/verify/<run-id>/` with the report and the evidence (CI link, launch log, smoke-flow output and screenshots), so each prototype's state can be checked later.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Report every item per §3 before asking for approval. The three gates below are this skill's minimum bar; they don't count toward the user's definition of done.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
 ## Inputs
 

@@ -7,46 +7,23 @@ description: Reviews a feature's tests and source code against its SDLC artifact
 
 Reviews generated code against the SDLC artifacts (feature spec, technical design, test plan, task breakdown). Runs with a user-specified model to provide an independent review perspective.
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3 (met with evidence, not met, or for the user to check). The checklists and self-review in this skill are your own minimum bar; they don't count toward the user's definition of done.
-
-## Document Standard
-
-Write the document per `templates/doc-standard.md` in BoB: TL;DR first, readable in 15–20 minutes by a junior engineer, every decision written down, MVP scope only. It outranks any step below that asks for more length.
-
-## Prerequisites
-
-- `.sdlc/config.yaml` with `models.review` configured (the review model, NOT the thinking or generation model)
-- Completed prior phases: `feature-spec.md`, `technical-design.md`, `security-review.md`, `user-flows.md`, `test-plan.md`, `tasks.md`, plus `golden-data.md` + `golden-data.json` when `ai_driven: true` (consumed by the §4h Golden Dataset Coverage check)
-- The feature's source and test changes, built task by task in the implement phase
-- The latest `verify/<run-id>/report.md` from `bob-verify`: review only a build whose CI, launch and smoke-flow gates are green (or whose red gate the user accepted); otherwise say so in the verdict
-- When `ai_driven: true`: `evals/eval-plan.md` and `evals/eval-report.md` (checked by §4i of `references/test-checklist.md`)
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
 ## Inputs
 
-The orchestrator passes two parameters when invoking this skill:
+- `feature-spec.md`, `technical-design.md`, `security-review.md`, `user-flows.md`, `test-plan.md`, `tasks.md`
+- The files the feature changed (the feature-branch diff in each non-skipped repo), grouped by stack
+- The latest `verify/<run-id>/report.md`: review only a build whose CI, launch and smoke-flow gates are green or whose red gate the user accepted; otherwise say so in the verdict
+- AI features only: `golden-data.{md,json}`, `evals/eval-plan.md`, `evals/eval-report.md`
+- `.sdlc/config.yaml` with `models.review` set: the review runs on a different model from the one that wrote the code; if it's unset, ask the user which model to use
 
-1. **files**: the source and test files the feature changed (from the feature-branch diff in each repo)
-2. **stacks**: the normalized stack list (`{ backends: [...], frontends: [...] }`) filtered by `progress.yaml.stacks_in_scope`. See `bob-orchestrate/resources/stacks.md`.
+## Stacks
 
-## Multi-Stack Iteration (read before Step 0)
-
-When the feature touches multiple stacks (a polyglot monorepo), this review covers **all of them**. Treat each in-scope stack as its own review subject and apply the per-language guidance against the files that live under that stack's `source_dirs` / `test_dir`.
-
-Procedure:
-
-1. Group the `files` parameter by stack — for each file, determine which stack's `source_dirs` or `test_dir` it lives under; if none, list it under an `<unscoped>` group and surface that in the review report (likely a misplaced file).
-2. For each stack, apply the relevant KB and pattern checks below using that stack's `language` / `framework` / `test_framework`. Don't apply Ruby-only rules to TypeScript files, etc.
-3. Findings format: every finding MUST include a `Stack: <stack-name>` field so reviewers can scope follow-up work. Findings about cross-stack contracts (e.g., backend response shape mismatched with frontend types) get `Stack: <backend-name> ↔ <frontend-name>`.
-4. The verdict (Approve / Request Changes / Block) is **single-pipeline** — one verdict for the whole review, regardless of stack count. Block-level findings from any stack drive the verdict.
-5. If `stacks` is empty or absent, default to every configured stack (single-stack backward compatibility).
+Beyond the phase contract's stack rules: group the changed files by the stack whose `source_dirs` or `test_dir` holds them (list any file that matches none under `<unscoped>`, as it's probably misplaced); review each stack with its own language and framework rules; put a `Stack:` field on every finding (`<provider> ↔ <consumer>` for cross-stack contract mismatches); and give one verdict for the whole review, driven by the most severe finding in any stack.
 
 ## Instructions
-
-### Step 0: Load Knowledge Base Context
-
-If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped to the **code_review** phase and apply them per [references/kb-guidance.md](references/kb-guidance.md).
 
 ### Step 1: Read Configuration
 

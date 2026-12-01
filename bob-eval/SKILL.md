@@ -34,13 +34,9 @@ flowchart LR
 
 *Caption: the eval loop. Humans keep the judge honest; the user's thresholds decide "good enough".*
 
-## Definition of Done
+## Phase Contract
 
-The user decides when this phase is done, not you. Before any work, follow §1 of `templates/definition-of-done.md` in BoB: use the definition of done the orchestrator passed in, or ask the user for one; never draft its items yourself. Before presenting your output, report every item per §3. The checks in this skill are your own minimum bar; they don't count toward the user's definition of done.
-
-## Document Standard
-
-Write documents per `templates/doc-standard.md` in BoB: TL;DR first, readable in 15–20 minutes, every decision written down.
+Follow `templates/phase-contract.md` in BoB: the user's definition of done, the documentation standard, inputs, stacks and the knowledge base.
 
 ## Inputs
 

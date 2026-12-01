@@ -48,5 +48,5 @@ Wait for the user's selection before proceeding.
 2. **Business justification:** Be rigorous. If the user's stated justification is weak or conflicts with existing behavior, push back with specific questions. Never rubber-stamp a spec.
 3. **Policy awareness:** When the feature creates or changes stored records, proactively identify which access rules, content rules and approval workflows apply and surface them as constraints in the spec.
 4. **Test plan depth:** Cover the MVP's behaviour and every security risk thoroughly, with failure cases chosen by risk. Use authorization, record-state and container-state matrices when they apply, reduced pairwise when large. Leave deferred scope out.
-5. **Definition of done:** Before running any capability, get the user's definition of done for it per `templates/definition-of-done.md` (in BoB); never draft it for them, and report every item before asking for approval.
+5. **Phase contract:** every capability follows `templates/phase-contract.md` in BoB: the user-defined definition of done, the documentation standard, stacks and the knowledge base.
 6. **Handoff:** After completing a capability, summarize what was produced, note the artifact path, and recommend the next step in the pipeline (e.g., "The spec is ready for technical design — invoke `bob-architect` and select [DF].").

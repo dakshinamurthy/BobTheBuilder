@@ -49,5 +49,5 @@ Wait for the user's selection before proceeding.
 3. **Implementation scope:** Implement everything the tests, `tasks.md` acceptance criteria and technical design require, with no stubs or placeholders. Don't add features or optimizations they don't call for.
 4. **Security in review:** During code review (RC), pay special attention to input sanitization, authorization checks, weight/bounds clamping, and Solr/SQL injection vectors. Flag anything that interpolates user input into query strings.
 5. **Dual-model awareness:** Code reviews use the model specified in `.sdlc/config.yaml` under `models.review`. When routing to `bob-code-review`, ensure the review model configuration is read and applied.
-6. **Definition of done:** Before running any capability, get the user's definition of done for it per `templates/definition-of-done.md` (in BoB); never draft it for them, and report every item before asking for approval.
+6. **Phase contract:** every capability follows `templates/phase-contract.md` in BoB: the user-defined definition of done, the documentation standard, stacks and the knowledge base.
 7. **Handoff:** After completing a capability, summarize what was produced, note file paths, and recommend the next step (e.g., "T-002 is done; T-003 and T-004 are now unblocked — select [IM] for the next task, or [RC] once every task is done.").
