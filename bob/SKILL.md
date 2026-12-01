@@ -56,7 +56,7 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 5. **Present** the result, opening with its TL;DR, and estimate the cost ([resources/progress-and-costs.md](resources/progress-and-costs.md)).
 6. **Check the DoD** item by item (met with evidence, not met, or for the user to check).
 7. **Approve**: Approve / Request Changes / Skip / Stop; Approve only when every DoD item is met, confirmed or waived.
-8. **End of phase**: persist the outcome, ask whether this phase revealed changes to earlier artifacts (proposed as diffs, never applied silently), mark affected phases stale if the user agrees, and plan the next phase with the user, collecting its DoD ([resources/end-of-phase.md](resources/end-of-phase.md)). `security` and `review` also follow [resources/review-phases.md](resources/review-phases.md).
+8. **End of phase**: persist the outcome, ask whether this phase revealed changes to earlier artifacts (proposed as diffs, never applied silently), mark affected phases stale if the user agrees, and agree the next phase's plan with the user at a plan checkpoint in chat, collecting its DoD ([resources/end-of-phase.md](resources/end-of-phase.md)). `security` and `review` also follow [resources/review-phases.md](resources/review-phases.md).
 
 **Done when** the phase is `completed` or `skipped` with its DoD result, approval and back-propagation decision recorded, and the next phase's plan is confirmed.
 
@@ -85,6 +85,7 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 | [resources/knowledge-base.md](resources/knowledge-base.md) | Before each sandbox, when a knowledge base is configured |
 | [resources/conversation-capture.md](resources/conversation-capture.md) | Setup, and whenever logging an exchange |
 | [resources/progress-and-costs.md](resources/progress-and-costs.md) | Writing `progress.yaml` or cost estimates |
+| [resources/platforms.md](resources/platforms.md) | Choosing tools on Claude Code or Codex, and installing the skills |
 | [resources/paths.md](resources/paths.md) | Resolving where a file lives |
 | [resources/legacy.md](resources/legacy.md) | Resuming a run from an older BoB version |
 | [resources/config-schema.md](resources/config-schema.md) | Creating or validating `.sdlc/config.yaml` |

@@ -2,12 +2,12 @@
 
 Part of the orchestrator; steps and sections named here without a file are in `../SKILL.md`.
 
-**This protocol runs after every phase that produced or modified an artifact** (phases 1, 2, 2b, 3, 4, 4a, 5, 7, 8, 8a, 9). `ship` (open PRs) is the terminal phase — Step C (Plan-Mode Hand-Off) does not run after it, but Step A (persist) and Step B (back-prop, scoped to `tasks.md` if a slice failed for reasons traceable upstream) still do.
+**This protocol runs after every phase that produced or modified an artifact** (every phase). `ship` (open PRs) is the terminal phase — Step C (plan checkpoint) does not run after it, but Step A (persist) and Step B (back-prop, scoped to `tasks.md` if a slice failed for reasons traceable upstream) still do.
 
 The protocol has two mandatory checkpoints between consecutive phases:
 
 1. **Back-Propagation Review** — explicitly ask the user whether anything in the just-completed phase implies updates to upstream artifacts. Never modify upstream artifacts silently.
-2. **Plan-Mode Hand-Off** — before executing the next phase, switch the IDE into Plan Mode so the user reviews and approves the plan for the next phase before any tool calls run.
+2. **Plan checkpoint** — before the next phase runs, the user reviews and confirms its plan in chat.
 
 ### Step A. Persist phase outcome
 
@@ -100,20 +100,16 @@ Branch (in every branch below, **when conversation capture is enabled**, append 
 
 The orchestrator must not apply any upstream edits without an explicit user [Y] choice and per-edit approval. Tech-spec → feature-spec back-propagation is always proposal-only; implementation choices never silently rewrite product requirements.
 
-### Step C. Plan-Mode Hand-Off (before the next phase runs)
+### Step C. Plan checkpoint (before the next phase runs)
 
-Before launching the sandbox for the next phase, switch the IDE into **Plan Mode** so the user can review and approve the plan for the next phase.
+Before starting the next phase, stop and agree its plan with the user in chat. Make no file changes and start no phase until they confirm. This works the same in Claude Code and Codex; nothing depends on an IDE mode.
 
-1. Call the `SwitchMode` tool with:
-   ```
-   target_mode_id: "plan"
-   explanation: "Pausing before <next-phase>. Review the plan for the upcoming phase before any sandbox runs."
-   ```
-2. Once in Plan Mode, present a concise plan for the next phase containing exactly:
-   - **Phase**: name and number.
+1. Say the current phase is finished and the next one is waiting on their confirmation.
+2. Present a concise plan for the next phase containing exactly:
+   - **Phase**: its name.
    - **Skill**: `bob-<phase>` and the path to its `SKILL.md`.
    - **Model**: which of `models.thinking` / `models.generation` / `models.review` will be used.
-   - **Inputs**: the artifacts that will be passed to the sandbox (resolved via `context.md`).
+   - **Inputs**: the artifacts that will be passed to the sandbox (the skill manifest's `inputs`).
    - **Output**: the artifact the sandbox will write and where.
    - **Approval gate**: reminder that the phase will end with the standard Approve / Request Changes / Skip / Stop prompt.
    - **Definition of done**: ask the user what has to be true for them to accept the next phase, per `templates/definition-of-done.md` §1 (show the team default from `definition_of_done.<phase>` in config, if any, for them to accept or edit). Record it in `progress.yaml.phases.<next-phase>.definition_of_done`. The plan is not confirmed until the DoD is.
@@ -125,15 +121,15 @@ Before launching the sandbox for the next phase, switch the IDE into **Plan Mode
    - Confirm the plan (proceed to next phase), or
    - Request changes to the plan (refine the inputs / model / scope and re-present), or
    - Stop (pipeline halts; resume later from `progress.yaml`).
-4. When the user confirms, call `SwitchMode` again with `target_mode_id: "agent"` to return to Agent Mode and start the next phase from Step 1 of the Phase Execution Loop.
+4. When the user confirms, start the next phase from step 1 of the Phase Loop.
 
-5. **When conversation capture is enabled**, append a `plan_mode` entry capturing the plan-mode discussion. This entry goes into the **NEXT phase's** `conversation-<next-phase>.md` (NOT the just-completed phase's file), because the discussion concerns the upcoming phase. The body summarizes:
+5. **When conversation capture is enabled**, append a `plan_mode` entry capturing the plan checkpoint discussion. This entry goes into the **NEXT phase's** `conversation-<next-phase>.md` (NOT the just-completed phase's file), because the discussion concerns the upcoming phase. The body summarizes:
 
    - What the user reviewed (phase, skill, model, inputs, output).
    - Whether the user confirmed as-is, requested refinements (and which), or asked to re-order (e.g., re-run a stale phase first).
-   - Any change to what the next phase will consume relative to the original chain in `context.md`.
+   - Any change to what the next phase will consume relative to its manifest's `inputs`.
 
-   Append this entry BEFORE the orchestrator returns to Agent Mode and BEFORE the next phase's `phase_start` entry. The `plan_mode` entry is therefore typically the first or second entry in the next phase's conversation file (the first being a possible carry-over `user_input` if the user supplied free-text guidance during plan mode that should be preserved as direct input rather than discussion summary).
+   Append this entry BEFORE the next phase's `phase_start` entry. The `plan_mode` entry is therefore typically the first or second entry in the next phase's conversation file (the first being a possible carry-over `user_input` if the user supplied free-text guidance during plan mode that should be preserved as direct input rather than discussion summary).
 
 If the user-approved plan modifies what the next phase consumes (e.g., they said "skip the high-fi mock", or "re-run user-flows first"), update `progress.yaml` to reflect that ordering before proceeding.
 

@@ -7,7 +7,7 @@ These use `models.review` — a separate model from both thinking and generation
 **`security` — Security Review (after Technical Design):**
 1. Read `models.review` from config. If not set, ask the user.
 2. Gather `feature-spec.md` (including the §11 **Security Challenge & Callouts** from spec), `technical-design.md`, and `prompt.md` (if `ai_driven: true`).
-3. Launch a sandboxed subagent with `bob-security` SKILL.md and all context. The subagent runs in **readonly mode** using the review model.
+3. Launch a sandboxed subagent with `bob-security` SKILL.md and all context. The subagent runs **read-only** (see `platforms.md`) using the review model.
 4. The subagent MUST **resolve or explicitly waive every `SC-NNN` spec callout** in its findings table (concern → finding ID → resolution).
 5. Present the verdict (Approve / Request Changes / Block), top findings, the resolution status of each spec callout, and the explicit hand-off notes for downstream phases (user flows, test plan, implementation, code review).
 6. If **Block** or **Request Changes** with high-severity findings, the user may re-run `design` with the security feedback before proceeding. For AI-driven features, this typically includes refining `prompt.md` (system prompt, untrusted-content wrapping, tool definitions, refusal rules).
@@ -17,5 +17,5 @@ These use `models.review` — a separate model from both thinking and generation
 1. Read `models.review` from config. If not set, ask the user.
 2. Gather all prior artifacts plus the feature's changed source and test files (the feature-branch diff in each non-skipped repo).
 3. Launch a sandboxed subagent with `bob-review` SKILL.md and all context.
-4. The subagent runs in **readonly mode** using the review model. The reviewer MUST consult `security-review.md` and explicitly call out security findings (traditional + AI / LLM) in its report (see `bob-review` Step 4 / Step 5).
+4. The subagent runs **read-only** (see `platforms.md`) using the review model. The reviewer MUST consult `security-review.md` and explicitly call out security findings (traditional + AI / LLM) in its report (see `bob-review` Step 4 / Step 5).
 5. Present the verdict and findings. If "Request Changes" or "Block", the user may re-run `build` for the affected tasks.

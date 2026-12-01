@@ -2,7 +2,7 @@
 
 The final delivery phase of the SDLC pipeline (Ship Step 3). Reads the approved `pr-plan.md`, executes git operations to materialize each slice as an independent sub-branch, then opens one PR per slice via the configured GitHub MCP.
 
-This skill is **orchestrator-driven, not sandbox-delegated**. The orchestrator runs `git` directly via its `Shell` tool, calls the GitHub MCP via `CallMcpTool`, and writes `pr-sync.md` itself. There is no autonomous LLM step here — every operation is mechanical and idempotent.
+This skill is **orchestrator-driven, not sandbox-delegated**. The orchestrator runs `git` with its shell tool, calls GitHub through the MCP in `pr.mcp_server` (or `gh`), and writes `pr-sync.md` itself. There is no autonomous LLM step here — every operation is mechanical and idempotent.
 
 ## Inputs
 

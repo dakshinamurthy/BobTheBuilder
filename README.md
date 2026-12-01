@@ -6,7 +6,7 @@ This README is the complete guide for first-time setup and day-to-day use.
 
 ## About this repository
 
-This repository holds BoB's **skills** (`bob-*`), **templates**, and optional **knowledge base** samples.
+This repository holds BoB's **skills** (`bob`, `bob-*`) and shared **templates**. They run in both **Claude Code** and **Codex** (see `bob/resources/platforms.md`).
 
 - It is Markdown skills and templates only; there are no scripts to run.
 - Runtime behaviour in your application is driven by **`.sdlc/config.yaml`** at the project root, especially **`bob.module_path`**, which must resolve to the folder that contains **`bob/`** (skills and `templates/` load from there).
@@ -109,7 +109,6 @@ Older docs may mention **`--custom-content`**; the current CLI uses **`--custom-
 | **`bob-grill/`** | Interview skill (adapted from Matt Pocock's MIT-licensed `grilling`). |
 | **`scripts/check-skills.py`** | Structural checks for the skills; CI runs it on every push. |
 | **`templates/`** | Shared design template(s); paths in config are relative to **`bob.module_path`**. |
-| **`knowledge_base/`** | Optional sample KB + **`kb_index.json`** for `knowledge_base` config. |
 | **`SAMPLE_USAGE.md`** | Walkthrough prompts and expected artifacts. |
 
 ## Prerequisites
@@ -433,7 +432,7 @@ Every run records the prompt version, models, judge version and scores, so resul
 
 ## Your Definition of Done
 
-Every phase has a **definition of done** that you write, not the agent. Before a phase runs (at the plan-mode hand-off, or when you call a skill directly), the agent asks what has to be true for you to accept its output. It may help make each item checkable ("under what latency?"), but it never drafts items for you; its own checklists are only its minimum bar. Before the approval gate it reports every item as met (with evidence), not met, or yours to check, and **Approve** is only offered once each one is met, confirmed by you, or waived by you.
+Every phase has a **definition of done** that you write, not the agent. Before a phase runs (at the plan checkpoint, or when you call a skill directly), the agent asks what has to be true for you to accept its output. It may help make each item checkable ("under what latency?"), but it never drafts items for you; its own checklists are only its minimum bar. Before the approval gate it reports every item as met (with evidence), not met, or yours to check, and **Approve** is only offered once each one is met, confirmed by you, or waived by you.
 
 Team-wide starting points can live in `.sdlc/config.yaml` under `definition_of_done.<phase>`; you accept or edit them per feature. For `build` you set it once and it applies to every task. The full protocol is in [`templates/definition-of-done.md`](templates/definition-of-done.md).
 
@@ -469,29 +468,17 @@ Options:
 - If you do apply an upstream edit, the orchestrator lists every completed downstream phase that reads the edited artifact. You then choose `[A]` mark all stale, `[S]` mark a subset, or `[N]` accept the drift. Re-running stale phases is your choice — never automatic.
 - `[D]` (Defer) records the divergence as accepted drift in `progress.yaml`. All deferred drift is replayed back to you in the final pipeline summary so nothing is silently forgotten.
 
-### 2. Plan-Mode hand-off before the next phase
+### 2. Plan checkpoint before the next phase
 
-Before the orchestrator launches the next phase, it switches the IDE into **Plan Mode** via `SwitchMode` and presents a short plan:
-
-- **Phase**: name and number
-- **Skill**: `bob-<phase>` (with absolute path)
-- **Model**: which of `models.thinking` / `models.generation` / `models.review`
-- **Inputs**: artifacts being passed to the sandbox
-- **Output**: artifact the sandbox will write
-- **Stale phases** (if any): list of upstream-impacted phases the user already chose to mark stale
-
-You confirm, refine, or stop the plan in Plan Mode. Only after you confirm does the orchestrator switch back to Agent Mode and run the phase. This means:
-
-- No tool call ever fires for the next phase without your explicit go-ahead at the boundary.
-- Refining the plan (different inputs, re-run a stale phase first) happens in Plan Mode where the orchestrator cannot accidentally start writing files.
+Before the next phase starts, the orchestrator stops and shows its plan in chat: the phase, its skill and model, the inputs and outputs, your definition of done for it, any stale phases, and (before design and build) the branch and repositories. Nothing changes and nothing runs until you confirm, refine or stop. It works the same in Claude Code and Codex; there's no IDE mode to switch.
 
 ### Resume across sessions
 
-If you quit and resume later, the orchestrator detects any phase whose back-propagation review was never completed (`back_propagation.reviewed: false` in `progress.yaml`) and runs the prompt for that phase before continuing. The Plan-Mode hand-off also fires unconditionally at every resume that has a next phase.
+If you quit and resume later, the orchestrator detects any phase whose back-propagation review was never completed (`back_propagation.reviewed: false` in `progress.yaml`) and runs the prompt for that phase before continuing. The plan checkpoint also fires unconditionally at every resume that has a next phase.
 
 ### Stale phases
 
-A phase you mark stale gets `status: stale_review_needed` in `progress.yaml`. The orchestrator raises it again in the next Plan-Mode hand-off, and re-running the phase sets it back to `completed`. Conversation logs, `.sdlc/config.yaml` and source/test trees never make a phase stale. Edits you make to artifacts outside the orchestrator aren't detected automatically; tell the orchestrator about them and it runs the same `[A]/[S]/[N]` prompt.
+A phase you mark stale gets `status: stale_review_needed` in `progress.yaml`. The orchestrator raises it again in the next plan checkpoint, and re-running the phase sets it back to `completed`. Conversation logs, `.sdlc/config.yaml` and source/test trees never make a phase stale. Edits you make to artifacts outside the orchestrator aren't detected automatically; tell the orchestrator about them and it runs the same `[A]/[S]/[N]` prompt.
 
 ## Resume Behavior
 
@@ -586,7 +573,7 @@ The knowledge base is a collection of markdown files containing extracted patter
 4. **Validation/architecture patterns**: Document how validation works across your stack, which systems exist, and when to use each one.
 5. **Index**: Create a JSON index mapping keywords, code areas, and categories to pattern IDs for fast lookup.
 
-Place all files in a `knowledge_base/` directory and configure them in `.sdlc/config.yaml`.
+Place the files in a `knowledge_base/` directory in your project and configure them in `.sdlc/config.yaml`.
 
 ### Do I need an issue tracker?
 

@@ -7,7 +7,7 @@ def fail(msg): problems.append(msg)
 
 SKILLS = sorted(d for d in glob.glob("bob") + glob.glob("bob-*") if os.path.isdir(d))
 MDS = sorted(set(glob.glob("bob/**/*.md", recursive=True) + glob.glob("bob-*/**/*.md", recursive=True) + glob.glob("templates/*.md") + ["README.md", "SAMPLE_USAGE.md"]))
-BANNED = ["jira", "zephyr", "highspot", "bmad-sda", "nutella", "magma", "ui-mock", "plan-grill"]
+BANNED = ["switchmode", "callmcptool", "askquestion", "jira", "zephyr", "highspot", "bmad-sda", "nutella", "magma", "ui-mock", "plan-grill"]
 BANNED_OK = {"bob/resources/legacy.md", "bob/resources/legacy.md", "bob/resources/legacy-skills.md"}
 ROUTERS = {"bob", "bob", "bob-grill"}
 ORCHESTRATOR_STEPS = {"issue-sync"}  # phases the orchestrator runs itself, with no manifest
@@ -31,6 +31,8 @@ for d in SKILLS:
     m = re.search(r"^name: (.*)$", open(skill).read(), re.M)
     if not m or m.group(1).strip() != d:
         fail(f"{skill}: name must be '{d}'")
+    if not os.path.exists(os.path.join(d, "agents", "openai.yaml")):
+        fail(f"{d}: missing agents/openai.yaml (Codex metadata)")
     man = os.path.join(d, "bmad-manifest.json")
     if not os.path.exists(man):
         fail(f"{d}: missing bmad-manifest.json"); continue

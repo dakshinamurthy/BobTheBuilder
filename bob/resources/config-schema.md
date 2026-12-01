@@ -181,7 +181,7 @@ models:
                             # If not set, the orchestrator will ask the user at review time.
 
 definition_of_done:         # Optional team defaults, written by people (never generated).
-                            # Shown to the user at each phase's plan-mode hand-off to accept or
+                            # Shown to the user at each phase's plan checkpoint to accept or
                             # edit; the user's confirmed version is what counts. Keys are phase ids.
   spec:                    # e.g.
     - "Product owner has signed off on scope and out-of-scope"

@@ -17,5 +17,5 @@ Run before launching each phase (Phase Execution Loop step 3). Each bullet is or
   2. If `ship` (issues) ran, PR titles and bodies use the task issue numbers; if it was skipped, they use the `T-NNN` IDs. Either is fine; no prompt needed.
   3. Run the GitHub MCP pre-flight: verify `pr.mcp_server` is configured, the server is reachable, and all four required tools (`create_pull_request`, `get_pull_request`, `update_pull_request`, `add_issue_comment`) — or their `pr.mcp_tool_overrides` aliases — are discoverable. If any check fails, abort and tell the user which step failed.
   4. Verify every non-skipped repo's working tree is clean and the feature branch is reachable per checks 5–7 in `bob-ship/references/preflight.md`. If a repo is dirty, prompt the user to clean it; do NOT proceed.
-  5. This phase is **orchestrator-driven**, not sandbox-delegated. The orchestrator executes `bob-ship/references/open-prs.md` step-by-step using its own `Shell` and `CallMcpTool` tools. Do NOT spawn a Task subagent for 9a.
+  5. This phase is **orchestrator-driven**, not sandbox-delegated. The orchestrator executes `bob-ship/references/open-prs.md` step-by-step using its own shell and GitHub tools (see `platforms.md`). Do NOT spawn a Task subagent for 9a.
 - For every other phase, this step is a no-op.

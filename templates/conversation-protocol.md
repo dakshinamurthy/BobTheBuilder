@@ -181,7 +181,7 @@ Below is what `conversation-design.md` looks like after the design phase has run
 
 ## 2026-05-05T08:22:18Z · Orchestrator · plan_mode
 
-User reviewed the plan for `design` in Plan Mode and confirmed:
+User reviewed the plan for `design` at the plan checkpoint and confirmed:
 - Inputs: feature-spec.md (449 lines), prompt.md (407 lines)
 - Output: technical-design.md
 - Model: claude-4-opus (models.thinking)

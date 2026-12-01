@@ -13,7 +13,7 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 
 ## Checkpoints
 
-Spec is step-gated in any IDE mode. At each **[CHECKPOINT]**, say in one or two sentences what happens next and ask `Proceed? [Y = yes / N = stop / C = change direction]`. Silence isn't approval. Before writing a file, name its path and what goes in it.
+Spec is step-gated on every platform. At each **[CHECKPOINT]**, say in one or two sentences what happens next and ask `Proceed? [Y = yes / N = stop / C = change direction]`. Silence isn't approval. Before writing a file, name its path and what goes in it.
 
 ## Steps
 

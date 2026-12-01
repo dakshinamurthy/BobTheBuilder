@@ -8,7 +8,7 @@ Every phase skill and the orchestrator follow this protocol. It has three moment
 
 Before a phase does any work, it needs a DoD the user stated. Look in this order:
 
-1. **Already recorded for this feature**: `progress.yaml.phases.<phase>.definition_of_done`, set earlier in this run (for example at the orchestrator's plan-mode hand-off). Show it and ask the user to confirm or change it.
+1. **Already recorded for this feature**: `progress.yaml.phases.<phase>.definition_of_done`, set earlier in this run (for example at the orchestrator's plan checkpoint). Show it and ask the user to confirm or change it.
 2. **Team default**: `definition_of_done.<phase>` in `.sdlc/config.yaml`, written by the team. Show it and ask the user whether it applies as is, needs additions, or needs removals for this feature.
 3. **Nothing recorded**: ask the user directly:
 

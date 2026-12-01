@@ -47,7 +47,7 @@ If the user, during `design`'s back-propagation review (`end-of-phase.md` Step B
 
 ### Stage 2 — Creation (pre-Phase-7, before any code is written)
 
-Immediately before the orchestrator launches the first `build` task sandbox — i.e. after the Plan-Mode Hand-Off for `plan` (tasks) has been confirmed by the user, and before Step 5 (Launch sandbox) of the Phase Execution Loop for `build` — the orchestrator runs the following routine. **`build` must not be launched until this routine succeeds for every repo, or the user explicitly chose to skip a repo.**
+Immediately before the orchestrator launches the first `build` task sandbox — i.e. after the plan checkpoint for `plan` (tasks) has been confirmed by the user, and before Step 5 (Launch sandbox) of the Phase Execution Loop for `build` — the orchestrator runs the following routine. **`build` must not be launched until this routine succeeds for every repo, or the user explicitly chose to skip a repo.**
 
 For each repo `R` in `progress.yaml.source_control.repos` (resolved from Stage 1), in deterministic order:
 

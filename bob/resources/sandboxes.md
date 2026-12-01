@@ -6,16 +6,7 @@ Part of the orchestrator; steps and sections named here without a file are in `.
 
 ### How to Isolate
 
-For each phase, use the **Task tool** to launch a dedicated subagent:
-
-```
-Task(
-  subagent_type: "generalPurpose",
-  model: <model for this phase from config>,
-  prompt: <see below>,
-  description: "SDLC Phase N: <phase name>"
-)
-```
+Start each phase in a fresh context on the model its manifest names, using the platform's isolation mechanism (a subagent in Claude Code; a sub-agent or fresh session in Codex; see `platforms.md`). Label it `BoB <phase>`.
 
 ### What to Pass to Each Sandbox
 
@@ -23,7 +14,7 @@ The subagent has NO prior context. The orchestrator MUST provide everything it n
 
 1. **The skill instructions**: Read the phase's `SKILL.md` and include its full content in the prompt
 2. **The config**: Include the full `.sdlc/config.yaml` content
-3. **Prior artifacts**: Include the full content of all completed artifacts this phase needs (see `context.md`)
+3. **Prior artifacts**: Include the full content of all completed artifacts this phase needs (its manifest's `inputs`)
 4. **Knowledge base context**: Include the relevant KB files for this phase (see `resources/knowledge-base.md`)
 5. **The task**: A clear instruction like "Follow the skill instructions below to produce [artifact]. Write the output to [path]. Use the knowledge base context provided to ground your work in established patterns and conventions."
 6. **The user's definition of done** for this phase, from `progress.yaml.phases.<phase>.definition_of_done`, with the instruction to work toward it and report every item per `{bob.module_path}/templates/definition-of-done.md` §3. The sandbox must not add or reword items.
