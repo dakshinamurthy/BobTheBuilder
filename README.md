@@ -53,7 +53,6 @@ This repository holds BoB's **skills** (`bob`, `bob-*`) and shared **templates**
 
 - It is Markdown skills and templates only; there are no scripts to run.
 - Runtime behaviour in your application is driven by **`.sdlc/config.yaml`** at the project root, especially **`bob.module_path`**, which must resolve to the folder that contains **`bob/`** (skills and `templates/` load from there).
-- BoB started as an add-on to [BMad Method](https://docs.bmad-method.org/) and can still be installed with its installer as a **custom source** (see [Installation](#installation)); it doesn't depend on BMad otherwise.
 
 ## Who This Is For
 
@@ -82,7 +81,7 @@ BoB is ten phase skills, one interview skill, and one orchestrator. Each skill w
 | Orchestrator | `bob` | Run or resume a whole feature; says which skill fits a single job |
 | Interview | `bob-grill` | Stress-test any plan (design runs it automatically) |
 
-Each skill's `bmad-manifest.json` is its contract: its inputs, outputs, the phase it follows, the model that runs it, and whether it's AI-only.
+Each skill's `manifest.json` is its contract: its inputs, outputs, the phase it follows, the model that runs it, and whether it's AI-only.
 
 ### Security in the pipeline
 
@@ -102,53 +101,12 @@ Key characteristics:
 - `progress.yaml` supports stop/resume workflows
 - Human review gates preserve control before moving forward
 
-## BMad Method (official installer)
-
-[BMad Method](https://docs.bmad-method.org/how-to/install-bmad/) is installed with the **`bmad-method`** package from npm, invoked as:
-
-```bash
-npx bmad-method install
-```
-
-**Requirements:** [Node.js](https://nodejs.org) **20+** (includes `npm` and `npx`). Non-interactive options are documented in [Non-interactive installation](https://docs.bmad-method.org/how-to/non-interactive-installation/).
-
-### What the installer does
-
-- Writes **`_bmad/`** under the chosen project (core module, selected official modules such as **`bmm`**, optional custom modules, **`_bmad/_config/manifest.yaml`**).
-- Creates **`_bmad-output/`** (or your chosen `--output-folder`) for generated BMad artifacts.
-- Configures **IDE integrations** when you pick tools—for example **Cursor** (skills under **`.cursor/skills/`**) or **Claude Code** (see installer prompts). Use **`--tools none`** to skip tool wiring.
-
-### Flags you will use with this repo
-
-| Flag | Purpose |
-|------|---------|
-| `--directory <path>` | Project root where `_bmad/` and tool hooks are created (required for unattended installs). |
-| `--modules <ids>` | Comma-separated official module IDs (e.g. **`bmm`** = BMad Method Master). Omit for core-only; combine with custom sources as needed. |
-| `--custom-source <paths>` | Comma-separated **local paths** or **Git URLs** of custom modules. This repo’s root is valid: it contains multiple **`bob-*/SKILL.md`** trees (**direct discovery**—one module, no `.claude-plugin/marketplace.json` required at repo root). |
-| `--tools <ids>` | e.g. **`cursor`**, **`claude-code`**, or comma-separated; **`none`** skips IDE integration. |
-| `--yes` / `-y` | Non-interactive; accept defaults where applicable. |
-| `--action quick-update` | Refresh modules from recorded sources (see [install docs](https://docs.bmad-method.org/how-to/install-bmad/)). |
-
-Older docs may mention **`--custom-content`**; the current CLI uses **`--custom-source`** (see [Install custom and community modules](https://docs.bmad-method.org/how-to/install-custom-modules/)).
-
-### After install
-
-- Run the **`bmad-help`** skill in your IDE to confirm the installation (recommended upstream).
-- Point your app’s **`.sdlc/config.yaml`** → **`bob.module_path`** at the directory that contains **`bob/`** (often the same **local path** you passed to **`--custom-source`**; if you installed only from a Git URL, locate the materialized module under **`_bmad/`** and set **`module_path`** to the parent of **`bob/`**).
-
-### Further reading
-
-- [Install BMad](https://docs.bmad-method.org/how-to/install-bmad/)
-- [Install custom and community modules](https://docs.bmad-method.org/how-to/install-custom-modules/)
-- [Non-interactive installation](https://docs.bmad-method.org/how-to/non-interactive-installation/)
-- Upstream repo: [github.com/bmad-code-org/BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD)
-
 ## Repository layout
 
 | Path | Role |
 |------|------|
 | **`bob/`** | Orchestrator; **`resources/config-schema.md`** describes `.sdlc/config.yaml`. |
-| **`bob-spec/`** … **`bob-ship/`** | Phase skills: `SKILL.md`, `bmad-manifest.json` (the contract), `references/` and `templates/` where needed. |
+| **`bob-spec/`** … **`bob-ship/`** | Phase skills: `SKILL.md`, `manifest.json` (the contract), `references/` and `templates/` where needed. |
 | **`bob-grill/`** | Interview skill (adapted from Matt Pocock's MIT-licensed `grilling`). |
 | **`scripts/check-skills.py`** | Structural checks for the skills; CI runs it on every push. |
 | **`templates/`** | Shared design template(s); paths in config are relative to **`bob.module_path`**. |
@@ -158,14 +116,13 @@ Older docs may mention **`--custom-content`**; the current CLI uses **`--custom-
 
 Before installing:
 
-- A **BMad-compatible environment** (e.g. **Cursor** or **Claude Code** with skills enabled) when you use tool integration from **`npx bmad-method install`**.
+- **Claude Code** or **Codex** with skills enabled.
 - A **target application repository** where generated code and **`.sdlc/`** artifacts should live.
 - **`.sdlc/config.yaml`** populated for your stack (copy from [Configuration](#configuration)).
-- **[Node.js 20+](https://nodejs.org)** if you install with **`npx bmad-method install`**.
 
 ## Installation
 
-BoB is a standalone folder of skills. It does **not** need to live inside your target project — it just needs to be reachable by path. Option 3 uses the BMad Method installer; see **[BMad Method (official installer)](#bmad-method-official-installer)** if you go that way.
+BoB is a standalone folder of skills. It does **not** need to live inside your target project — it just needs to be reachable by path.
 
 ### Option 1: Clone as a sibling project (recommended for teams)
 
@@ -189,41 +146,6 @@ cp -r /path/to/bob ./bob
 # In .sdlc/config.yaml:
 #   bob:
 #     module_path: ./bob
-```
-
-### Option 3: BMad Method installer only (manual)
-
-Use this to run the upstream installer yourself. Full behavior, flags, and post-install checks are in **[BMad Method (official installer)](#bmad-method-official-installer)** above.
-
-**Interactive:** From your **target project**, run `npx bmad-method install`, select modules and tools, then add this repo when prompted for a **custom source** (HTTPS, SSH, `~/…`, or local path to a clone).
-
-**Non-interactive — core + custom BoB only** (no official `bmm`):
-
-```bash
-npx bmad-method install \
-  --directory . \
-  --custom-source /absolute/path/to/BobTheBuilder \
-  --tools cursor \
-  --yes
-```
-
-**Non-interactive — `bmm` + this module** (typical):
-
-```bash
-npx bmad-method install \
-  --directory . \
-  --modules bmm \
-  --custom-source /absolute/path/to/BobTheBuilder \
-  --tools cursor \
-  --yes
-```
-
-Then set **`bob.module_path`** in **`.sdlc/config.yaml`** as described in the BMad Method section and [Configuration](#configuration).
-
-**Updates:**
-
-```bash
-npx bmad-method install --directory /path/to/your-project --action quick-update --yes
 ```
 
 ## Configuration
@@ -572,7 +494,6 @@ Before publishing to other repos or teams:
 - Verify `bob.module_path` is correct (absolute path, or relative to the target project root)
 - Run `ls <bob.module_path>/bob/` to confirm the module is accessible
 - If using a relative path, ensure you're running from the target project root
-- After a BMad Method install, run the **`bmad-help`** skill to confirm tool wiring (see [BMad Method (official installer)](#bmad-method-official-installer))
 
 ### Generated files appear in the wrong directory
 

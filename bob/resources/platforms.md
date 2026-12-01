@@ -17,7 +17,7 @@ BoB's skills say what to do, not which tool to call. This table maps each intent
 
 ## Installing the skills
 
-- **Claude Code**: put each `bob*` folder where Claude Code loads skills (a project's `.claude/skills/` or `~/.claude/skills/`), or install them through the BMad Method installer as a custom source.
+- **Claude Code**: put each `bob*` folder where Claude Code loads skills (a project's `.claude/skills/` or `~/.claude/skills/`).
 - **Codex**: put each `bob*` folder in Codex's skills folder (`~/.codex/skills/` by default; check your Codex version). Each skill carries `agents/openai.yaml` with the name and short description Codex shows.
 
 Both read the same `SKILL.md` files; nothing is platform-specific inside them.

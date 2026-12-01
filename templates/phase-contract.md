@@ -12,7 +12,7 @@ Every document a phase writes for people follows `templates/doc-standard.md`: TL
 
 ## 3. Inputs
 
-Each skill declares what it reads in its `bmad-manifest.json` `inputs`; the `bob` skill passes exactly those in. When a skill runs on its own, read the same artifacts from `<artifact_dir>/<feature-slug>/` and `.sdlc/config.yaml`. If a required artifact is missing, say which one and stop; don't invent its content. Artifacts marked "AI features only" are needed only when `feature-spec.md` has `ai_driven: true`.
+Each skill declares what it reads in its `manifest.json` `inputs`; the `bob` skill passes exactly those in. When a skill runs on its own, read the same artifacts from `<artifact_dir>/<feature-slug>/` and `.sdlc/config.yaml`. If a required artifact is missing, say which one and stop; don't invent its content. Artifacts marked "AI features only" are needed only when `feature-spec.md` has `ai_driven: true`.
 
 ## 4. Stacks
 

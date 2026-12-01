@@ -246,4 +246,4 @@ Keep the knowledge base to what the code, linters and config can't tell an agent
 
 ## Feature Artifact Folder and `progress.yaml`
 
-What each phase writes is listed in its skill's `bmad-manifest.json` `outputs`. The `progress.yaml` schema lives in one place: [progress-and-costs.md](progress-and-costs.md).
+What each phase writes is listed in its skill's `manifest.json` `outputs`. The `progress.yaml` schema lives in one place: [progress-and-costs.md](progress-and-costs.md).
