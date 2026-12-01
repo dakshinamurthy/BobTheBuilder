@@ -103,16 +103,16 @@ Closed set. Writers MUST use exactly one of these `event-type` values; if a futu
 |---|---|---|---|
 | `phase_start` | Orchestrator | Orchestrator | Phase Execution Loop step 1 (announce). |
 | `definition_of_done` | User | Orchestrator | The DoD the user set or confirmed for this phase, items verbatim (see `templates/definition-of-done.md`). Usually right after `plan_mode`. |
-| `plan_mode` | Orchestrator | Orchestrator | End-of-Phase Protocol Step C, capturing the plan-mode discussion that preceded this phase. Goes in THIS phase's file, not the prior phase's. |
+| `plan_mode` | Orchestrator | Orchestrator | `resources/end-of-phase.md` Step C, capturing the plan-mode discussion that preceded this phase. Goes in THIS phase's file, not the prior phase's. |
 | `user_input` | User | Orchestrator | Setup (initial spec / Jira ticket text) and any free-text the user types between gates that informs the run. |
 | `subagent_question` | Subagent | Subagent | The in-sandbox phase agent asks the user a clarifying question. |
 | `user_answer` | User | Subagent | The user replies to a `subagent_question`. The subagent records the verbatim answer. |
 | `subagent_summary` | Subagent | Subagent | Final summary the subagent emits before returning control to the orchestrator. Always exactly one per phase run. |
 | `grill` | User | Orchestrator | One per plan-grill round after Phase 2 (in `conversation-design.md`): the questions asked and the user's answers verbatim. |
-| `dod_check` | User | Orchestrator | Phase Execution Loop step 8b: the per-item DoD report and the user's confirmations or waivers. Always before `approval`. |
-| `approval` | User | Orchestrator | Phase Execution Loop step 9 — the user picks Approve / Request Changes / Skip / Stop. |
+| `dod_check` | User | Orchestrator | Phase Execution Loop step 7: the per-item DoD report and the user's confirmations or waivers. Always before `approval`. |
+| `approval` | User | Orchestrator | Phase Execution Loop step 8 — the user picks Approve / Request Changes / Skip / Stop. |
 | `change_request` | User | Orchestrator | Free-text feedback when the user picks Request Changes. Always immediately follows an `approval` entry whose body is `Decision: Request Changes`. |
-| `back_prop_decision` | User | Orchestrator | End-of-Phase Protocol Step B — the N / Y / D / V outcome. |
+| `back_prop_decision` | User | Orchestrator | `resources/end-of-phase.md` Step B — the N / Y / D / V outcome. |
 | `back_prop_edit` | User | Orchestrator | One per applied upstream edit under `[Y]`. Body names the artefact, the edit summary, and any phases marked `stale_review_needed`. |
 | `drift_note` | User | Orchestrator | One per `[D]` deferral. Body is the one-line deferral note the user provided. |
 | `phase_end` | Orchestrator | Orchestrator | Final entry of a phase run. After Step A persistence completes. Body summarizes status, artefact path, and tokens. |

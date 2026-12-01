@@ -12,7 +12,7 @@ Every document a phase writes for people follows `templates/doc-standard.md`: TL
 
 ## 3. Inputs
 
-The orchestrator decides what each phase receives (`bob-orchestrate/SKILL.md` → Context Accumulation) and passes it in. When a skill runs on its own, read the same artifacts from `<artifact_dir>/<feature-slug>/` and `.sdlc/config.yaml`. If a required artifact is missing, say which one and stop; don't invent its content. Artifacts marked "AI features only" are needed only when `feature-spec.md` has `ai_driven: true`.
+The orchestrator decides what each phase receives (`bob-orchestrate/resources/context.md`) and passes it in. When a skill runs on its own, read the same artifacts from `<artifact_dir>/<feature-slug>/` and `.sdlc/config.yaml`. If a required artifact is missing, say which one and stop; don't invent its content. Artifacts marked "AI features only" are needed only when `feature-spec.md` has `ai_driven: true`.
 
 ## 4. Stacks
 

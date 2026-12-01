@@ -15,7 +15,7 @@ Determine whether this feature is **AI-driven**. Set the `ai_driven` flag in the
 - The feature exposes a **prompt-driven user surface** (chat assistant, copilot, autocomplete, summarization, classification, recommendation, generative authoring).
 - The feature uses **multi-modal input/output** routed through a model.
 
-If **none** apply, set `ai_driven: false` and state explicitly in the spec ("No LLM, agent, retrieval, or AI-generated content surface in this feature"). Skip the rest of Step 3c.
+If **none** apply, set `ai_driven: false` and state explicitly in the spec ("No LLM, agent, retrieval, or AI-generated content surface in this feature"). Skip the rest of Step 5.
 
 **If `ai_driven: true`:**
 
@@ -79,6 +79,6 @@ If **none** apply, set `ai_driven: false` and state explicitly in the spec ("No 
 
 3. **Tag the feature in `feature-spec.md`** front-matter table with `AI Surface: <Kind>` and `AI-Driven: Yes`.
 
-4. **Forward open prompt questions** as entries in the spec's "Security Challenge & Callouts" section (Step 3d) so Phase 2b can resolve them.
+4. **Forward open prompt questions** as entries in the spec's "Security Challenge & Callouts" section (Step 7) so Phase 2b can resolve them.
 
 > **Note**: `prompt.md` is a *draft* during groom. The design phase may refine the system prompt, tool list, and output contract. Phase 2b (Security Review) will harden it for prompt injection and excessive agency before implementation.

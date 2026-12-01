@@ -69,7 +69,7 @@ For each UI mock phase, the orchestrator dispatches based on the chosen source:
 | `figma` | No sandbox. The orchestrator confirms `progress.yaml.ui_mock.figma_url` is set, marks the phase `status: completed`, records `source: figma-url`, and pastes the URL into the conversation file so reviewers can open it. |
 | `skip` | No sandbox. The orchestrator marks the phase `status: skipped` and continues. No `ui-mock.html` is created. |
 
-Regardless of source, the phase still runs the **End-of-Phase Protocol** (Step A persist + Step B back-prop review + Step C plan-mode hand-off).
+Regardless of source, the phase still runs the end-of-phase protocol in `end-of-phase.md` (Step A persist + Step B back-prop review + Step C plan-mode hand-off).
 
 ### Downstream consumption
 

@@ -50,10 +50,10 @@ jira:
   epic_key: null            # Set when user provides EPIC key
   synced: false             # True after Jira Sync completes
 feature_profile:
-  ai_driven: null           # Set to true | false by groom Step 3c
+  ai_driven: null           # Set to true | false by groom Step 5
   ai_surface: null          # e.g., chat-assistant, RAG, agent, classification
   prompt_artifact: null     # Path to prompt.md when ai_driven is true
-  security_callouts: 0      # Count of SC-NNN callouts surfaced by groom Step 3d
+  security_callouts: 0      # Count of SC-NNN callouts surfaced by groom Step 7
 stacks:                     # Set during Setup step 6 — normalized from `stack:` in
                             # .sdlc/config.yaml. Always a pair of lists, even when
                             # the source config used the single-stack shorthand.
@@ -123,7 +123,7 @@ phases:
 
 When `conversation_capture.enabled: false`, omit the `conversation_artifact:` keys entirely from `progress.yaml`. Don't initialize them to `null` — the absence of the key signals the feature is disabled for this run.
 
-The `back_propagation` block is filled in during the **End-of-Phase Protocol Step B** (Back-Propagation Review). Schema:
+The `back_propagation` block is filled in during the **Step B of `end-of-phase.md`** (Back-Propagation Review). Schema:
 
 ```yaml
 back_propagation:

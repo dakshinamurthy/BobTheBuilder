@@ -2,7 +2,7 @@
 
 Part of `bob-design`; steps named here without a file are in `../SKILL.md`. AI features only.
 
-If groom (Phase 1, Step 3c.5) wrote `<artifact_dir>/<feature-slug>/golden-data.md` and `<artifact_dir>/<feature-slug>/golden-data.json`, refine them now that the schemas, API contracts, and data model are firm.
+If groom (Phase 1, Step 6) wrote `<artifact_dir>/<feature-slug>/golden-data.md` and `<artifact_dir>/<feature-slug>/golden-data.json`, refine them now that the schemas, API contracts, and data model are firm.
 
 > **Why design owns this step**: The Output Contract for an AI-driven feature is often left as `"status": "TBD — design phase"` during groom because the assembled prompt's response shape only stabilizes once the technical design picks a chunking strategy, streaming mode, persistence layer, etc. Phase 2b (Security Review) then adds adversarial cases. By Phase 4 (Test Plan) the dataset MUST be complete enough that every test case can cite a `GD-NNN`.
 
@@ -34,6 +34,6 @@ Whenever you edit `golden-data.json`, you MUST update `golden-data.md` to match 
 
 ## 5: Backfill if missing
 
-If `ai_driven: true` was set retroactively (legacy feature) and groom did not produce a golden dataset, generate one now using the structure documented in `bob-groom/SKILL.md` §3c.5. Do NOT skip this — Phases 4, 6, and 8 all assume the dataset exists for AI-driven features.
+If `ai_driven: true` was set retroactively (legacy feature) and groom did not produce a golden dataset, generate one now using the structure documented in `bob-groom/references/golden-dataset.md`. Do NOT skip this — Phases 4, 6, and 8 all assume the dataset exists for AI-driven features.
 
 If `ai_driven: false`, skip this step entirely (golden datasets are AI-only).

@@ -39,5 +39,5 @@ The grill is done when the frontier is empty: every branch visited and nothing l
 ## After the grill
 
 1. List every answer that changes or adds to an artifact, grouped by file (`feature-spec.md`, `technical-design.md`, `prompt.md`, `golden-data.{md,json}`).
-2. Apply them through **End-of-Phase Protocol → Step B → [Y]**: show each edit as a diff, get approval per file, and record it under `back_propagation.upstream_edits` with `source: plan-grill`.
+2. Apply them through **Step B → [Y] in `bob-orchestrate/resources/end-of-phase.md`**: show each edit as a diff, get approval per file, and record it under `back_propagation.upstream_edits` with `source: plan-grill`.
 3. Record the grill in `progress.yaml.plan_grill` (status, rounds, decisions count, edits applied) and, when conversation capture is enabled, append one `grill` entry to `conversation-design.md` per round with the questions and the user's answers verbatim.

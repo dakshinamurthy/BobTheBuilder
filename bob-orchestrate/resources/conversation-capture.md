@@ -72,3 +72,26 @@ When `conversation_capture.enabled: false`:
 
 The feature is invisible end-to-end. There is no half-on state.
 
+## Files created at Setup
+
+If `conversation_capture.enabled` is `true` in `.sdlc/config.yaml` (the default), ALSO initialize a per-phase conversation file for every phase listed in **Phases**:
+
+```
+{artifact_dir}/{feature-slug}/conversation-groom.md
+{artifact_dir}/{feature-slug}/conversation-ui-mock-wireframe.md
+{artifact_dir}/{feature-slug}/conversation-design.md
+{artifact_dir}/{feature-slug}/conversation-ui-mock-hifi.md
+{artifact_dir}/{feature-slug}/conversation-security-review.md
+{artifact_dir}/{feature-slug}/conversation-user-flows.md
+{artifact_dir}/{feature-slug}/conversation-test-plan.md
+{artifact_dir}/{feature-slug}/conversation-eval-plan.md        # only when ai_driven: true
+{artifact_dir}/{feature-slug}/conversation-task-breakdown.md
+{artifact_dir}/{feature-slug}/conversation-implement.md
+{artifact_dir}/{feature-slug}/conversation-review-code.md
+{artifact_dir}/{feature-slug}/conversation-pr-plan.md
+{artifact_dir}/{feature-slug}/conversation-jira-sync.md
+{artifact_dir}/{feature-slug}/conversation-pr-create.md
+```
+
+Each is initialized from `{bob.module_path}/templates/conversation.md` with the placeholders substituted. Then append the verbatim user input from step 4 to `conversation-groom.md` as a `user_input` entry (per the **Conversation Capture Protocol**).
+

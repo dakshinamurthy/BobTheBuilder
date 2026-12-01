@@ -93,7 +93,7 @@ When the task is done, confirm every `GD-NNN` linked to it has a matching `it`/`
 
 If `<artifact_dir>/<feature-slug>/golden-data.json` is missing but `feature-spec.md` has `ai_driven: true`, put this warning at the top of the task summary (and add the same banner to `manual-test-checklist.md`):
 
-> ⚠️ **Golden dataset missing for AI-driven feature.** Snapshot tests skipped. Expect higher rate of post-merge AI-output drift. Recommend backfilling `golden-data.{md,json}` per `bob-groom/SKILL.md` §3c.5 before this feature ships.
+> ⚠️ **Golden dataset missing for AI-driven feature.** Snapshot tests skipped. Expect higher rate of post-merge AI-output drift. Recommend backfilling `golden-data.{md,json}` per `bob-groom/references/golden-dataset.md` before this feature ships.
 
 Do NOT block — carry on with the task. The orchestrator records this as deferred drift in `progress.yaml` so it surfaces in the final pipeline summary.
 

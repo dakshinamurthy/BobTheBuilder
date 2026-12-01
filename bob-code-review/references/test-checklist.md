@@ -72,7 +72,7 @@ The reviewer evaluates the feature's test files against these criteria:
 - [ ] No snapshot test calls a real LLM provider in the deterministic suite; the structural / live-LLM mode is gated behind an explicit config flag (e.g., `RUN_LIVE_LLM_GOLDENS`)
 - [ ] The Golden Coverage Matrix in `test-plan.md` shows zero `Gap` rows (or each Gap has a documented justification carried into this review report)
 
-If `golden-data.{md,json}` is missing for an AI-driven feature, raise it as **Major** (not Critical) with a recommendation to backfill per `bob-groom/SKILL.md` §3c.5. Do not Block solely on missing goldens — the warn-only gating model is intentional.
+If `golden-data.{md,json}` is missing for an AI-driven feature, raise it as **Major** (not Critical) with a recommendation to backfill per `bob-groom/references/golden-dataset.md`. Do not Block solely on missing goldens — the warn-only gating model is intentional.
 
 ### 4i: Eval Results (mandatory when `ai_driven: true`)
 

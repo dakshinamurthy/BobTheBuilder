@@ -23,58 +23,39 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 
 Beyond the phase contract's stack rules: group the changed files by the stack whose `source_dirs` or `test_dir` holds them (list any file that matches none under `<unscoped>`, as it's probably misplaced); review each stack with its own language and framework rules; put a `Stack:` field on every finding (`<provider> ↔ <consumer>` for cross-stack contract mismatches); and give one verdict for the whole review, driven by the most severe finding in any stack.
 
-## Instructions
+## Steps
 
-### Step 1: Read Configuration
+### Step 1: Set up the review
 
-1. Read `.sdlc/config.yaml` -- extract `models.review`
-2. If `models.review` is not set, ask the user which model they want to use for the review
-3. Read all prior SDLC artifacts for the feature:
-   - `feature-spec.md` -- requirements, acceptance criteria
-   - `technical-design.md` -- architecture, API contracts, implementation details
-   - `security-review.md` -- security findings (traditional + AI / LLM), Mitigation Plan, and Hand-Off Notes; the reviewer MUST verify every Critical / High / Medium finding is addressed by code or test
-   - `test-plan.md` -- test cases with Given/When/Then (including `TC-SEC-` and `TC-SEC-AI-`)
-   - `tasks.md` -- file paths, acceptance criteria per task
+Confirm `models.review` (ask the user if it's unset) and that it differs from the model that wrote the code. Read the artifacts in Inputs; from `security-review.md`, note every Critical, High and Medium finding, since each must be addressed by code or a test.
 
-### Step 2: Collect Files to Review
+**Done when** the review model is fixed and you have the list of security findings the code must answer.
 
-Collect every source and test file the feature changed. Prefer the feature-branch diff in each non-skipped repo (`git -C <repo> diff --name-only origin/<base_branch>...HEAD` plus uncommitted changes); fall back to the files recorded against `done` tasks in `tasks.md`. Read them all, and keep the pairing between each source file and the tests that exercise it.
+### Step 2: Collect the changes
 
-### Step 3: Launch Review with Review Model
+Take every source and test file the feature changed: the feature-branch diff in each non-skipped repo (`git -C <repo> diff --name-only origin/<base_branch>...HEAD`, plus uncommitted changes), falling back to the files recorded against `done` tasks in `tasks.md`. Group them by stack (see **Stacks**) and pair each source file with the tests that exercise it.
 
-Use the Task tool to launch a review subagent with the model specified in `models.review`. This MUST be a different model than the one that generated the code (`models.thinking` or `models.generation`), to ensure an independent perspective. Pass the subagent a detailed prompt containing:
+**Done when** every changed file is grouped by stack (or listed as unscoped) and paired with its tests.
 
-1. The full content of the files to review
-2. The relevant SDLC artifacts for context
-3. The full contents of `references/test-checklist.md` and `references/implementation-checklist.md` (the sub-agent can't read them otherwise)
-4. Instructions to produce a structured review report
+### Step 3: Run the independent review
 
-The subagent should be launched in **readonly mode** to ensure it only analyzes and does not modify files.
+Launch a read-only sub-agent on `models.review` with the changed files, the artifacts, and the full text of [references/test-checklist.md](references/test-checklist.md) and [references/implementation-checklist.md](references/implementation-checklist.md) (it can't read them otherwise). It applies the test checklist to the tests (coverage, assertion quality, seams, independence, security tests, golden-dataset and eval results) and the implementation checklist to the code (completeness, correctness, design alignment, traditional and AI/LLM security, performance, conventions, scope).
 
-### Step 4: Test Quality Checklist
+**Done when** every checklist section has a result, and every finding has a severity, a `Stack:` field, the file and line, and the rule or artifact line it breaks.
 
-The reviewer applies [references/test-checklist.md](references/test-checklist.md) to the feature's test files: coverage, assertion quality, seams, independence, security tests and golden-dataset coverage.
+### Step 4: Review the review
 
-### Step 5: Implementation Review Checklist
+Run the meta-review in [references/meta-review.md](references/meta-review.md): missed areas, unsupported findings, severity calibration.
 
-The reviewer applies [references/implementation-checklist.md](references/implementation-checklist.md) to the source code: completeness, correctness, design alignment, security (traditional and AI/LLM), performance, conventions, observability and scope.
+**Done when** the meta-review's corrections are applied to the findings.
 
-### Step 5b: Meta-Review — LLM Reviewing the Review
+### Step 5: Decide the verdict and write the report
 
-After the review, run a second pass that checks the review itself (missed areas, unsupported findings, severity calibration) per [references/meta-review.md](references/meta-review.md).
+Write `<artifact_dir>/<feature-slug>/review-code.md` in the format of [templates/review-code.md](templates/review-code.md).
 
-### Step 6: Compile Review Report
-
-Compile the subagent's findings into a structured report.
-
-**Report structure:**
-
-Use the format in [templates/review-code.md](templates/review-code.md).
-
-**Verdict criteria:**
-- **Approve**: No critical or major findings. Minor / nit findings only.
-- **Request Changes**: One or more major findings that should be addressed. No critical findings.
-- **Block**: One or more critical findings that must be fixed before proceeding.
+- **Approve**: no critical or major findings.
+- **Request Changes**: one or more major findings, no critical ones.
+- **Block**: one or more critical findings.
 
 **Security-severity floor**: Any of the following findings is **Critical** by default and forces a **Block** verdict, regardless of category counts elsewhere:
 
@@ -90,18 +71,12 @@ Use the format in [templates/review-code.md](templates/review-code.md).
 - Sensitive data (customer secrets, cross-tenant data, PII unapproved for the provider) appearing in an assembled prompt
 - Indirect prompt injection that successfully drives a tool call or data exfiltration in test fixtures
 
-### Step 7: Write the Report
+**Done when** the report opens with its TL;DR, the verdict follows the rules above, every security-review finding is shown as addressed or not, and (AI features) the eval results and (always) the verification status are stated.
 
-Write the review report to:
-- `<artifact_dir>/<feature-slug>/review-code.md`
+### Step 6: Present
 
-### Step 8: Present to User
+Give the verdict, finding counts by severity, the critical and major findings, and the report's path.
 
-Present a summary of the review to the user:
-1. The verdict (Approve / Request Changes / Block)
-2. Count of findings by severity
-3. Key findings (critical and major only)
-4. Where the full report was written
 
 The human review gate then applies:
 - **If Approve**: Mark phase as completed, proceed to next phase

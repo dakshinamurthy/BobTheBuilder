@@ -22,117 +22,31 @@ Below, `pr_config` means the `pr:` block from `.sdlc/config.yaml` with defaults 
 - `.sdlc/config.yaml` `pr:` block with `provider: github`, `mcp_server` and `target_branch` (the orchestrator validates these before this phase)
 - Network access to the GitHub MCP server and each repo's `origin`; write `pr-sync.md` in `<artifact_dir>/<feature-slug>/`
 
-## Required GitHub MCP tool surface
+## Steps
 
-The orchestrator MUST verify, before any PR is created, that the MCP server identified by `pr.mcp_server` exposes **all four** of these tools. If any is missing, abort Phase 9a immediately with a clear remediation message — do NOT half-create PRs.
+### Step 1: Pre-flight (hard gates)
 
-| Tool name | Purpose | Required arguments |
-|-----------|---------|--------------------|
-| `create_pull_request` | Open a PR | `owner`, `repo`, `base`, `head`, `title`, `body`, `draft` |
-| `get_pull_request` | Verify a PR was opened correctly | `owner`, `repo`, `pull_number` |
-| `update_pull_request` | Toggle draft / ready, edit body | `owner`, `repo`, `pull_number`, + edit fields |
-| `add_issue_comment` | Post the PR URL back onto each Jira-linked GitHub issue (when applicable) and the auto-link comment | `owner`, `repo`, `issue_number`, `body` |
+Before touching any repo, run every check in [references/preflight.md](references/preflight.md): the GitHub MCP is reachable, authenticated and exposes the four required tools (or their `pr.mcp_tool_overrides`); every repo's `origin` is a GitHub remote; working trees are clean; feature branches exist; the target branch fetches; and no planned sub-branch already exists on the remote (the user decides Overwrite, Rename, Skip or Abort; default Abort).
 
-Naming is intentionally aligned with the GitHub MCP server's standard tool names. If your MCP exposes different names, set `pr.mcp_tool_overrides` in `.sdlc/config.yaml` (an optional map: `{ create_pr: "...", get_pr: "...", update_pr: "...", add_comment: "..." }`).
+**Done when** every check passed. Any failure stops the phase with no PRs created; write `pr-sync.md` with `status: failed` and the failing check's output.
 
-## Instructions
+### Step 2: Order the PRs
 
-### Step 1: Pre-flight validation (hard gates)
+Build the graph from each slice's `depends_on` and sort it topologically; create PRs in that order so each can link the PRs it depends on. A cycle (Phase 8a should have broken it) stops the phase.
 
-Before touching any repo, the orchestrator MUST verify all of the following. **Any failure aborts Phase 9a; no partial PR creation is acceptable.**
+**Done when** there is one creation order covering every slice.
 
-1. **MCP reachability** — call a no-op MCP tool (e.g., `get_pull_request` against a known sentinel, or the MCP server's own healthcheck if exposed) to verify the connection. If the call fails, abort.
-2. **Tool surface** — confirm each of the four required tool names is discoverable on the MCP. List the descriptor files under the MCP's `tools/` folder and assert presence.
-3. **Auth** — the MCP server's `mcp_auth` flow MUST have already been completed. If `get_pull_request` returns a 401 / auth error, abort and instruct the user to run `mcp_auth` on the configured server before retrying.
-4. **`origin` remotes** — for every repo `R` in `pr_plan.prs[].repo` (deduplicated), run `git -C <R> remote get-url origin` and verify the URL parses as a GitHub repo (`https://github.com/<owner>/<repo>.git` or `git@github.com:<owner>/<repo>.git`). Extract `(owner, repo)` per `R` and store it.
-5. **Working tree clean** — `git -C <R> status --porcelain` MUST be empty for every repo. Uncommitted changes here would contaminate the slice branches.
-6. **Feature branch reachable** — `git -C <R> rev-parse --verify --quiet refs/heads/<source_control.repos[R].branch>` MUST succeed.
-7. **Target branch fresh** — `git -C <R> fetch origin <pr_config.target_branch>` MUST succeed.
-8. **No duplicate sub-branches on the remote** — for each `pr_plan.prs[].sub_branch`, `git -C <R> ls-remote --exit-code --heads origin <sub_branch>` MUST exit non-zero (i.e., the remote does NOT already have this branch). If a duplicate is found, prompt the user:
+### Step 3: Render and confirm each PR
 
-   ```
-   Sub-branch <sub_branch> already exists on origin in <R>.
+For each slice in order, render its title from `pr_config.title_template` (Jira keys in place of `T-NNN` where known) and its body from [templates/pr-body.md](templates/pr-body.md), then show them and ask: Approve all remaining, Confirm this one, Edit, Skip, or Stop. Details in [references/pr-prompt.md](references/pr-prompt.md).
 
-   Options:
-     [O] Overwrite (force-push the new slice — destroys the existing remote branch's commits)
-     [R] Rename — pick a different sub-branch name for this slice
-     [S] Skip this PR — don't create a PR for this slice
-     [A] Abort Phase 9a
-   ```
+**Done when** the user made a choice for this slice; a skipped slice is recorded as `state: skipped`, and Stop persists state and ends the phase.
 
-   Honor the answer. Default is `[A]`.
+### Step 4: Build and push the slice branch
 
-If pre-flight fails at any step, write a `pr-sync.md` summary with `status: failed`, include the failing step's output, and stop.
+Cut `P.sub_branch` fresh from `origin/<target_branch>`, bring over only the slice's files (checkout-restore by default; cherry-pick when `pr_config.commit_strategy: cherry-pick`), check for conflicts, and push, per [references/branching.md](references/branching.md).
 
-### Step 2: Resolve PR landing order
-
-Walk `pr_plan.prs[]` and build a directed graph from each PR's `depends_on` field. Topologically sort. If the graph has cycles (shouldn't happen — Phase 8a breaks them — but defend), surface the cycle and abort.
-
-The topological sort gives the recommended creation order. The orchestrator MUST create PRs in this order so each PR's title can reference its dependency's URL.
-
-### Step 3: Per-PR confirmation prompt
-
-For each PR slice `P` in topological order:
-
-1. Render the PR title from `pr_config.title_template`. Substitute:
-   - `{epic}` → `progress.yaml.jira.epic_key` (drop the `[]` segment entirely if empty)
-   - `{task_ids}` → comma-joined list of Jira issue keys (translated from `T-NNN` via `jira_sync.tasks`), falling back to the raw `T-NNN` IDs if a Jira key is missing
-   - `{summary}` → `P.suggested_title`'s summary portion (everything after the bracketed prefix in `pr-plan.md`)
-2. Render the body from [templates/pr-body.md](templates/pr-body.md). Substitute the template tokens listed in that file. Always include:
-   - A "Related Jira tickets" section listing every Jira key in `Related tasks`, formatted so Jira's GitHub integration auto-links them (`PROJ-123` plain text is sufficient when `pr_config.auto_link_jira: true`).
-   - A "Depends on PRs" section listing each `depends_on` PR with its URL (from `progress.yaml.pr_sync.prs[].url` — already populated for earlier slices because we're in topological order).
-   - A "Review scope" section quoting the slice's `Stream`, `Stack`, file list, and estimated LOC.
-3. Show the rendered title and body to the user with:
-
-   ```
-   PR <id> of <total>:
-   <title>
-
-   <body excerpt — first 30 lines>
-
-   Options:
-     [A] Approve all remaining — open this and every later PR without re-prompting
-     [C] Confirm this one — open just this PR, prompt again for the next
-     [E] Edit — edit the title or body before opening
-     [S] Skip this PR — don't create it (its files stay on the feature branch only)
-     [Stop] Stop the pipeline here; resume later from progress.yaml
-   ```
-
-4. If the user picks `[E]`, accept their edited title/body and re-render. If `[A]`, suppress the prompt for the rest of the loop. If `[S]`, mark the slice's `pr_sync.prs[<id>].state: skipped` and continue. If `[Stop]`, persist state and exit.
-
-### Step 4: Create the sub-branch and push
-
-For an approved slice `P` against repo `R = P.repo`:
-
-1. **Cut a fresh sub-branch off the target**:
-
-   ```bash
-   git -C <R> checkout -B <P.sub_branch> origin/<pr_config.target_branch>
-   ```
-
-   This is the only place this skill uses `-B`. The sub-branch is a brand-new slice; if a stale local copy exists, blowing it away is correct (the pre-flight already confirmed no remote duplicate, or the user picked `[O]` to overwrite).
-
-2. **Materialize the slice's files** from the feature branch. There are two valid strategies; pick **(a) checkout-restore** by default and **(b) cherry-pick** when commit history on the feature branch is structured enough to be useful:
-
-   - **(a) checkout-restore (default — fan-out targeting main):**
-
-     ```bash
-     git -C <R> checkout <source_control.repos[R].branch> -- <file1> <file2> ...
-     git -C <R> add <file1> <file2> ...
-     git -C <R> commit -m "<P.suggested_title>"
-     ```
-
-     One commit per PR. Diff is exactly the slice's files. The feature branch is left untouched.
-
-   - **(b) cherry-pick (opt-in via `pr_config.commit_strategy: cherry-pick`):**
-
-     Walk every commit on `source_control.repos[R].branch` that exists since `origin/<target_branch>`. For each commit, if it touched at least one file in `P.files`, run `git -C <R> cherry-pick -n <sha>`, then unstage any files NOT in `P.files`, then commit. Multi-commit history is preserved. More fiddly; use only when the feature branch has clean, file-focused commits.
-
-   Whichever strategy is used, the resulting sub-branch MUST contain only changes to files in `P.files`. The orchestrator verifies this with `git -C <R> diff --name-only origin/<target>...HEAD` and aborts if the diff includes any unexpected file.
-
-3. **Dry-run merge-conflict check:** `git -C <R> merge-tree --merge-base origin/<target> origin/<target> HEAD` (or `git -C <R> diff --check`) MUST produce no conflicts. If it does, surface the conflict, mark the slice as `state: blocked_conflict`, do NOT push, and continue to the next slice. The user must resolve manually and re-run Phase 9a for the blocked slices.
-
-4. **Push:** `git -C <R> push origin <P.sub_branch>`. If the remote rejects the push (branch protection, force-push required), surface the error and mark the slice as `state: push_failed`.
+**Done when** the pushed branch's diff against the target contains exactly the slice's files, or the slice is marked `blocked_conflict` or `push_failed` with the error and the phase moves to the next slice.
 
 ### Step 5: Open the PR via MCP
 
@@ -164,6 +78,8 @@ Once the push succeeds:
 
 4. On failure, capture the MCP error message under `progress.yaml.pr_sync.prs[<P.id>].error` and set `state: create_failed`. Continue to the next slice; the user can re-run Phase 9a, which idempotently skips slices whose `state` is `open | draft | merged`.
 
+**Done when** the PR is open (its URL, number and state recorded in `progress.yaml.pr_sync.prs[]`), or the slice is `create_failed` with the MCP error and the phase moves on.
+
 ### Step 6: Auto-link to Jira (optional)
 
 If `pr_config.auto_link_jira: true`:
@@ -179,6 +95,8 @@ If `pr_config.auto_link_jira: true`:
 
 This step is best-effort — failure to post the Jira comment does NOT fail the PR. The PR is already open; the link is decorative.
 
+**Done when** each cited Jira issue has the comment, or the failure is noted; it never fails the PR.
+
 ### Step 7: Write `pr-sync.md`
 
 After every slice has been processed (created, skipped, or failed), write `pr-sync.md` using [templates/pr-sync.md](templates/pr-sync.md). The file has three sections:
@@ -186,6 +104,8 @@ After every slice has been processed (created, skipped, or failed), write `pr-sy
 1. **Summary table** — total PRs, opened count, skipped count, failed count, total LOC, total files.
 2. **PR registry** — one row per slice with `PR ID | Jira keys | URL | State | Sub-branch | Files | LOC | Created at`.
 3. **Failures & follow-ups** — itemized list of any `blocked_conflict`, `push_failed`, or `create_failed` slice with the underlying error and recommended remediation.
+
+**Done when** `pr-sync.md` has the summary, the registry row for every slice, and a remediation for every failed slice.
 
 ### Step 8: Final summary
 
@@ -197,6 +117,8 @@ Tell the user:
 - The path to `pr-sync.md` for the canonical registry.
 
 If every slice is `open` or `draft`, mark `progress.yaml.phases.pr-create.status: completed`. Otherwise, mark it `completed_with_failures` and surface the count.
+
+**Done when** the user knows how many PRs are open, the landing order, how to recover blocked slices, and where `pr-sync.md` is; the phase is `completed` when every slice is open or draft, otherwise `completed_with_failures`.
 
 ## Idempotency
 
@@ -211,6 +133,6 @@ This makes Phase 9a a self-healing recovery step: fix the underlying issue (reso
 ## Safety rules
 
 - **Never** push to `pr_config.target_branch` directly. Sub-branches only.
-- **Never** force-push without explicit user `[O]` consent in pre-flight Step 1.8.
+- **Never** force-push without explicit user `[O]` consent in pre-flight (`references/preflight.md`, check 8).
 - **Never** create more than one PR per slice. If `state: open` for a slice, never re-create.
-- **Never** commit the orchestrator's working files (`.sdlc/<feature>/*.md`) into a slice branch. The Files-in-slice check in Step 4.2 catches this; if you find yourself wanting to suppress that check, stop — the bug is in Phase 8a's planning.
+- **Never** commit the orchestrator's working files (`.sdlc/<feature>/*.md`) into a slice branch. The slice-diff check in `references/branching.md` catches this; if you find yourself wanting to suppress that check, stop — the bug is in Phase 8a's planning.

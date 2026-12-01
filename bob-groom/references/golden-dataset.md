@@ -6,7 +6,7 @@ When `ai_driven: true`, write a draft **golden dataset** alongside `prompt.md`. 
 
 > **Lifecycle**: Groom drafts the dataset; Design refines it once schemas are firm; Security Review adds adversarial cases (one per LLM Top 10 Gap / Risk). Treat groom's output as the **happy-path skeleton plus initial edge / negative / regression seeds**. Adversarial cases will be expanded by Phase 2b — groom only needs to seed the directly-obvious ones.
 
-### 3c.5.1: Required categories
+## Required categories
 
 Every AI-driven feature MUST have at least one case in **each** category below. If a category genuinely cannot apply, write an explicit one-line statement of why; that statement is carried forward to Phase 2b for review.
 
@@ -20,7 +20,7 @@ Every AI-driven feature MUST have at least one case in **each** category below. 
 
 > **Performance / load cases**: Out of scope for the golden dataset (covered by NFR performance tests in `test-plan.md` §5j).
 
-### 3c.5.2: Per-case structure
+## Per-case structure
 
 Every case MUST capture:
 
@@ -39,7 +39,7 @@ Every case MUST capture:
 - `human_labels` — scores from human-in-the-loop scoring, appended by `bob-eval` calibrate mode (scorer, run ID, criterion, score); never edited by hand
 - `notes` — free-form context for design / security / implement phases
 
-### 3c.5.3: Companion files (BOTH are required)
+## Companion files (BOTH are required)
 
 Write **two** files in lockstep — they MUST stay synchronized whenever either is edited:
 
@@ -127,9 +127,9 @@ Use this structure for `golden-data.json`:
 }
 ```
 
-### 3c.5.4: Forward open questions
+## Forward open questions
 
-Carry any unresolved items into the spec's "Security Challenge & Callouts" section (Step 3d) **and** as `notes` on the relevant `GD-NNN`:
+Carry any unresolved items into the spec's "Security Challenge & Callouts" section (Step 7) **and** as `notes` on the relevant `GD-NNN`:
 
 - Output Contract still TBD → mark on the affected cases; Phase 2 owns resolution.
 - Adversarial coverage gaps for an LLM Top 10 category you flagged → Phase 2b owns expansion.

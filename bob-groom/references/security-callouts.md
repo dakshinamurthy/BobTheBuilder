@@ -53,7 +53,7 @@ Write every Callout into the spec's **"Security Challenge & Callouts"** section 
 
 ### 3d.4: User communication
 
-Surface a one-line summary at the end of the gate (Step 6):
+Surface a one-line summary when presenting the spec (Step 9):
 
 > *"This feature has N security callouts (M of which involve AI / LLM surfaces). Groom does not block on these — they are flagged for the Phase 2b Security Review."*
 
