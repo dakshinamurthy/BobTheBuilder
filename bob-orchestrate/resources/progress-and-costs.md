@@ -12,7 +12,7 @@ After each phase completes, estimate and record the token usage. This provides v
 3. Calculate cost using the phase's model pricing:
    - Input tokens × input price per 1K tokens
    - Output tokens × output price per 1K tokens
-4. Use the correct model for pricing: `models.thinking` for phases 1-5, `models.generation` for phases 1a / 2a / 7, `models.review` for phases 2b and 8
+4. Use the correct model for pricing: `models.thinking` for phases 1-5, `models.generation` for phase 7, `models.review` for phases 2b and 8
 
 **Record in `progress.yaml`** under each phase:
 
@@ -46,9 +46,6 @@ Initialize `progress.yaml`:
 ```yaml
 feature: {feature-slug}
 created: {timestamp}
-jira:
-  epic_key: null            # Set when user provides EPIC key
-  synced: false             # True after Jira Sync completes
 feature_profile:
   ai_driven: null           # Set to true | false by groom Step 5
   ai_surface: null          # e.g., chat-assistant, RAG, agent, classification
@@ -62,11 +59,6 @@ stacks:                     # Set during Setup step 6 — normalized from `stack
   frontends: []             # Same shape.
 stacks_in_scope: []         # Set by Phase 2 (design) — list of stack names this feature
                             # touches. When empty, downstream phases default to ALL stacks.
-ui_mock:                    # Set during Setup step 7.
-  wireframe_source: null    # generate | html | figma | skip
-  hifi_source: null         # generate | html | figma | skip — re-asked before Phase 2a
-  html_path: null           # When *_source == html
-  figma_url: null           # When *_source == figma
 source_control:             # Filled in by Source Control — Branch Determination & Creation.
   branch: null              # Set during Phase 2 pre-flight (Stage 1)
   base_branch: null         # From conventions.base_branch (default: main)
@@ -95,20 +87,12 @@ evals:                      # Only when ai_driven: true. Detail lives in evals/e
   latest_run: null
   judge_trusted: {}         # criterion -> true / false from the latest calibration
   release_decision: null    # pass | accepted_gap (with the user's reason, verbatim)
-plan_grill:                 # Set after Phase 2 (see Plan Grill — End of Planning).
-  status: pending           # pending | completed | skipped
-  rounds: 0
-  decisions: 0
-  edits_applied: 0
-  completed_at: null
 pr_sync:                    # Populated by Phase 9a.
   status: pending           # pending | in_progress | completed | completed_with_failures | failed | skipped
   prs: []                   # List of opened-PR objects — see bob-pr-create/SKILL.md Step 5.3.
 phases:
   groom: { status: pending, artifact: feature-spec.md, conversation_artifact: conversation-groom.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
-  ui-mock-wireframe: { status: pending, artifact: ui-mock.html, conversation_artifact: conversation-ui-mock-wireframe.md, fidelity: wireframe, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
-  design: { status: pending, artifact: technical-design.md, conversation_artifact: conversation-design.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
-  ui-mock-hifi: { status: pending, artifact: ui-mock.html, conversation_artifact: conversation-ui-mock-hifi.md, fidelity: high-fidelity, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
+  design: { status: pending, artifact: technical-design.md, grill: { status: pending, rounds: 0, decisions: 0, skip_reason: null }, conversation_artifact: conversation-design.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   security-review: { status: pending, artifact: security-review.md, conversation_artifact: conversation-security-review.md, callouts_resolved: 0, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   user-flows: { status: pending, artifact: user-flows.md, conversation_artifact: conversation-user-flows.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   test-plan: { status: pending, artifact: test-plan.md, conversation_artifact: conversation-test-plan.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
@@ -117,7 +101,7 @@ phases:
   implement: { status: pending, artifact: null, conversation_artifact: conversation-implement.md, current_task: null, tasks: {}, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   review-code: { status: pending, artifact: review-code.md, conversation_artifact: conversation-review-code.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   pr-plan: { status: pending, artifact: pr-plan.md, conversation_artifact: conversation-pr-plan.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
-  jira-sync: { status: pending, artifact: jira-sync.md, conversation_artifact: conversation-jira-sync.md, epic_key: null, tasks_created: 0, tests_created: 0 }
+  issue-sync: { status: pending, artifact: issue-sync.md, conversation_artifact: conversation-issue-sync.md, parent: null, tasks: {} }   # optional
   pr-create: { status: pending, artifact: pr-sync.md, conversation_artifact: conversation-pr-create.md }
 ```
 

@@ -184,36 +184,27 @@ pie title Test cases by automation level
 
 ---
 
-## E2E Test Cases — Zephyr Format
+## E2E Test Cases
 
-*This section is generated when `e2e.zephyr.enabled: true` in config. Each E2E test case is structured for Zephyr test management and Playwright automation.*
+*Playwright-ready cases, format in `references/e2e-cases.md`.*
 
-### ZTC-001: <Test Case Title>
+### E2E-001: <Test Case Title>
 
 | Field | Value |
 |:------|:------|
-| **Zephyr ID** | *ZTC-001* |
-| **Jira Key** | *<assigned after creation, e.g., QA-1234>* |
 | **Priority** | *P0 / P1 / P2* |
-| **Component** | *<feature area>* |
-| **Labels** | *automated, e2e, <feature-specific>* |
 | **Preconditions** | *<specific setup state for Playwright beforeEach>* |
-| **Linked Requirement** | *R-001* |
-| **Linked User Flow** | *UF-001* |
-| **Linked TC** | *TC-001* |
-| **Automation Target** | *Playwright* |
-| **Automation File** | *e2e/tests/<feature>/<test-name>.spec.ts* |
+| **Requirement** | *R-001* |
+| **User flow** | *UF-001* |
+| **Test case** | *TC-001* |
+| **Playwright file** | *<filled in by the implement phase>* |
 
 **Objective:** *<What this test proves in one sentence>*
 
-**Test Steps:**
-
-| # | Action | Test Data | Expected Result |
+| # | Action | Test data | Expected result |
 |---|--------|-----------|-----------------|
-| 1 | Navigate to *<URL/page>* | `<base_url>/<path>` | Page loads, *<element>* is visible |
-| 2 | Click *<element>* | `[data-testid="..."]` or `role=button, name="..."` | *<result: modal opens, navigation occurs, etc.>* |
-| 3 | Fill *<field>* with value | `"test value"` | Field shows entered value |
-| 4 | Click *<submit/action button>* | `role=button, name="..."` | *<success state: toast, redirect, element appears>* |
+| 1 | Navigate to *<page>* | `<base_url>/<path>` | Page loads, *<element>* is visible |
+| 2 | Click *<element>* | `role=button, name="..."` | *<result>* |
 
 **Postconditions:** *<verifiable end state>*
 
@@ -311,14 +302,11 @@ pie title Test cases by automation level
 
 ---
 
-## Zephyr Test Case Registry
+## E2E Case Registry
 
-*Populated when `e2e.zephyr.enabled: true`. Maps local ZTC IDs to Jira issue keys after Phase 9 (Jira Sync).*
-*EPIC: `<pending — set during Jira Sync>`*
-
-| ZTC ID | Jira Key | Title | Priority | Automation | User Flow | Automation Status | Playwright File |
-|--------|----------|-------|----------|-----------|-----------|-------------------|-----------------|
-| ZTC-001 | *pending* | *<title>* | P0 | Automated — Playwright | UF-001 | Pending | `e2e/tests/<feature>/<name>.spec.ts` |
+| E2E ID | Title | Priority | User flow | Task | Playwright file | Issue |
+|--------|-------|----------|-----------|------|-----------------|-------|
+| E2E-001 | *<title>* | P0 | UF-001 | *T-001* | *pending* | *(if synced)* |
 
 ---
 

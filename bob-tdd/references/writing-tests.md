@@ -4,7 +4,7 @@ Conventions for the test you write in each red step, by framework. Match the pro
 
 ## Playwright E2E tests (when `e2e.framework: playwright`)
 
-When the config specifies `e2e.framework: playwright`, generate Playwright test files from the Zephyr test cases in the test plan. Each ZTC becomes a Playwright `test()` block.
+When the config specifies `e2e.framework: playwright`, write each E2E case linked to the task (`E2E-NNN` in the test plan) as a Playwright `test()` block.
 
 **File structure:**
 ```
@@ -14,17 +14,17 @@ When the config specifies `e2e.framework: playwright`, generate Playwright test 
     <feature-slug>.setup.ts         # Shared fixtures and setup (if needed)
 ```
 
-**For each ZTC, generate a Playwright test:**
+**For each E2E case, write a Playwright test:**
 
 ```typescript
 import { test, expect } from '@playwright/test';
 
 test.describe('<Feature Name>', () => {
   test.beforeEach(async ({ page }) => {
-    // Preconditions from ZTC (login, navigation, feature flag setup)
+    // Preconditions from the E2E case (login, navigation, feature flag setup)
   });
 
-  // ZTC-001: <Test Case Title>
+  // E2E-001: <Test Case Title>
   // Requirement: R-001 | User Flow: UF-001
   test('<test case title>', async ({ page }) => {
     // Step 1: <Action>
@@ -46,19 +46,19 @@ test.describe('<Feature Name>', () => {
 ```
 
 **Playwright generation rules:**
-- Map each Zephyr test step's **Action** to a Playwright action (`page.goto`, `page.click`, `page.fill`, `page.selectOption`, etc.)
+- Map each step's **Action** to a Playwright action (`page.goto`, `page.click`, `page.fill`, `page.selectOption`, etc.)
 - Map each **Expected Result** to a Playwright assertion (`expect(locator).toBeVisible()`, `.toContainText()`, `.toHaveURL()`, `.toBeEnabled()`, `.toBeDisabled()`, etc.)
 - Use the **Test Data** column for specific values, selectors, and URLs
 - Prefer accessible locators: `page.getByRole()`, `page.getByLabel()`, `page.getByText()`, `page.getByPlaceholder()` — fall back to `page.locator('[data-testid="..."]')` only when accessibility locators are ambiguous
 - Use `base_url` from `e2e.base_url` config (Playwright config resolves this)
-- Include the ZTC ID and traceability info as comments above each test
+- Include the E2E ID and traceability info as comments above each test
 - Group related tests in `test.describe()` blocks by feature area or user flow
 - Use `test.beforeEach()` for shared preconditions (login, navigation)
 - Use `test.afterEach()` for cleanup if the test creates persistent data
 - Tests should be independent — no cross-test state dependencies
 
 **Precondition mapping:**
-| Zephyr Precondition | Playwright Setup |
+| E2E Precondition | Playwright Setup |
 |---------------------|-----------------|
 | User logged in as <role> | `await loginAs(page, '<role>')` (shared fixture) |
 | Feature flag enabled | `await setFeatureFlag('<flag>', true)` (API call or config) |
@@ -67,7 +67,7 @@ test.describe('<Feature Name>', () => {
 | Modal is open | Navigate + click trigger in test body |
 
 **Assertion mapping:**
-| Zephyr Expected Result | Playwright Assertion |
+| E2E Expected Result | Playwright Assertion |
 |----------------------|---------------------|
 | Element is visible | `await expect(locator).toBeVisible()` |
 | Text is displayed | `await expect(locator).toContainText('...')` |
@@ -78,7 +78,7 @@ test.describe('<Feature Name>', () => {
 | Modal closed | `await expect(locator).not.toBeVisible()` |
 | API returns status | `await page.waitForResponse(resp => resp.url().includes('...') && resp.status() === 200)` |
 
-**After generating all Playwright files**, update the Zephyr Test Case Registry in the test plan with the actual file paths in the **Playwright File** column.
+**After generating all Playwright files**, fill in each case's **Playwright file** in the test plan's E2E Case Registry.
 
 ## Backend tests (RSpec)
 

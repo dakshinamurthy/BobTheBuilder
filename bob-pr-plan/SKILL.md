@@ -17,8 +17,8 @@ Below, `pr_config` means the `pr:` block from `.sdlc/config.yaml` with defaults 
 
 - `review-code.md` with verdict `Approve`, or `Request Changes` the user confirmed will be followed up after PRs open. A `Block` verdict stops this phase
 - `tasks.md` (task IDs, blockers, and the **Files changed** the implement phase recorded for each task) and the "Hand-off to PR Plan" hints in `review-code.md` (hints, not rules)
-- From `progress.yaml`: `source_control.branch`, `source_control.repos` (only `action != skipped`), `stacks_in_scope`, and `jira.epic_key` if set
-- `.sdlc/config.yaml` `pr:` block, defaults applied: `max_loc_per_pr` 400, `max_files_per_pr` 8, `target_branch` = `conventions.base_branch` (`main`), `title_template` `"[{epic}][{task_ids}] {summary}"`, `draft_by_default` false
+- From `progress.yaml`: `source_control.branch`, `source_control.repos` (only `action != skipped`), `stacks_in_scope`, and `issue-sync.tasks` if Phase 9 already ran
+- `.sdlc/config.yaml` `pr:` block, defaults applied: `max_loc_per_pr` 400, `max_files_per_pr` 8, `target_branch` = `conventions.base_branch` (`main`), `title_template` `"{summary} ({issues})"`, `draft_by_default` false
 - Read-only `git` access to each repo (`git diff`, `git rev-parse`); this phase never pushes or creates branches
 
 ## Steps

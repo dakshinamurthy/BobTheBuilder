@@ -2,7 +2,7 @@
 
 Part of the orchestrator; steps and sections named here without a file are in `../SKILL.md`.
 
-**This protocol runs after every phase that produced or modified an artifact** (phases 1, 1a, 2, 2a, 2b, 3, 4, 4a, 5, 7, 8, 8a, 9). Phase 9a (PR Create) is the terminal phase — Step C (Plan-Mode Hand-Off) does not run after it, but Step A (persist) and Step B (back-prop, scoped to `tasks.md` if a slice failed for reasons traceable upstream) still do.
+**This protocol runs after every phase that produced or modified an artifact** (phases 1, 2, 2b, 3, 4, 4a, 5, 7, 8, 8a, 9). Phase 9a (PR Create) is the terminal phase — Step C (Plan-Mode Hand-Off) does not run after it, but Step A (persist) and Step B (back-prop, scoped to `tasks.md` if a slice failed for reasons traceable upstream) still do.
 
 The protocol has two mandatory checkpoints between consecutive phases:
 
@@ -35,7 +35,6 @@ The protocol has two mandatory checkpoints between consecutive phases:
 
 ### Step B. Back-Propagation Review (explicit, never automatic)
 
-> **After Phase 2 (Design), run the Plan Grill first** (see **Plan Grill — End of Planning**). Its answers arrive here as `[Y]` edits to `feature-spec.md`, `technical-design.md` and `prompt.md`.
 
 After each phase that produced or modified an artifact, **the orchestrator must explicitly prompt the user** about back-propagation. Show the user a structured prompt — do not skip this even if the phase appears to have been a clean refinement of the spec.
 
@@ -44,7 +43,6 @@ For phases 2 and later, the upstream-artifact set is everything earlier in the c
 | Phase that just ran | Common upstream impact to ask about |
 |---------------------|-------------------------------------|
 | 2 (Technical Design) | Constraints, NFRs, or scope details discovered during design that the **feature spec** does not state. |
-| 2a (UI Mock High-Fidelity) | Flows or states the mock revealed that **feature spec** / **technical design** missed. |
 | 2b (Security Review) | Mitigations or hardening rules that should be lifted into **feature spec §11** as accepted callout resolutions, or into **technical design** as binding constraints. AI-driven features: prompt edits to be lifted into `prompt.md`. |
 | 3 (User Flows) | Error states or branches that the **feature spec** did not enumerate. |
 | 4 (Test Plan) | Edge cases or boundary conditions that the **feature spec** / **technical design** assumed away. |
@@ -54,7 +52,7 @@ For phases 2 and later, the upstream-artifact set is everything earlier in the c
 | 8 (Review Code) | Reviewer-flagged design or spec contradictions surfaced by the implementation. |
 | 8a (PR Plan) | A planning constraint discovered during the split (e.g., a file actually belongs to a different task than `tasks.md` claims, or a cross-PR dependency hints that two tasks should have been merged into one). Back-prop targets are **tasks.md** and, rarely, **technical-design.md**. |
 
-For Phase 1 (Groom) and Phase 1a (UI Mock Wireframe) there is no upstream artifact yet — skip Step B entirely for those.
+For Phase 1 (Groom) there is no upstream artifact yet — skip Step B.
 
 Present this prompt verbatim (substitute `<phase>` and the upstream list):
 
@@ -153,6 +151,6 @@ A phase's status in `progress.yaml.phases.<phase>.status` is one of:
 - **`stale_review_needed`** — the user marked it stale after an upstream edit. The orchestrator must re-prompt the user before the next phase runs. Re-running the phase sets it back to `completed`.
 - **`pending` / `skipped` / `in_progress`** — unchanged by this.
 
-Conversation files (`conversation-<phase>.md`), `.sdlc/config.yaml`, `ui-mock.html` and source/test trees never make a phase stale. Edits made outside the orchestrator are not detected; if the user says they edited an artifact by hand, treat it as a Step B `[Y]` edit and run steps 2–3 for it.
+Conversation files (`conversation-<phase>.md`), `.sdlc/config.yaml` and source/test trees never make a phase stale. Edits made outside the orchestrator are not detected; if the user says they edited an artifact by hand, treat it as a Step B `[Y]` edit and run steps 2–3 for it.
 
 The orchestrator must not re-run stale phases without user confirmation. It lists; the user decides.

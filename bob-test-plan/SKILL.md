@@ -50,11 +50,11 @@ Only when Step 2 found records: generate the authorization, content-rule, approv
 
 Write the most valuable tests first: E2E scenarios, then integration, then unit.
 
-- **E2E**, from `user-flows.md`: each primary flow is a P0 scenario over its whole happy path; each alternative, error and edge flow gets a scenario too. Given/When/Then describes the user's journey, not function calls. When `e2e.zephyr.enabled`, every E2E case uses the Zephyr format in [references/zephyr.md](references/zephyr.md).
+- **E2E**, from `user-flows.md`: each primary flow is a P0 scenario over its whole happy path; each alternative, error and edge flow gets a scenario too. Given/When/Then describes the user's journey, not function calls. Every E2E case uses the Playwright-ready format in [references/e2e-cases.md](references/e2e-cases.md).
 - **Integration**, from `technical-design.md`: each endpoint gets valid, invalid, auth-failure and not-found cases; each service interaction gets success, failure and timeout; each data pipeline gets happy, malformed and empty input.
 - **Unit**, from the requirements: at least one case per P0 and P1 requirement (P2 when straightforward), one per data-model validation rule, and render, interaction and error-state cases per new frontend component.
 
-**Done when** every P0 requirement has a P0 case, every primary flow has an E2E scenario, every endpoint has success and failure cases, cases appear in E2E → integration → unit order, and (with Zephyr) every E2E case has Playwright-actionable steps with concrete test data and maps to a `TC-` ID, a requirement and a flow.
+**Done when** every P0 requirement has a P0 case, every primary flow has an E2E scenario, every endpoint has success and failure cases, cases appear in E2E → integration → unit order, and every E2E case has Playwright-actionable steps with concrete test data and maps to a `TC-` ID, a requirement and a flow.
 
 ### Step 4-gold: Map golden cases (AI features only)
 
@@ -91,6 +91,6 @@ Build three matrices: requirement → cases, user flow → cases, content rule �
 
 ### Step 8: Write the test plan
 
-Write `<artifact_dir>/<feature-slug>/test-plan.md` from the template. When Zephyr is enabled, prepare the registry for Phase 9 per [references/zephyr.md](references/zephyr.md).
+Write `<artifact_dir>/<feature-slug>/test-plan.md` from the template.
 
-**Done when** the plan opens with its TL;DR (and the golden-dataset warning when it applies), every case is in Given/When/Then with its `Stack` column, the summary counts and automation chart match the cases, the policy and failure sections are filled where they apply, deferred scope is left out, and the P0 cases alone would show the MVP works.
+**Done when** the plan opens with its TL;DR (and the golden-dataset warning when it applies), every case is in Given/When/Then with its `Stack` column, the summary counts and automation chart match the cases, the policy and failure sections are filled where they apply, the E2E Case Registry lists every E2E case, deferred scope is left out, and the P0 cases alone would show the MVP works.

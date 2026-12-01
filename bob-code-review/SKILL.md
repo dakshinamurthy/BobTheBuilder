@@ -77,6 +77,8 @@ Write `<artifact_dir>/<feature-slug>/review-code.md` in the format of [templates
 
 Give the verdict, finding counts by severity, the critical and major findings, and the report's path.
 
+**Done when** the user has the verdict, the counts, the critical and major findings and the report path.
+
 
 The human review gate then applies:
 - **If Approve**: Mark phase as completed, proceed to next phase

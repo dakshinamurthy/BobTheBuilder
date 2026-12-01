@@ -16,7 +16,6 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 ## Inputs
 
 - `feature-spec.md` (including §10 AI-Driven Profile and §11 Security Callouts) and `technical-design.md`
-- `ui-mock.html` when present (UI-level threats: XSS surfaces, sensitive fields, uploads)
 - AI features only: `prompt.md` (required; this review is the last gate before implementation uses it) and `golden-data.{md,json}` (expected; if missing, warn and flag the gap in Hand-Off Notes, without blocking)
 - `.sdlc/config.yaml` with `models.review` set, for an independent reviewer
 

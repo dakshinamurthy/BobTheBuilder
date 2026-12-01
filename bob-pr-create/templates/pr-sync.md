@@ -4,7 +4,7 @@
 > Feature branch: *<source_control.branch>*
 > Target branch: *<pr_config.target_branch>*
 > Plan: [pr-plan.md](pr-plan.md)
-> Jira EPIC: *<jira.epic_key>*
+> Feature issue: *<#number, when issue sync ran>*
 > Generated at: *<ISO timestamp>*
 
 ## Summary
@@ -30,9 +30,9 @@
 
 ## PR Registry
 
-| PR ID | Jira Keys | URL | State | Sub-branch | Files | LOC | Repo | Created At |
+| PR ID | Issues | URL | State | Sub-branch | Files | LOC | Repo | Created At |
 |-------|-----------|-----|-------|------------|-------|-----|------|------------|
-| PR-01 | *PROJ-456, PROJ-457* | *<url>* | *open* | *`feature/PROJ-1234-.../pr-01`* | *6* | *312* | *`/abs/path/repo-a`* | *<iso>* |
+| PR-01 | *#45, #46* | *<url>* | *open* | *`feature/12-.../pr-01`* | *6* | *312* | *`/abs/path/repo-a`* | *<iso>* |
 
 ## Failures & Follow-ups
 
@@ -41,7 +41,7 @@
 ### PR-NN — `<state>`
 
 - **Repo:** *`/abs/path/repo`*
-- **Sub-branch:** *`feature/PROJ-1234-.../pr-NN`*
+- **Sub-branch:** *`feature/12-.../pr-NN`*
 - **Underlying error:**
 
   ```
@@ -55,7 +55,7 @@
 
 ## Traceability
 
-| Jira Issue | Implementing PRs |
+| Issue | Implementing PRs |
 |------------|------------------|
-| *PROJ-456* | *PR-01, PR-02* |
-| *PROJ-457* | *PR-01* |
+| *#45* | *PR-01, PR-02* |
+| *#46* | *PR-01* |

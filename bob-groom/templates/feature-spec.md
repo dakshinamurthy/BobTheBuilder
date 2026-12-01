@@ -18,7 +18,7 @@
 | **Date** | *<date>* |
 | **Status** | *Draft / Review / Approved* |
 | **Work Type** | *New Feature / Enhancement / Bug Fix / Tech Debt / Engineering Refactoring* |
-| **Jira** | *<ticket or N/A>* |
+| **Issue** | *<GitHub issue or N/A>* |
 | **Feature Flag(s)** | *<flags or N/A>* |
 | **AI-Driven** | *Yes / No* |
 | **AI Surface** | *chat-assistant / RAG / agent / classification / summarization / generation / embeddings / fine-tune / multi-modal / consumer-of-AI-output / N/A* |

@@ -64,7 +64,7 @@ graph LR
 |:------|:------|
 | **Repository** | *`/abs/path/to/repo-a`* |
 | **Target branch** | *`main`* |
-| **Sub-branch** | *`feature/PROJ-1234-some-feature/pr-01`* |
+| **Sub-branch** | *`feature/12-some-feature/pr-01`* |
 | **Task** | *`T-001`* |
 | **Stack** | *`api`* (single stack) |
 | **Files** | *6* |
@@ -72,7 +72,7 @@ graph LR
 | **Related tasks** | *T-001, T-003* |
 | **Related test cases** | *TC-001, TC-002, TC-003, TC-008* |
 | **Depends on** | *(none)* |
-| **Suggested title** | *`[PROJ-1234][T-001,T-003] Add recommendations model + migration`* |
+| **Suggested title** | *`Add recommendations model + migration (T-001, T-003)`* |
 | **Body template** | *`templates/pr-body.md`* |
 
 **Files in this slice:**
@@ -88,7 +88,7 @@ graph LR
 |:------|:------|
 | **Repository** | *`/abs/path/to/repo-a`* |
 | **Target branch** | *`main`* |
-| **Sub-branch** | *`feature/PROJ-1234-some-feature/pr-02`* |
+| **Sub-branch** | *`feature/12-some-feature/pr-02`* |
 | **Task** | *`T-001`* |
 | **Stack** | *`api`* |
 | **Files** | *4* |
@@ -96,7 +96,7 @@ graph LR
 | **Related tasks** | *T-002* |
 | **Related test cases** | *TC-004, TC-005* |
 | **Depends on** | *PR-01* |
-| **Suggested title** | *`[PROJ-1234][T-002] Wire /recommendations endpoint`* |
+| **Suggested title** | *`Wire /recommendations endpoint (T-002)`* |
 | **Body template** | *`templates/pr-body.md`* |
 
 **Files in this slice:**
@@ -109,7 +109,7 @@ graph LR
 ## Next Steps
 
 1. **Review this plan.** Edit titles, re-assign files between PRs, or merge two slices manually if you disagree with the split. The orchestrator re-reads the file when it proceeds, so your edits are honored.
-2. **Phase 9 (Jira Sync)** will run next. Each Jira task will reference this plan ("Delivered in PR-XX of N"), giving reviewers a forward link from the task to the upcoming PR.
+2. **Phase 9 (GitHub Issue Sync)** is optional; when it runs, each task issue references this plan ("Delivered in PR-XX of N") and each PR closes its task issues.
 3. **Phase 9a (PR Create)** is the actual delivery step. It reads this plan, creates the sub-branches off `origin/<target_branch>`, pushes them, and opens one PR per slice via the configured GitHub MCP server.
 
 > **Editing rules** if you modify this file before approval:

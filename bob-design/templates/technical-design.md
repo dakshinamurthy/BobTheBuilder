@@ -5,7 +5,7 @@
 | Field | Value |
 |:------|:------|
 | **Author / Reviewers** | *<author> / <reviewers>* |
-| **Jira** | *<ticket or epic>* |
+| **Issue** | *<GitHub issue, if any>* |
 | **Status** | *Draft / In review / Approved* |
 | **Feature flag** | *<flag name, or "None">* |
 
@@ -120,11 +120,11 @@ Errors: *status → when → what the UI shows.*
 
 ## Source Control
 
-*Populated by the orchestrator (see `bob-orchestrate/resources/source-control.md`). Implement, Code Review and Jira Sync commit to this branch in every listed repository.*
+*Populated by the orchestrator (see `bob-orchestrate/resources/source-control.md`). Implement and Code Review work on this branch in every listed repository.*
 
 | Field | Value |
 |:------|:------|
-| **Feature Branch** | *`feature/<EPIC-KEY>-<feature-slug>` or `feature/<feature-slug>`* |
+| **Feature Branch** | *`feature/<issue-number>-<feature-slug>` or `feature/<feature-slug>`* |
 | **Base Branch** | *`main` (or `conventions.base_branch`)* |
 | **Created At (Phase 7 pre-flight)** | `pending — set by orchestrator` |
 

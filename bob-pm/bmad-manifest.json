@@ -26,14 +26,6 @@
       "output-location": "{artifact_dir}/{feature-slug}/test-plan.md"
     },
     {
-      "name": "ui-mock",
-      "menu-code": "UM",
-      "description": "Generate an interactive HTML mock for a feature — choose wireframe or high-fidelity mode.",
-      "skill-name": "bob-ui-mock",
-      "supports-headless": false,
-      "phase-name": "anytime"
-    },
-    {
       "name": "start-sdlc",
       "menu-code": "SS",
       "description": "Start the full SDLC pipeline for a new feature — from grooming through implementation with human review gates.",

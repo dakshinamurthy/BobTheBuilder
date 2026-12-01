@@ -4,9 +4,9 @@ Part of the orchestrator; steps and sections named here without a file are in `.
 
 These use `models.review` — a separate model from both thinking and generation — to provide an independent review perspective.
 
-**Phase 2b — Security Review (after Technical Design / UI Mock High-Fidelity):**
+**Phase 2b — Security Review (after Technical Design):**
 1. Read `models.review` from config. If not set, ask the user.
-2. Gather `feature-spec.md` (including the §11 **Security Challenge & Callouts** from groom), `technical-design.md`, `ui-mock.html` (if present), and `prompt.md` (if `ai_driven: true`).
+2. Gather `feature-spec.md` (including the §11 **Security Challenge & Callouts** from groom), `technical-design.md`, and `prompt.md` (if `ai_driven: true`).
 3. Launch a sandboxed subagent with `bob-security-review` SKILL.md and all context. The subagent runs in **readonly mode** using the review model.
 4. The subagent MUST **resolve or explicitly waive every `SC-NNN` groom callout** in its findings table (concern → finding ID → resolution).
 5. Present the verdict (Approve / Request Changes / Block), top findings, the resolution status of each groom callout, and the explicit hand-off notes for downstream phases (user flows, test plan, implementation, code review).

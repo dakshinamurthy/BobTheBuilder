@@ -9,12 +9,12 @@ Drives a feature through BoB's phases. Each phase runs in its own sandbox with o
 
 ```mermaid
 flowchart LR
-    G[1 Groom] --> D[2 Design] --> GR{{Plan grill}} --> S[2b Security] --> UF[3 User flows] --> TP[4 Test plan]
+    G[1 Groom] --> D[2 Design, with grill] --> S[2b Security] --> UF[3 User flows] --> TP[4 Test plan]
     TP --> EP[4a Eval plan, AI only] --> TB[5 Tasks] --> IM[7 Implement per task] --> V[7v Verify] --> RC[8 Review]
-    RC --> PP[8a PR plan] --> J[9 Jira sync] --> PC[9a PR create]
+    RC --> PP[8a PR plan] --> J[9 Issue sync, optional] --> PC[9a PR create]
 ```
 
-*Caption: the main path. Optional UI mocks (1a, 2a) sit after groom and design; every arrow passes a definition-of-done check and an approval gate.*
+*Caption: the main path; every arrow passes a definition-of-done check and an approval gate.*
 
 ## Setup
 
@@ -23,29 +23,26 @@ flowchart LR
 3. **Feature**: ask what to build (free text, a spec, or a ticket) and keep the user's words verbatim.
 4. **Feature folder**: create `<artifact_dir>/<feature-slug>/` and `progress.yaml`. With conversation capture on (the default), create the per-phase logs and record the user's input in `conversation-groom.md` ([resources/conversation-capture.md](resources/conversation-capture.md)).
 5. **Stacks**: normalise `stack:` into `progress.yaml.stacks` and tell the user what was found ([resources/stacks.md](resources/stacks.md)); stop on a validation error.
-6. **UI mock sources**: record the wireframe and hi-fi sources (generate, html, figma, skip) from config defaults or by asking ([resources/ui-mock-sources.md](resources/ui-mock-sources.md)).
-7. **Resume**: when `progress.yaml` exists, continue from the first phase not `completed`; migrate older runs per [resources/legacy.md](resources/legacy.md). A phase whose back-propagation review never finished gets it before anything else runs.
+6. **Resume**: when `progress.yaml` exists, continue from the first phase not `completed`; migrate older runs per [resources/legacy.md](resources/legacy.md). A phase whose back-propagation review never finished gets it before anything else runs.
 
-**Done when** the config, BoB path, feature folder, stacks and mock sources are recorded and the user knows which phase comes next.
+**Done when** the config, BoB path, feature folder and stacks are recorded and the user knows which phase comes next.
 
 ## Phases
 
 | # | Phase | Skill | Artifact |
 |---|-------|-------|----------|
 | 1 | Feature Grooming | `bob-groom` | `feature-spec.md` (+ `prompt.md` if `ai_driven: true`) |
-| 1a | UI Mock (Wireframe) — **optional** | `bob-ui-mock` (fidelity: wireframe) **only when source = generate**; otherwise the orchestrator just ingests the user-supplied HTML / Figma URL / records skip | `ui-mock.html` (or user-provided source recorded in `progress.yaml.ui_mock`) |
 | 2 | Technical Design | `bob-design` | `technical-design.md` (TL;DR, decision log, MVP scope; 15–20 min read) |
-| 2a | UI Mock (High-Fidelity) — **optional** | `bob-ui-mock` (fidelity: high-fidelity) **only when source = generate**; otherwise same ingestion path as 1a | `ui-mock.html` (overwrite) or user-supplied reference recorded in `progress.yaml.ui_mock` |
 | 2b | Security Review | `bob-security-review` | `security-review.md` |
 | 3 | User Flows | `bob-user-flows` | `user-flows.md` |
-| 4 | Test Plan | `bob-test-plan` | `test-plan.md` (+ Zephyr test cases in Jira if enabled) |
+| 4 | Test Plan | `bob-test-plan` | `test-plan.md` (Playwright-ready E2E cases) |
 | 4a | Eval Plan — **only when `ai_driven: true`** | `bob-eval` (plan mode) | `evals/eval-plan.md`, `evals/rubric.json`, `evals/judge-prompt.md`; `split` and `rubric_criteria` set on every golden case |
 | 5 | Task Breakdown | `bob-task-breakdown` | `tasks.md` (vertical-slice tasks with blocking edges) |
 | 7 | Implement — **one sandbox per task** | `bob-implement` (runs the `bob-tdd` loop) | tests + source files in project dirs, task statuses in `tasks.md` |
 | 7v | Verify Prototype — **closes every Phase 7 run** | `bob-verify` | `verify/<run-id>/report.md`: CI green, app up with the user's launch command, smoke flow passing |
 | 8 | Review Code | `bob-code-review` | `review-code.md` |
 | 8a | PR Plan — **optional** | `bob-pr-plan` | `pr-plan.md` (byte-sized PR slices) |
-| 9 | Jira Sync | orchestrator-driven | `jira-sync.md` (references `pr-plan.md` when present) |
+| 9 | GitHub Issue Sync — **optional** | orchestrator-driven | `issue-sync.md`: a feature issue plus one issue per task |
 | 9a | PR Create — **optional, final delivery step** | `bob-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` (registry of opened PRs) |
 
 ## Models
@@ -53,7 +50,7 @@ flowchart LR
 | Model | Config key | Phases |
 |-------|-----------|--------|
 | Thinking | `models.thinking` | 1–5, 4a, 8a |
-| Generation | `models.generation` (falls back to thinking) | 1a, 2a, 7 |
+| Generation | `models.generation` (falls back to thinking) | 7 |
 | Review | `models.review` (ask the user if unset) | 2b, 8, and the LLM judge in every eval run; never the model that generated the work |
 | None | — | 9 and 9a run as orchestrator steps, without a sandbox |
 
@@ -63,8 +60,8 @@ For each phase in order:
 
 1. **Announce** the phase, its model and its output (log `phase_start`).
 2. **Definition of done (blocking)**: the phase doesn't launch until `progress.yaml.phases.<phase>.definition_of_done` holds the user's DoD or their explicit waiver (`templates/definition-of-done.md` §1). It's normally set in the previous phase's plan-mode hand-off; set it here for Phase 1 and on resume. Never draft items. **Done when** the DoD is recorded.
-3. **Pre-flight**: run the phase's orchestrator-only checks in [resources/preflight.md](resources/preflight.md) (mock-source branching, branch determination before design, branch creation before Phase 7, skipping 4a for non-AI features, PR gates). **Done when** every check for this phase passed, or the phase is marked skipped.
-4. **Launch** the phase skill in its own sandbox with exactly the inputs in [resources/context.md](resources/context.md), packaged per [resources/sandboxes.md](resources/sandboxes.md) (skill text, config, artifacts, knowledge base, the user's DoD, the conversation directive). Phase 7 runs one sandbox per task (below); 9 and 9a run in the main context.
+3. **Pre-flight**: run the phase's orchestrator-only checks in [resources/preflight.md](resources/preflight.md) (branch determination before design, branch creation before Phase 7, skipping 4a for non-AI features, PR gates). **Done when** every check for this phase passed, or the phase is marked skipped.
+4. **Launch** the phase skill in its own sandbox with exactly the inputs in [resources/context.md](resources/context.md), packaged per [resources/sandboxes.md](resources/sandboxes.md) (skill text, config, artifacts, knowledge base, the user's DoD, the conversation directive). Phase 7 runs one sandbox per task (below). Phase 2 (design) runs in the main conversation, because its grill (`bob-grill`) needs the user turn by turn; 9 and 9a also run in the main context.
 5. **Collect and record**: read the output, estimate cost ([resources/progress-and-costs.md](resources/progress-and-costs.md)).
 6. **Present**: summarise what was produced, opening with the artifact's TL;DR (for design: TL;DR, MVP Scope, Decision Log, open questions).
 7. **Check the DoD**: report every item as met with evidence, not met, or for the user to check (`templates/definition-of-done.md` §3); settle the open ones with the user; log `dod_check`.
@@ -72,15 +69,6 @@ For each phase in order:
 9. **End-of-phase protocol**: persist the outcome, run the back-propagation review, then the plan-mode hand-off for the next phase, which also collects its DoD ([resources/end-of-phase.md](resources/end-of-phase.md)). Review phases 2b and 8 follow [resources/review-phases.md](resources/review-phases.md).
 
 **Done when** the phase is `completed` or `skipped` in `progress.yaml` with its DoD result, approval and back-propagation decision recorded, and the next phase's plan is confirmed.
-
-## Plan Grill — End of Planning
-
-Planning ends with Phase 2 (Technical Design). Once the design is approved and Step A has persisted it, and before Step B, the orchestrator runs a **plan grill**: a relentless interview that makes sure `feature-spec.md` and `technical-design.md` hold every detail the later phases need. It follows `templates/plan-grill.md`, which calls Matt Pocock's grilling skill (`mattpocock-skills:grilling`, the skill behind `/mattpocock-skills:grill-me`) when it's installed and runs the same interview inline when it isn't.
-
-1. Run the grill in the main conversation, not a sandbox; every answer comes from the user. When capture is enabled, append one `grill` entry per round to `conversation-design.md`.
-2. When the user confirms shared understanding, turn the answers that change an artifact into Step B `[Y]` edits (diff, per-file approval, `source: plan-grill`).
-3. Record `progress.yaml.plan_grill`: `status` (`completed` / `skipped`), `rounds`, `decisions`, `edits_applied`, `completed_at`.
-4. The user may skip the grill only by saying so; record `status: skipped` with their reason. When `.sdlc/config.yaml` has `plan_grill.enabled: false`, ask once whether to grill this feature anyway instead of starting it. Phase 2a / 2b do not start until the grill is `completed` or `skipped`.
 
 ## Phase 7 — Implement, One Task per Sandbox
 
@@ -105,8 +93,7 @@ If a task is reported `incomplete` (unmet criteria or failing checks after its f
 | [resources/review-phases.md](resources/review-phases.md) | Running Phase 2b or 8 |
 | [resources/source-control.md](resources/source-control.md) | Before Phase 2 (decide branch and repos) and before Phase 7 (create branches) |
 | [resources/stacks.md](resources/stacks.md) | Setup, and whenever a phase needs the in-scope stacks |
-| [resources/ui-mock-sources.md](resources/ui-mock-sources.md) | Setup, and before Phases 1a and 2a |
-| [resources/jira.md](resources/jira.md) | After Phase 5 (offer the EPIC), before Phase 9, and when Zephyr or `pr:` is configured |
+| [resources/github-issues.md](resources/github-issues.md) | After Phase 5 (offer to publish tasks), before Phase 9, and when PRs should close issues |
 | [resources/knowledge-base.md](resources/knowledge-base.md) | Before each sandbox, when a knowledge base is configured |
 | [resources/conversation-capture.md](resources/conversation-capture.md) | Setup, and whenever logging an exchange |
 | [resources/progress-and-costs.md](resources/progress-and-costs.md) | Writing `progress.yaml` or cost estimates |
@@ -116,17 +103,12 @@ If a task is reported `incomplete` (unmet criteria or failing checks after its f
 
 ## Completion
 
-**SDLC is NOT complete until Jira Sync (Phase 9) has run.** If the user attempts to end the pipeline without syncing, remind them:
+The pipeline is complete when Phase 8 (Review Code) is approved and every phase after it has run or been skipped. The delivery phases are optional: 8a (PR Plan), 9 (GitHub Issue Sync) and 9a (PR Create, which auto-skips when 8a was skipped). The user can run any of them later from `progress.yaml`.
 
-> *"The SDLC pipeline is functionally complete, but deliverables have not been synced to Jira. To mark this feature as SDLC-complete, please provide a Jira EPIC key so tasks and test cases can be linked. You can also say 'skip Jira sync' if this was exploratory work."*
-
-If the user explicitly skips Jira sync, mark `jira-sync.status: skipped` in `progress.yaml` and proceed.
-
-**Phase 9a (PR Create) is the final delivery step but is OPTIONAL.** If the user skips Phase 8a (PR Plan), Phase 9a auto-skips as well. If the user runs Phase 8a and then skips 9a, the pipeline still reports complete — the user can re-enter Phase 9a later from `progress.yaml` once they're ready to open PRs. The summary below reflects whichever PR-related phases ran.
-
-After all phases complete (including Jira Sync or explicit skip), present a summary showing:
-1. Status of each phase and the artifact directory
-2. **Jira Sync status**: EPIC key, number of tasks created, number of Zephyr test cases created, or "Skipped"
-3. **PR status** (when Phase 8a / 9a ran): number of PRs planned, opened, skipped, and failed; link to `pr-sync.md`
-4. **Token cost summary table** (see `resources/progress-and-costs.md`) with per-phase and total costs
-5. Total elapsed time from pipeline start to completion
+Close with a summary:
+1. The status of each phase and the artifact folder
+2. Verification: CI, launch and smoke-flow results from the latest `verify/` run
+3. Issue sync (when it ran): the feature issue and the number of task issues
+4. PRs (when 8a / 9a ran): planned, opened, skipped and failed, with a link to `pr-sync.md`
+5. Token cost per phase and in total (`resources/progress-and-costs.md`)
+6. Elapsed time from start to finish

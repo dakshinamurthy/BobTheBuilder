@@ -19,7 +19,7 @@ Every PR in `pr-plan.md` has:
 - **PR ID**: `PR-01`, `PR-02`, ... (globally numbered across all repos)
 - **Repository**: absolute repo path from `source_control.repos`
 - **Target branch**: `pr_config.target_branch`
-- **Sub-branch name**: `<source_control.repos[repo].branch>/pr-<NN>` (e.g., `feature/PROJ-1234-some-feature/pr-01`)
+- **Sub-branch name**: `<source_control.repos[repo].branch>/pr-<NN>` (e.g., `feature/12-some-feature/pr-01`)
 - **Files** (count) and **Estimated LOC** (total numstat weight)
 - **Task** (the task the slice delivers, or `misc`)
 - **Stack** (the stack name if every file in the slice shares a stack; otherwise `mixed`)
@@ -27,7 +27,6 @@ Every PR in `pr-plan.md` has:
 - **Related test cases**: union of `test_case_ids`, comma-separated
 - **Depends on**: list of PR IDs from Step 5, or `(none)`
 - **Suggested title**: render `pr_config.title_template` with:
-  - `{epic}` → `progress.yaml.jira.epic_key` (omit `[]` brackets entirely if no EPIC is set)
   - `{task_ids}` → comma-joined `Related tasks`
   - `{summary}` → a short summary derived from the dominant task title in the slice (use the title of the first task in `Related tasks`; fall back to "Supporting changes" for a `misc` slice)
 - **Body template**: literal string `templates/pr-body.md` — Phase 9a renders the actual body from the template at PR-creation time

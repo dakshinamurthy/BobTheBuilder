@@ -62,7 +62,7 @@ What to review:
 - API or job contracts
 - observability (New Relic/Amplitude) coverage
 
-Then grill the plan before moving on. In Claude Code with the `mattpocock-skills` plugin, type `/mattpocock-skills:grill-me` and point it at the spec and design; otherwise ask the architect to grill them. Answer each round until nothing is left open, and approve the resulting edits to `feature-spec.md` and `technical-design.md`. (The orchestrator does this step for you automatically.)
+The design step grills you before it records decisions: answer each round (every question has a recommended answer; "yes" accepts it) until nothing is left open, and approve any spec edits it proposes.
 
 ### 3) Map user flows
 

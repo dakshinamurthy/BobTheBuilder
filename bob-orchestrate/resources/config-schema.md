@@ -77,25 +77,6 @@ templates:
                             # Omit to use bob-design/templates/technical-design.md.
   spec_evaluation: boolean  # Whether to run spec completeness scoring
 
-ui_mock:
-  default_wireframe_source: string   # (Optional) Default source for the Phase 1a wireframe.
-                                     # One of: "generate" | "html" | "figma" | "skip".
-                                     # When set, the orchestrator uses this value without asking
-                                     # at Setup. The user can still override after Phase 1
-                                     # (Groom) via the re-prompt.
-                                     # When omitted, the orchestrator asks at Setup.
-  default_hifi_source: string        # (Optional) Default source for the Phase 2a high-fidelity mock.
-                                     # Same enum as above. When omitted, the orchestrator asks
-                                     # the user immediately before Phase 2a (independent of the
-                                     # wireframe choice).
-  import_mode: string                # (Optional) How user-provided HTML is ingested:
-                                     #   "copy" (default) — orchestrator copies the file to
-                                     #     <artifact_dir>/<feature-slug>/ui-mock.html
-                                     #   "link" — orchestrator stores the absolute path in
-                                     #     progress.yaml.ui_mock.html_path; readers open it
-                                     #     in place
-                                     # Use "link" only when the mock is a large directory
-                                     # bundle that cannot be reduced to a single file.
 
 conversation_capture:
   enabled: boolean          # Whether to capture per-phase conversation logs as `conversation-<phase>.md`
@@ -120,26 +101,20 @@ conversation_capture:
                             # See `bob-orchestrate/SKILL.md` § Conversation Capture and
                             # `templates/conversation-protocol.md` for the full format spec.
 
-jira:
-  project_key: string       # Jira project key (e.g., PROJ). Used for creating tasks and test cases.
-  epic_key: string          # (Optional at config time) Jira EPIC key to link all work to (e.g., PROJ-1234).
-                            # Can be set later via the Jira Sync step. The orchestrator will prompt for it
-                            # when the user is ready to commit to delivery.
-  issue_defaults:
-    task_type: string       # Issue type for implementation tasks (default: "Task")
-    subtask_type: string    # Issue type for subtasks (default: "Sub-task")
-    test_type: string       # Issue type for Zephyr test cases (default: "Test")
-    labels: string[]        # Default labels added to all created issues (e.g., [ai-generated, sdlc])
+github:                     # Optional GitHub Issues sync (Phase 9). Uses the GitHub MCP in pr.mcp_server, or the gh CLI.
+  repo: string              # owner/name. Default: parsed from the origin remote of the first repo.
+  parent_issue: integer     # Existing issue for the feature; when unset, Phase 9 creates "Feature: <name>".
+  milestone: string         # Optional milestone applied to every created issue
+  labels: string[]          # Labels for created issues (default: [bob])
+  project: integer          # Optional GitHub Project number to add issues to
+  test_case_issues: boolean # Also create one issue per E2E case, labelled test-case (default: false)
+  comment_on_issues: boolean # Phase 9a comments each PR URL on the issues it closes (default: false;
+                            # PR bodies already say "Closes #N", which links and closes them)
 
 e2e:
   framework: string         # E2E test framework: playwright, cypress, none (default: none)
   test_dir: string          # Directory for E2E test files (e.g., e2e/tests/)
   base_url: string          # Application base URL for E2E tests (e.g., http://localhost:3000)
-  zephyr:
-    enabled: boolean        # Whether to create Zephyr test cases in Jira (default: false)
-    project_key: string     # Jira project key for Zephyr test cases. Falls back to jira.project_key if not set.
-    folder: string          # Zephyr test case folder path (e.g., /Automated/Features)
-    labels: string[]        # Default labels for created test cases (e.g., [automated, e2e])
 
 conventions:
   feature_flags: string     # Feature flag system: launchdarkly, flipper, env, none
@@ -159,7 +134,7 @@ conventions:
 
 pr:
   # Controls Phase 8a (PR Plan) and Phase 9a (PR Create). When this block is
-  # omitted, both phases auto-skip — the pipeline ends at Phase 9 (Jira Sync).
+  # omitted, both phases auto-skip.
   provider: github          # Currently only "github" is supported. Other values fail-fast at
                             # Phase 9a pre-flight. GitLab / Bitbucket are reserved for v2.
   mcp_server: string        # The MCP server identifier the orchestrator will use for PR-level
@@ -184,20 +159,15 @@ pr:
                             # this cap; otherwise no PR exceeds it.
   max_files_per_pr: integer # Hard upper bound for files per PR. Default: 8. Combined with
                             # max_loc_per_pr to target ~30-minute review windows.
-  title_template: string    # PR title interpolation. Tokens: {epic}, {task_ids}, {summary}.
-                            # The {epic} token's surrounding brackets `[]` are dropped entirely
-                            # when no EPIC key is set. Default:
-                            #   "[{epic}][{task_ids}] {summary}"
+  title_template: string    # PR title interpolation. Tokens: {summary}, {task_ids}, {issues}.
+                            # {issues} is the task issue numbers (#45, #46) when Phase 9 ran,
+                            # otherwise the T-NNN IDs. Default: "{summary} ({issues})"
   draft_by_default: boolean # When true, every PR is opened as a draft. Default: false.
   target_branch: string     # The branch every PR slice targets. Default: value of
                             # `conventions.base_branch` (which itself defaults to "main").
                             # Each PR slice is a fresh sub-branch cut off `origin/<target_branch>`
                             # — not off the feature branch. This makes slices independently
                             # mergeable (fan-out model).
-  auto_link_jira: boolean   # When true, the PR body cites Jira keys verbatim so Jira's GitHub
-                            # integration auto-links them; Phase 9a also belt-and-suspenders
-                            # posts a comment on each linked Jira issue with the PR URL.
-                            # Default: true. Set false to suppress the Jira comment back-post.
   commit_strategy: string   # How to materialize a slice's commits onto its sub-branch.
                             # "checkout-restore" (default) — one consolidated commit per PR.
                             # "cherry-pick" — replay each touching commit from the feature branch.
@@ -205,7 +175,7 @@ pr:
 models:
   thinking: string          # Model for analysis & planning phases (groom, design, user-flows,
                             # test-plan, task-breakdown, pr-plan). If not set, uses the default model.
-  generation: string        # Model for code & documentation generation phases (UI mocks, implement).
+  generation: string        # Model for code & documentation generation phases (implement).
                             # If not set, falls back to thinking model.
   review: string            # Model for review phases (security-review, review-code, meta-review).
                             # If not set, the orchestrator will ask the user at review time.
@@ -250,9 +220,6 @@ evals:                      # Optional team defaults for AI features, written by
   holdout_share: number     # e.g. 0.3
   hitl_sample_share: number # share of passing cases re-scored by people each run, e.g. 0.15
 
-plan_grill:
-  enabled: boolean          # Run the plan grill after Phase 2 (default: true). The user can still
-                            # skip it for a given feature; this turns it off by default.
 
 knowledge_base:
   dir: string               # Root directory containing KB files (e.g., knowledge_base/)
@@ -300,15 +267,13 @@ Each feature gets its own subdirectory under `artifact_dir`:
   tasks.md                             # Phase 5 output
   review-code.md                       # Phase 8 output (code review report)
   pr-plan.md                           # Phase 8a output (byte-sized PR split plan)
-  jira-sync.md                         # Jira sync registry (EPIC, tasks, test cases)
+  issue-sync.md                        # GitHub issue registry (feature issue, task issues) — optional
   pr-sync.md                           # Phase 9a output (opened-PR registry)
   manual-test-checklist.md             # Manual test cases (appended per task in Phase 7)
 
   # Per-phase conversation logs (when conversation_capture.enabled: true)
   conversation-groom.md                # Phase 1 conversation
-  conversation-ui-mock-wireframe.md    # Phase 1a conversation
   conversation-design.md               # Phase 2 conversation
-  conversation-ui-mock-hifi.md         # Phase 2a conversation
   conversation-security-review.md      # Phase 2b conversation
   conversation-user-flows.md           # Phase 3 conversation
   conversation-test-plan.md            # Phase 4 conversation
@@ -316,7 +281,7 @@ Each feature gets its own subdirectory under `artifact_dir`:
   conversation-implement.md             # Phase 7 conversation
   conversation-review-code.md          # Phase 8 conversation
   conversation-pr-plan.md              # Phase 8a conversation
-  conversation-jira-sync.md            # Phase 9 conversation
+  conversation-issue-sync.md           # Phase 9 conversation
   conversation-pr-create.md            # Phase 9a conversation
 ```
 
@@ -329,16 +294,6 @@ actual test and source directories as defined in `stack`.
 feature: feature-slug
 created: 2026-02-24T00:00:00Z
 
-ui_mock:                         # User-selected sources for the two UI mock phases.
-                                 # Set at Setup (and possibly re-confirmed after Groom for
-                                 # the wireframe; asked again before Phase 2a for hi-fi).
-  wireframe_source: generate     # generate | html | figma | skip
-  hifi_source: generate          # generate | html | figma | skip
-  html_path: null                # Absolute path when *_source == html (and import_mode == link),
-                                 # or relative path under the feature dir when import_mode == copy.
-  figma_url: null                # Figma URL when *_source == figma. Stored as-is; no MCP fetch
-                                 # required in v1 (downstream phases use whatever Figma MCP is
-                                 # installed locally, if any).
 
 stacks:                          # Normalized stack list (orchestrator-populated at Setup).
                                  # Always present even when the config uses the single-stack
@@ -370,14 +325,14 @@ stacks_in_scope:                 # Set by Phase 2 (Design) — the subset of `st
 source_control:                  # Populated by the orchestrator (see
                                  # bob-orchestrate/SKILL.md → "Source Control —
                                  # Branch Determination & Creation").
-  branch: feature/PROJ-1234-some-feature   # Determined at the start of Phase 2 (design)
+  branch: feature/12-some-feature   # Determined at the start of Phase 2 (design)
   base_branch: main                        # From conventions.base_branch (default: main)
   determined_at: 2026-02-24T00:05:00Z     # When the name was computed
   created_at: null                         # Set during pre-Phase-7 branch creation
   repos:                                   # One entry per git repo touched
     /abs/path/to/repo:
       action: created                      # created | checked_out | renamed | skipped
-      branch: feature/PROJ-1234-some-feature  # Actual branch checked out (may differ if
+      branch: feature/12-some-feature  # Actual branch checked out (may differ if
                                              # the user picked [R]ename for this repo)
       base_ref: main@a1b2c3d                 # The commit the branch points at
       created_at: 2026-02-24T00:30:00Z
@@ -391,10 +346,9 @@ pr:                              # Resolved `pr:` block from `.sdlc/config.yaml`
     mcp_server: github-mcp
     max_loc_per_pr: 400
     max_files_per_pr: 8
-    title_template: "[{epic}][{task_ids}] {summary}"
+    title_template: "{summary} ({issues})"
     draft_by_default: false
     target_branch: main
-    auto_link_jira: true
     commit_strategy: checkout-restore
 
 pr_plan:                         # Phase 8a output (mirrors `pr-plan.md`).
@@ -404,7 +358,7 @@ pr_plan:                         # Phase 8a output (mirrors `pr-plan.md`).
     - id: PR-01                  # Stable string ID; matches `pr_sync.prs[].id`.
       repo: /abs/path/to/repo    # Absolute repo path (key into source_control.repos)
       target_branch: main        # From pr.resolved_config.target_branch
-      sub_branch: feature/PROJ-1234-some-feature/pr-01
+      sub_branch: feature/12-some-feature/pr-01
       task: T-001                # The task the slice delivers (or misc)
       stack: api                 # Stack name, or "mixed" if the slice spans stacks
       files:                     # Files in this slice (relative to repo root).
@@ -414,16 +368,9 @@ pr_plan:                         # Phase 8a output (mirrors `pr-plan.md`).
       related_tasks: [T-001, T-003]
       related_test_cases: [TC-001, TC-002]
       depends_on: []             # List of other PR IDs this slice depends on.
-      suggested_title: "[PROJ-1234][T-001,T-003] Add recommendations model + migration"
+      suggested_title: "Add recommendations model + migration (#45, #47)"
       warnings: []               # e.g., ["oversized-file: db/migrate/2026_..."]
 
-plan_grill:                      # Set after Phase 2 (orchestrator → Plan Grill — End of Planning).
-  status: completed              # pending | completed | skipped
-  rounds: 3
-  decisions: 14
-  edits_applied: 5               # Applied through Step B [Y] with source: plan-grill
-  completed_at: 2026-02-24T01:10:00Z
-  skip_reason: null              # The user's words, when status is skipped
 
 pr_sync:                         # Phase 9a output (mirrors `pr-sync.md`).
   status: pending                # pending | in_progress | completed |
@@ -438,13 +385,13 @@ pr_sync:                         # Phase 9a output (mirrors `pr-sync.md`).
       state: null                # null (not attempted) | open | draft | merged | closed
                                  # | skipped (user [S]) | blocked_conflict | push_failed
                                  # | create_failed
-      sub_branch: feature/PROJ-1234-some-feature/pr-01
+      sub_branch: feature/12-some-feature/pr-01
       target_branch: main
       repo: /abs/path/to/repo
       commit_strategy: checkout-restore
       created_at: null
-      jira_keys_cited: []        # The Jira keys that appear in the PR body/title.
-      jira_comment_posted: false # True after Phase 9a Step 6 succeeds.
+      issues_closed: []          # Issue numbers the PR body closes ("Closes #N").
+      issue_comment_posted: false # True when comment_on_issues is on and the comments were posted.
       error: null                # Non-null when state is *_failed or blocked_conflict.
 
 
@@ -502,17 +449,15 @@ phases:
     artifact: pr-plan.md
     conversation_artifact: conversation-pr-plan.md
     pr_count: 0              # Number of slices in pr_plan.prs
-  jira-sync:
+  issue-sync:               # Optional
     status: pending         # pending | completed | skipped
-    artifact: jira-sync.md
-    conversation_artifact: conversation-jira-sync.md
-    epic_key: null           # Set when user provides the EPIC key
-    tasks_created: 0         # Count of Jira tasks created
-    tests_created: 0         # Count of Zephyr test cases created
-    synced_at: null           # Timestamp of last sync
-    tasks:                   # T-NNN → Jira-key map (used by Phase 9a for title interpolation).
-      T-001: PROJ-456
-      T-002: PROJ-457
+    artifact: issue-sync.md
+    conversation_artifact: conversation-issue-sync.md
+    parent: null             # Feature issue: { number, url }
+    synced_at: null
+    tasks:                   # T-NNN → issue number (used by Phase 9a for titles and "Closes #N")
+      T-001: 45
+      T-002: 46
   pr-create:
     status: pending         # pending | completed | completed_with_failures | skipped | failed
     artifact: pr-sync.md

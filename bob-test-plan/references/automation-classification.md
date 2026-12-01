@@ -21,7 +21,7 @@ For every test case, assign:
 - **Full-stack**: Spans both layers
 
 **Automation Feasibility** (MUST be assigned to every test case):
-- **Automated — Playwright**: Full browser E2E test. Use when the test validates a user-visible flow through the UI (navigation, clicks, form fills, visual state assertions). Maps to a ZTC / Playwright spec.
+- **Automated — Playwright**: Full browser E2E test. Use when the test validates a user-visible flow through the UI (navigation, clicks, form fills, visual state assertions). Maps to an `E2E-` case and its Playwright spec.
 - **Automated — API**: Request-level test without a browser. Use for API endpoint validation (status codes, response shapes, auth checks). Faster than Playwright, no UI dependency. Framework: RSpec request specs (backend) or supertest/fetch-based tests (frontend).
 - **Automated — Unit**: Isolated function/component test. Use for business logic, validation rules, data transforms, component render/interaction. Framework: RSpec (Ruby), Jest + RTL (React).
 - **Automated — Performance**: Load/stress test. Use for latency budgets, throughput, N+1 detection, memory bounds. Framework: k6, Artillery, or custom benchmark scripts.

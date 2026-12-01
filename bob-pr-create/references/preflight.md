@@ -11,7 +11,7 @@ The orchestrator MUST verify, before any PR is created, that the MCP server iden
 | `create_pull_request` | Open a PR | `owner`, `repo`, `base`, `head`, `title`, `body`, `draft` |
 | `get_pull_request` | Verify a PR was opened correctly | `owner`, `repo`, `pull_number` |
 | `update_pull_request` | Toggle draft / ready, edit body | `owner`, `repo`, `pull_number`, + edit fields |
-| `add_issue_comment` | Post the PR URL back onto each Jira-linked GitHub issue (when applicable) and the auto-link comment | `owner`, `repo`, `issue_number`, `body` |
+| `add_issue_comment` | Comment the PR URL on the issues it closes (only when `github.comment_on_issues: true`) | `owner`, `repo`, `issue_number`, `body` |
 
 Naming is intentionally aligned with the GitHub MCP server's standard tool names. If your MCP exposes different names, set `pr.mcp_tool_overrides` in `.sdlc/config.yaml` (an optional map: `{ create_pr: "...", get_pr: "...", update_pr: "...", add_comment: "..." }`).
 

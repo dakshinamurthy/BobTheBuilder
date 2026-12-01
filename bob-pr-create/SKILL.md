@@ -1,6 +1,6 @@
 ---
 name: bob-pr-create
-description: Opens the byte-sized pull requests produced by Phase 8a (PR Plan) using the configured GitHub MCP. Each slice becomes an independent sub-branch off the target branch with a focused diff, all PRs target main, Jira keys are cited in titles. Use after Phase 9 (Jira Sync) approval as the final delivery step. Use when creating PRs, opening pull requests, executing a PR plan, or syncing feature work to GitHub.
+description: Opens the small pull requests planned in pr-plan.md through the GitHub MCP (or gh CLI) - one fresh sub-branch per slice off the target branch, task issues cited and closed via "Closes #N". Use when creating PRs, opening pull requests or executing a PR plan.
 ---
 
 # Pull Request Creation
@@ -17,8 +17,8 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 
 Below, `pr_config` means the `pr:` block from `.sdlc/config.yaml` with defaults applied.
 
-- `pr-plan.md` (approved in Phase 8a) and `jira-sync.md` (Phase 9: the Jira key for every `T-NNN`)
-- From `progress.yaml`: `pr_plan.prs[]`, `jira-sync` task map, `source_control.branch` and `source_control.repos`
+- `pr-plan.md` (approved in Phase 8a), and `issue-sync.md` when the optional Phase 9 ran (the GitHub issue for every `T-NNN`)
+- From `progress.yaml`: `pr_plan.prs[]`, the `issue-sync.tasks` map (when present), `source_control.branch` and `source_control.repos`
 - `.sdlc/config.yaml` `pr:` block with `provider: github`, `mcp_server` and `target_branch` (the orchestrator validates these before this phase)
 - Network access to the GitHub MCP server and each repo's `origin`; write `pr-sync.md` in `<artifact_dir>/<feature-slug>/`
 
@@ -38,7 +38,7 @@ Build the graph from each slice's `depends_on` and sort it topologically; create
 
 ### Step 3: Render and confirm each PR
 
-For each slice in order, render its title from `pr_config.title_template` (Jira keys in place of `T-NNN` where known) and its body from [templates/pr-body.md](templates/pr-body.md), then show them and ask: Approve all remaining, Confirm this one, Edit, Skip, or Stop. Details in [references/pr-prompt.md](references/pr-prompt.md).
+For each slice in order, render its title from `pr_config.title_template` (issue numbers in place of `T-NNN` where Phase 9 ran) and its body from [templates/pr-body.md](templates/pr-body.md), then show them and ask: Approve all remaining, Confirm this one, Edit, Skip, or Stop. Details in [references/pr-prompt.md](references/pr-prompt.md).
 
 **Done when** the user made a choice for this slice; a skipped slice is recorded as `state: skipped`, and Stop persists state and ends the phase.
 
@@ -67,42 +67,31 @@ Once the push succeeds:
    url: https://github.com/<owner>/<repo>/pull/<number>
    number: 42
    state: open                       # or 'draft' if pr_config.draft_by_default
-   sub_branch: feature/PROJ-1234-some-feature/pr-01
+   sub_branch: feature/12-some-feature/pr-01
    target_branch: main
    repo: /abs/path/to/repo
    commit_strategy: checkout-restore
    created_at: <iso>
-   jira_keys_cited: [PROJ-456, PROJ-457]
-   jira_comment_posted: false
+   issues_closed: [45, 46]
+   issue_comment_posted: false
    ```
 
 4. On failure, capture the MCP error message under `progress.yaml.pr_sync.prs[<P.id>].error` and set `state: create_failed`. Continue to the next slice; the user can re-run Phase 9a, which idempotently skips slices whose `state` is `open | draft | merged`.
 
 **Done when** the PR is open (its URL, number and state recorded in `progress.yaml.pr_sync.prs[]`), or the slice is `create_failed` with the MCP error and the phase moves on.
 
-### Step 6: Auto-link to Jira (optional)
+### Step 6: Link issues (optional comments)
 
-If `pr_config.auto_link_jira: true`:
+The PR body's `Closes #<n>` lines already link each PR to its task issues and close them on merge. When `github.comment_on_issues: true`, also comment `Pull request opened: <PR url> (slice <P.id>)` on each issue the PR closes, and set `issue_comment_posted: true`. A failed comment never fails the PR.
 
-1. For every Jira key in `jira_keys_cited`, the Jira → GitHub integration (configured by the Jira admin, NOT this skill) will pick up the key from the PR body and auto-link.
-2. As a belt-and-suspenders fallback, call the configured **Jira MCP**'s `add_comment` tool (separate from the GitHub MCP — this is the Jira MCP already used by Phase 9) on each Jira issue with the body:
-
-   ```
-   [AI-SDLC] Pull request opened: <PR url> (slice <P.id>)
-   ```
-
-3. Mark `progress.yaml.pr_sync.prs[<P.id>].jira_comment_posted: true` on success.
-
-This step is best-effort — failure to post the Jira comment does NOT fail the PR. The PR is already open; the link is decorative.
-
-**Done when** each cited Jira issue has the comment, or the failure is noted; it never fails the PR.
+**Done when** every PR body lists the issues it closes (when Phase 9 ran), and any requested comments are posted or their failure noted.
 
 ### Step 7: Write `pr-sync.md`
 
 After every slice has been processed (created, skipped, or failed), write `pr-sync.md` using [templates/pr-sync.md](templates/pr-sync.md). The file has three sections:
 
 1. **Summary table** — total PRs, opened count, skipped count, failed count, total LOC, total files.
-2. **PR registry** — one row per slice with `PR ID | Jira keys | URL | State | Sub-branch | Files | LOC | Created at`.
+2. **PR registry** — one row per slice with `PR ID | Issues | URL | State | Sub-branch | Files | LOC | Created at`.
 3. **Failures & follow-ups** — itemized list of any `blocked_conflict`, `push_failed`, or `create_failed` slice with the underlying error and recommended remediation.
 
 **Done when** `pr-sync.md` has the summary, the registry row for every slice, and a remediation for every failed slice.

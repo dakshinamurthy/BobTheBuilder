@@ -23,9 +23,7 @@ One file per phase, named to match the `progress.yaml` phase key:
 | Phase | Conversation file |
 |---|---|
 | Phase 1 — Groom | `conversation-groom.md` |
-| Phase 1a — UI Mock Wireframe | `conversation-ui-mock-wireframe.md` |
 | Phase 2 — Technical Design | `conversation-design.md` |
-| Phase 2a — UI Mock High-Fidelity | `conversation-ui-mock-hifi.md` |
 | Phase 2b — Security Review | `conversation-security-review.md` |
 | Phase 3 — User Flows | `conversation-user-flows.md` |
 | Phase 4 — Test Plan | `conversation-test-plan.md` |
@@ -33,7 +31,7 @@ One file per phase, named to match the `progress.yaml` phase key:
 | Phase 7 — Implement | `conversation-implement.md` |
 | Phase 8 — Review Code | `conversation-review-code.md` |
 | Phase 8a — PR Plan | `conversation-pr-plan.md` |
-| Phase 9 — Jira Sync | `conversation-jira-sync.md` |
+| Phase 9 — GitHub Issue Sync (optional) | `conversation-issue-sync.md` |
 | Phase 9a — PR Create | `conversation-pr-create.md` |
 
 ## Append-only invariant
@@ -104,11 +102,11 @@ Closed set. Writers must use exactly one of these `event-type` values; if a futu
 | `phase_start` | Orchestrator | Orchestrator | Phase Execution Loop step 1 (announce). |
 | `definition_of_done` | User | Orchestrator | The DoD the user set or confirmed for this phase, items verbatim (see `templates/definition-of-done.md`). Usually right after `plan_mode`. |
 | `plan_mode` | Orchestrator | Orchestrator | `resources/end-of-phase.md` Step C, capturing the plan-mode discussion that preceded this phase. Goes in THIS phase's file, not the prior phase's. |
-| `user_input` | User | Orchestrator | Setup (initial spec / Jira ticket text) and any free-text the user types between gates that informs the run. |
+| `user_input` | User | Orchestrator | Setup (initial spec or issue text) and any free-text the user types between gates that informs the run. |
 | `subagent_question` | Subagent | Subagent | The in-sandbox phase agent asks the user a clarifying question. |
 | `user_answer` | User | Subagent | The user replies to a `subagent_question`. The subagent records the verbatim answer. |
 | `subagent_summary` | Subagent | Subagent | Final summary the subagent emits before returning control to the orchestrator. Always exactly one per phase run. |
-| `grill` | User | Orchestrator | One per plan-grill round after Phase 2 (in `conversation-design.md`): the questions asked and the user's answers verbatim. |
+| `grill` | User | Orchestrator | One per `bob-grill` round during Phase 2 design (in `conversation-design.md`): the questions asked and the user's answers verbatim. |
 | `dod_check` | User | Orchestrator | Phase Execution Loop step 7: the per-item DoD report and the user's confirmations or waivers. Always before `approval`. |
 | `approval` | User | Orchestrator | Phase Execution Loop step 8 — the user picks Approve / Request Changes / Skip / Stop. |
 | `change_request` | User | Orchestrator | Free-text feedback when the user picks Request Changes. Always immediately follows an `approval` entry whose body is `Decision: Request Changes`. |

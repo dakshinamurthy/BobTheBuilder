@@ -1,5 +1,5 @@
 <!--
-PR body template, rendered by bob-pr-create Step 3.2 for every slice.
+PR body template, rendered by bob-pr-create Step 3 for every slice.
 
 Token list (substituted at render time):
   {pr.id}              -> e.g., PR-01
@@ -11,7 +11,7 @@ Token list (substituted at render time):
   {pr.files_list}      -> bulleted file list
   {pr.depends_on}      -> rendered as "- PR-NN (url)" list, or "(none)"
   {pr.related_tasks}   -> comma-joined task ids (T-NNN)
-  {pr.jira_keys}       -> comma-joined Jira keys; Jira's GitHub integration auto-links these
+  {pr.closes}          -> one "Closes #N" line per task issue (empty when issue sync didn't run)
   {feature.slug}       -> feature slug
   {feature.spec_url}   -> link to feature-spec.md in the repo (relative)
   {feature.design_url} -> link to technical-design.md
@@ -19,7 +19,7 @@ Token list (substituted at render time):
   {feature.security_review_url}
   {feature.code_review_url}
   {feature.security_findings} -> bulleted list of security findings that touch files in this slice, or "(none)"
-  {feature.epic_key}   -> Jira EPIC key (may be empty)
+  {feature.issue}      -> the feature issue, e.g. #12 (may be empty)
   {pipeline.review_minutes} -> integer estimate, default 30
 -->
 
@@ -31,11 +31,11 @@ This PR is **slice {pr.id} of {feature.slug}** — a focused, byte-sized portion
 - **Stack:** {pr.stack}
 - **Size:** {pr.files_count} files / {pr.loc} LOC
 
-## Related Jira Tickets
+## Issues
 
-{pr.jira_keys}
+Part of {feature.issue}
 
-EPIC: {feature.epic_key}
+{pr.closes}
 
 ## Linked Tasks
 

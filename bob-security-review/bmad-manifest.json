@@ -7,7 +7,7 @@
       "description": "Independent security review of the feature design. Covers OWASP Top 10, CWE Top 25, and OWASP LLM Top 10 (direct + indirect prompt injection, insecure output handling, slopsquatting, excessive agency). Uses models.review for an independent perspective and produces hand-off notes for user flows, test plan, implementation, and code review.",
       "supports-headless": false,
       "phase-name": "review",
-      "after": ["design-feature", "ui-mock-hifi"],
+      "after": ["design-feature"],
       "is-required": true,
       "before": ["map-user-flows", "create-test-plan"],
       "output-location": "{artifact_dir}/{feature-slug}/security-review.md"

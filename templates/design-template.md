@@ -7,7 +7,7 @@
 | **Author** | *<name>* |
 | **Reviewers** | *<people who must approve the design before implementation>* |
 | **Stakeholders** | *<people affected by this work or with relevant expertise>* |
-| **Ticket** | *<issue or epic key>* |
+| **Issue** | *<GitHub issue, if any>* |
 | **Status** | *Draft / In review / Approved* |
 | **Feature flag** | *<flag name, or "None">* |
 

@@ -1,6 +1,6 @@
 ---
 name: bob-design
-description: Writes technical-design.md from an approved feature spec: a short, decision-complete design for a working MVP, grounded in the project's real code and readable in 15–20 minutes. Use when creating a technical design, writing an engineering spec, or planning implementation architecture.
+description: Writes technical-design.md from an approved feature spec - grills the user on every open decision first (bob-grill), then records a short, decision-complete design for a working MVP, grounded in the project's real code and readable in 15–20 minutes. Use when creating a technical design, writing an engineering spec, or planning implementation architecture.
 ---
 
 # Technical Design
@@ -15,7 +15,6 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 
 - `feature-spec.md` (approved), `.sdlc/config.yaml`, and the normalised `stacks`
 - From the orchestrator: `proposed_branch_name`, `base_branch` and `repositories[]` for the Source Control section. These are inputs only: this phase never runs `git` (branches are created before Phase 7; see `bob-orchestrate/resources/source-control.md`)
-- The UX reference, when there is one: `ui-mock.html` (wireframe source `generate` or `html`) or `progress.yaml.ui_mock.figma_url` (`figma`); none when skipped. Use it for the frontend changes and flows
 - AI features only: `prompt.md`, `golden-data.{md,json}`
 
 ## Steps
@@ -42,11 +41,13 @@ Hold the spec against what the code actually does:
 
 **Done when** each challenge is either answered by the user or recorded as an open question with an owner.
 
-### Step 4: Decide, and record every decision
+### Step 4: Grill, then record every decision
 
-List every decision the implementation depends on, including the "obvious" ones: data shape and location, API shape, component and state structure, validation approach, defaults and limits, naming, error behaviour, migration of existing data, reuse versus build. For each, choose what gets a correct, secure MVP working soonest, preferring patterns the codebase already uses, and record it in the **Decision Log**: chosen, rejected alternative, why. What you can't decide from the spec and the code becomes an open question with an owner; ask it as a `subagent_question` when it blocks the design.
+Before recording any decision, run `bob-grill` with the user (invoke the skill; where skills can't be invoked, read and follow `bob-grill/SKILL.md`). Seed its design tree from [references/grill-seeds.md](references/grill-seeds.md) and the open questions from Step 3. Bring a recommended answer to every question, choosing what gets a correct, secure MVP working soonest and preferring patterns the codebase already uses (cite the file or pattern ID). Look up facts yourself; only decisions go to the user. The grill needs the user turn by turn, so it runs in the main conversation. The user can skip it only by saying so; record that and why.
 
-**Done when** a junior engineer could build the MVP without making a decision you didn't write down, and every open question names its owner and the task it blocks.
+Then record every settled decision in the **Decision Log** (chosen, rejected alternative, why), including the "obvious" ones. Anything still undecided becomes an open question with an owner. When an answer changes the spec, propose the edit to `feature-spec.md` as a diff for the user's approval. Log each grill round (questions and verbatim answers) as a `grill` entry in `conversation-design.md` when conversation capture is on.
+
+**Done when** the grill's frontier is empty and the user confirmed shared understanding (or explicitly skipped it), every decision the implementation depends on is in the Decision Log, a junior engineer could build the MVP without making an unwritten decision, every open question names its owner and the task it blocks, and any spec changes were approved.
 
 ### Step 5: Write the technical design
 

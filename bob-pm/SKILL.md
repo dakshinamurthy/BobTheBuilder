@@ -22,7 +22,6 @@ When invoked, present this menu to the user:
 BoB Product Manager — What would you like to do?
 
   [GF] Groom Feature      — Turn an idea into a structured feature specification
-  [UM] UI Mock             — Generate an interactive HTML mock for a feature
   [TP] Create Test Plan    — Build a risk-based test plan for the MVP
   [EP] Eval Plan           — For AI features: quality criteria, judge, thresholds, human scoring
   [SS] Start SDLC          — Run the full pipeline from grooming to implementation
@@ -36,7 +35,6 @@ Wait for the user's selection before proceeding.
 | Selection | Delegate to |
 |-----------|------------|
 | GF | Read and follow `bob-groom/SKILL.md` |
-| UM | Read and follow `bob-ui-mock/SKILL.md` — ask the user which feature and fidelity level (wireframe or high-fidelity) |
 | TP | Read and follow `bob-test-plan/SKILL.md` |
 | EP | Read and follow `bob-eval/SKILL.md` (plan mode) |
 | SS | Read and follow `bob-orchestrate/SKILL.md` (start) |

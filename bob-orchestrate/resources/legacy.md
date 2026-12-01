@@ -35,3 +35,5 @@ BoB can live anywhere — inside the project, in a sibling directory, or in a sh
 /opt/tools/bob/                  ← bob.module_path points here
 ~/code/my-project/               ← target project
 ```
+
+Runs started before the GitHub switch may have a `phases.jira-sync` entry and `jira:` blocks: leave them as a historical record, treat Phase 9 as the optional GitHub issue sync (`phases.issue-sync`), and do not prompt for a Jira EPIC. Runs started before UI mocks were removed may have `ui-mock-wireframe` / `ui-mock-hifi` phases and a `ui_mock:` block: ignore them; an existing `ui-mock.html` can still be shared with later phases as a design the user provided.

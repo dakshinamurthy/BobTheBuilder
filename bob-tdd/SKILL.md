@@ -13,7 +13,7 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 
 ## Inputs
 
-- The behaviour to build. In the pipeline this is one task from `tasks.md`: its acceptance criteria, linked test cases (`TC-`, `TC-SEC-`, `TC-SEC-AI-`, `ZTC-`), and linked golden cases (`GD-`).
+- The behaviour to build. In the pipeline this is one task from `tasks.md`: its acceptance criteria, linked test cases (`TC-`, `TC-SEC-`, `TC-SEC-AI-`, `E2E-`), and linked golden cases (`GD-`).
 - `.sdlc/config.yaml`, for each in-scope stack's `test_framework`, `test_dir` and `source_dirs`.
 - When they exist: `technical-design.md` (contracts and names), `security-review.md` (implementation constraints), `prompt.md` (AI-driven features), `GLOSSARY.md` (domain words for test names).
 
@@ -27,7 +27,7 @@ Its expected value comes from an independent source: the test plan's Given/When/
 
 A **seam** is the public boundary a test exercises: an HTTP endpoint, a service's public method, a component as a user sees it. Tests live at seams, never against private methods or internal collaborators.
 
-**Agree the seams before the first test.** List the seams you plan to test for this task, each with one line on what it catches and what it misses, and confirm them with the user. Prefer seams the codebase already has, and the highest one that still gives a fast, clear failure. When the task links a `ZTC-` or end-to-end case, the outermost seam (Playwright or a request spec) is usually the first one.
+**Agree the seams before the first test.** List the seams you plan to test for this task, each with one line on what it catches and what it misses, and confirm them with the user. Prefer seams the codebase already has, and the highest one that still gives a fast, clear failure. When the task links an `E2E-` case, the outermost seam (Playwright or a request spec) is usually the first one.
 
 ## The loop
 

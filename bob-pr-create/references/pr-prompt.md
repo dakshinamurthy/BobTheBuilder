@@ -6,11 +6,11 @@ Part of `bob-pr-create`; steps named here without a file are in `../SKILL.md`.
 For each PR slice `P` in topological order:
 
 1. Render the PR title from `pr_config.title_template`. Substitute:
-   - `{epic}` → `progress.yaml.jira.epic_key` (drop the `[]` segment entirely if empty)
-   - `{task_ids}` → comma-joined list of Jira issue keys (translated from `T-NNN` via `jira_sync.tasks`), falling back to the raw `T-NNN` IDs if a Jira key is missing
-   - `{summary}` → `P.suggested_title`'s summary portion (everything after the bracketed prefix in `pr-plan.md`)
+   - `{summary}` → the slice's summary from `pr-plan.md`
+   - `{task_ids}` → the slice's `T-NNN` IDs
+   - `{issues}` → the task issue numbers (`#45, #46`) from `progress.yaml.issue-sync.tasks`, or the `T-NNN` IDs when Phase 9 didn't run
 2. Render the body from [templates/pr-body.md](../templates/pr-body.md). Substitute the template tokens listed in that file. Always include:
-   - A "Related Jira tickets" section listing every Jira key in `Related tasks`, formatted so Jira's GitHub integration auto-links them (`PROJ-123` plain text is sufficient when `pr_config.auto_link_jira: true`).
+   - A "Closes" section with one `Closes #<n>` line per task issue in `Related tasks` (when Phase 9 ran), so GitHub links the PR and closes the issues on merge.
    - A "Depends on PRs" section listing each `depends_on` PR with its URL (from `progress.yaml.pr_sync.prs[].url` — already populated for earlier slices because we're in topological order).
    - A "Review scope" section quoting the slice's `Task`, `Stack`, file list, and estimated LOC.
 3. Show the rendered title and body to the user with:

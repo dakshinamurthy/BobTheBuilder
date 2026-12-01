@@ -35,10 +35,8 @@ The module provides a structured pipeline with human review gates between phases
 | 7v | Verify Prototype | `bob-verify` | `verify/<run-id>/report.md` (CI, launch, smoke flow) |
 | 8 | Review Code | `bob-code-review` | `review-code.md` |
 | 8a | **PR Plan** *(optional)* | `bob-pr-plan` | `pr-plan.md` (byte-sized PR slices) |
-| 9 | Jira Sync | orchestrator-driven | `jira-sync.md` (tasks + test cases in Jira) |
+| 9 | GitHub Issue Sync (optional) | orchestrator-driven | `issue-sync.md` (feature issue + one issue per task) |
 | 9a | **PR Create** *(optional, final delivery step)* | `bob-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` (opened-PR registry) |
-
-Optional / supporting skills (not in the numbered pipeline above): **`bob-ui-mock`** (renders wireframe and high-fidelity mocks at phases 1a / 2a when used).
 
 ### Security in the pipeline
 
@@ -106,7 +104,6 @@ Older docs may mention **`--custom-content`**; the current CLI uses **`--custom-
 | **`bob-orchestrate/`** | Pipeline entry / resume; **`resources/config-schema.md`** describes `.sdlc/config.yaml`. |
 | **`bob-groom/`** … **`bob-implement/`** | Phase skills (SKILL + `bmad-manifest.json` + templates where applicable). |
 | **`bob-pm/`**, **`bob-architect/`**, **`bob-dev/`** | Persona entry skills. |
-| **`bob-ui-mock/`** | Optional UI mock skill (not in the main 9-phase table). |
 | **`templates/`** | Shared design template(s); paths in config are relative to **`bob.module_path`**. |
 | **`knowledge_base/`** | Optional sample KB + **`kb_index.json`** for `knowledge_base` config. |
 | **`SAMPLE_USAGE.md`** | Walkthrough prompts and expected artifacts. |
@@ -217,24 +214,15 @@ templates:
   # design: templates/design-template.md     # Optional; relative to bob.module_path. Omit to use the default design template.
   spec_evaluation: true
 
-jira:
-  project_key: PROJ
-  # epic_key: PROJ-1234          # Optional here — orchestrator prompts when ready
-  issue_defaults:
-    task_type: Task
-    subtask_type: Sub-task
-    test_type: Test
-    labels: [ai-generated, sdlc]
+github:                          # Optional GitHub Issues sync (Phase 9)
+  repo: your-org/your-app
+  # parent_issue: 12               # Existing feature issue; omit to let Phase 9 create one
+  labels: [bob]
 
 e2e:
   framework: playwright
   test_dir: e2e/tests/
   base_url: http://localhost:3000
-  zephyr:
-    enabled: true
-    project_key: QA             # Falls back to jira.project_key if omitted
-    folder: /Automated/Features
-    labels: [automated, e2e]
 
 conventions:
   feature_flags: launchdarkly
@@ -247,10 +235,9 @@ pr:
   mcp_server: github-mcp
   max_loc_per_pr: 400
   max_files_per_pr: 8
-  title_template: "[{epic}][{task_ids}] {summary}"
+  title_template: "{summary} ({issues})"
   draft_by_default: false
   target_branch: main
-  auto_link_jira: true
   commit_strategy: checkout-restore
 
 models:
@@ -259,42 +246,21 @@ models:
   review: gpt-5.3-codex
 ```
 
-### Jira Integration & EPIC-Driven Delivery
+### GitHub Issues (Optional)
 
-The pipeline integrates with Jira to ensure all deliverables are traceable. The key design principle: **you can start from any source** (an idea, a conversation, a local spec), and **Jira linking happens when you're ready to commit to delivery**.
+BoB doesn't need an issue tracker: the pipeline is complete once code review is approved. If you want the work tracked on GitHub, Phase 9 publishes it as issues, offered after task breakdown and again after code review (or say "sync to GitHub" any time):
 
-**How it works:**
+| Created | How it's linked |
+|---------|-----------------|
+| A feature issue (or your existing one, `github.parent_issue`) | Holds the spec's TL;DR and MVP scope |
+| One issue per task in `tasks.md` | Sub-issue of the feature issue; acceptance criteria and test cases as checklists; "Blocked by #N" lines |
+| One issue per E2E case (only with `github.test_case_issues: true`) | Linked to its task issue, labelled `test-case` |
 
-1. Run the SDLC pipeline normally (phases 1-8) without needing a Jira EPIC
-2. After task breakdown (Phase 5) or code review (Phase 8), the orchestrator offers: *"Would you like to provide a Jira EPIC key to sync?"*
-3. You can provide the EPIC key at any time by saying "link to EPIC PROJ-1234"
-4. **Phase 9 (Jira Sync)** creates all implementation tasks and Zephyr test cases under the EPIC
-5. SDLC is marked complete only after Jira sync runs (or is explicitly skipped for exploratory work)
-
-**What gets created in Jira:**
-
-| Artifact | Jira Issue Type | Linked To |
-|----------|----------------|-----------|
-| Each task from `tasks.md` | Task (configurable) | EPIC, requirements, test cases |
-| Each Zephyr test case (ZTC) | Test (configurable) | EPIC, requirements, user flows, Playwright files |
-
-**Config:**
-
-```yaml
-jira:
-  project_key: PROJ             # Your Jira project
-  # epic_key: PROJ-1234         # Can set upfront or provide later
-  issue_defaults:
-    task_type: Task             # Issue type for implementation tasks
-    test_type: Test             # Issue type for Zephyr test cases
-    labels: [ai-generated, sdlc]
-```
-
-A `jira-sync.md` artifact is written to the feature directory with the full registry of created issues for traceability.
+It uses the same GitHub MCP as PR creation, or the `gh` CLI. PRs then say `Closes #N` for their task issues, so GitHub links them and closes the issues on merge. The registry is written to `issue-sync.md`. Details: `bob-orchestrate/resources/github-issues.md`.
 
 ### Pull Request Automation (Optional)
 
-After code review, the pipeline can split your feature's diff into byte-sized PRs and open them via a configured GitHub MCP. Two optional sub-phases bracket Jira Sync:
+After code review, the pipeline can split your feature's diff into byte-sized PRs and open them via a configured GitHub MCP. Two optional sub-phases, either side of the optional issue sync:
 
 | # | Phase | Skill | Output |
 |---|---|---|---|
@@ -312,7 +278,7 @@ After code review, the pipeline can split your feature's diff into byte-sized PR
 | `create_pull_request` | Opening each slice's PR |
 | `get_pull_request` | Verifying the PR was opened correctly |
 | `update_pull_request` | Toggling draft/ready, editing the body |
-| `add_issue_comment` | Auto-link comments + (via the Jira MCP) posting PR URLs onto Jira tasks |
+| `add_issue_comment` | Commenting PR URLs on the issues they close (only with `github.comment_on_issues: true`) |
 
 The orchestrator validates all four are reachable before Phase 9a starts. Any missing tool aborts the phase before any branch is touched.
 
@@ -324,11 +290,9 @@ pr:
   mcp_server: github-mcp           # The MCP server identifier you have configured
   max_loc_per_pr: 400              # Hard cap (additions + deletions)
   max_files_per_pr: 8              # Hard cap
-  title_template: "[{epic}][{task_ids}] {summary}"
+  title_template: "{summary} ({issues})"  # {issues} = task issue numbers, or T-NNN IDs without issue sync
   draft_by_default: false
   target_branch: main              # Defaults to conventions.base_branch
-  auto_link_jira: true             # PR body cites Jira keys for auto-linking;
-                                   # Phase 9a also posts PR URLs back to Jira tasks
   commit_strategy: checkout-restore # or "cherry-pick"
   # mcp_tool_overrides:            # Optional — map canonical → MCP-specific names
   #   create_pr: createPullRequest
@@ -339,16 +303,15 @@ pr:
 
 **Skipping.** Both 8a and 9a are optional. Skipping 8a auto-skips 9a. Skipping 9a after 8a runs leaves `pr-plan.md` for you to open the PRs manually — you can also re-enter Phase 9a later from `progress.yaml`; it is idempotent and only re-tries slices that didn't open cleanly.
 
-### E2E Testing with Zephyr + Playwright (Optional)
+### E2E Testing with Playwright (Optional)
 
-When `e2e` is configured, the pipeline adds Zephyr test case management and Playwright automation:
+When `e2e.framework: playwright` is configured:
 
-1. **Test Plan phase** generates E2E test cases in Zephyr format — structured with preconditions, numbered steps, test data, and expected results that map directly to Playwright actions
-2. **After approval**, Zephyr test cases are created as Jira "Test" issues via the Jira MCP (requires `e2e.zephyr.enabled: true` and a configured Jira MCP)
-3. **Implement phase** writes Playwright `.spec.ts` files for the Zephyr test cases linked to each task at `e2e.test_dir`, translating each test step into Playwright actions (`page.click`, `page.fill`) and assertions (`expect(locator).toBeVisible()`)
-4. **Review phases** include Playwright files in the review scope
+1. **Test plan** writes E2E cases (`E2E-NNN`) with preconditions, numbered steps, test data and expected results that map directly to Playwright actions and assertions.
+2. **Implement** turns each E2E case linked to a task into a Playwright test (the outermost seam of that task's red-green loop) and records its file in the test plan's E2E Case Registry.
+3. **Verify** runs the smoke flow against the live app; **code review** checks every E2E case has its test.
 
-This creates full traceability: Requirement → User Flow → Zephyr Test Case (Jira) → Playwright Test File.
+Traceability: requirement → user flow → E2E case → Playwright test (→ GitHub issue, when issue sync runs).
 
 ### Knowledge Base Configuration (Optional)
 
@@ -432,6 +395,7 @@ Or start with natural language, such as: `start SDLC`.
 |---|---|
 | `bob-groom` | Create feature spec |
 | `bob-design` | Produce technical design |
+| `bob-grill` | Relentless interview that settles every open decision (used by `bob-design`; also runs on its own) |
 | `bob-security-review` | Independent security review (OWASP Top 10 + LLM Top 10), produces `security-review.md` |
 | `bob-user-flows` | Map user paths and edge cases (and abuse paths from security review) |
 | `bob-test-plan` | Build comprehensive test plan including `TC-SEC-` and `TC-SEC-AI-` cases |
@@ -439,7 +403,6 @@ Or start with natural language, such as: `start SDLC`.
 | `bob-tdd` | The red-green loop: agree seams, then one failing test and the code that passes it, repeated (`TD`); used by `bob-implement` |
 | `bob-code-review` | Review the feature's tests and code (security checklist for traditional + LLM risks) |
 | `bob-implement` | Build one task test-first until its tests pass and its acceptance criteria are met (`IM`), under secure-by-default rules |
-| `bob-ui-mock` | Optional UI mock generation (supporting skill) |
 
 ## Outputs and Project Layout
 
@@ -460,7 +423,7 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
     manual-test-checklist.md  # Manual test cases, appended per task
     review-code.md
     pr-plan.md                # Phase 8a (optional) — byte-sized PR split plan
-    jira-sync.md              # Jira issue registry (EPIC, tasks, Zephyr tests)
+    issue-sync.md             # GitHub issue registry (optional)
     pr-sync.md                # Phase 9a (optional) — opened-PR registry
     manual-test-checklist.md  # Manual test cases for QA
 ```
@@ -495,9 +458,9 @@ Every phase has a **definition of done** that you write, not the agent. Before a
 
 Team-wide starting points can live in `.sdlc/config.yaml` under `definition_of_done.<phase>`; you accept or edit them per feature. For Phase 7 you set it once and it applies to every task. The full protocol is in [`templates/definition-of-done.md`](templates/definition-of-done.md).
 
-## Plan Grill (end of planning)
+## Design Grill
 
-Once the technical design is approved, the orchestrator grills you on the spec and design: rounds of numbered questions, each with a recommended answer, until every decision later phases depend on is settled (limits, error and empty states, data migration, rollout, cross-stack contracts, AI behaviour). It uses Matt Pocock's grilling skill (`/mattpocock-skills:grill-me`) when the plugin is installed and runs the same interview itself otherwise. Answers that change the spec or design are applied as approved diffs. Skip it for a feature by saying so, or turn it off by default with `plan_grill.enabled: false`. See [`templates/plan-grill.md`](templates/plan-grill.md).
+Before the design records any decision, `bob-design` runs `bob-grill`, BoB's own copy of Matt Pocock's grilling skill (MIT; see `bob-grill/LICENSE`), so nothing needs installing. It questions you in rounds, each question with a recommended answer, until every decision the implementation depends on is settled: data, API and error behaviour, limits, naming, rollout, cross-stack contracts, AI behaviour, and any gaps in the spec. Facts come from the code; only decisions come to you. Spec changes it surfaces are shown as diffs for your approval. Skip it for a feature by saying so. You can also run `bob-grill` on its own to stress-test any plan.
 
 ## Phase Boundary Protocol
 
@@ -541,7 +504,7 @@ Before the orchestrator launches the next phase, it switches the IDE into **Plan
 You confirm, refine, or stop the plan in Plan Mode. Only after you confirm does the orchestrator switch back to Agent Mode and run the phase. This means:
 
 - No tool call ever fires for the next phase without your explicit go-ahead at the boundary.
-- Refining the plan (different inputs, skip a UI mock, re-run a stale phase first) happens in Plan Mode where the orchestrator cannot accidentally start writing files.
+- Refining the plan (different inputs, re-run a stale phase first) happens in Plan Mode where the orchestrator cannot accidentally start writing files.
 
 ### Resume across sessions
 
@@ -549,7 +512,7 @@ If you quit and resume later, the orchestrator detects any phase whose back-prop
 
 ### Stale phases
 
-A phase you mark stale gets `status: stale_review_needed` in `progress.yaml`. The orchestrator raises it again in the next Plan-Mode hand-off, and re-running the phase sets it back to `completed`. Conversation logs, `.sdlc/config.yaml`, `ui-mock.html` and source/test trees never make a phase stale. Edits you make to artifacts outside the orchestrator aren't detected automatically; tell the orchestrator about them and it runs the same `[A]/[S]/[N]` prompt.
+A phase you mark stale gets `status: stale_review_needed` in `progress.yaml`. The orchestrator raises it again in the next Plan-Mode hand-off, and re-running the phase sets it back to `completed`. Conversation logs, `.sdlc/config.yaml` and source/test trees never make a phase stale. Edits you make to artifacts outside the orchestrator aren't detected automatically; tell the orchestrator about them and it runs the same `[A]/[S]/[N]` prompt.
 
 ## Resume Behavior
 
@@ -647,13 +610,13 @@ The knowledge base is a collection of markdown files containing extracted patter
 
 Place all files in a `knowledge_base/` directory and configure them in `.sdlc/config.yaml`.
 
-### Do I need a Jira EPIC before starting?
+### Do I need an issue tracker?
 
-No. The SDLC pipeline works without Jira. You can explore ideas, generate specs, designs, and even code without an EPIC. When you're ready to commit to delivery, provide the EPIC key and everything gets synced. You can also skip Jira sync entirely for exploratory or prototype work.
+No. BoB runs end to end without one. When you want the work on GitHub, run the optional issue sync after task breakdown or code review.
 
-### Can I sync to Jira at any point during the pipeline?
+### Can I publish issues at any point?
 
-Yes. Say "link to EPIC PROJ-1234" at any time. The orchestrator will offer natural sync points after task breakdown and after code review, but you're never forced to sync before you're ready.
+Yes, any time after task breakdown: say "sync to GitHub". The orchestrator also offers it after task breakdown and after code review.
 
 ### Can I control which KB files load per phase?
 

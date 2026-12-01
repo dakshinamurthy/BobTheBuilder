@@ -1,6 +1,6 @@
 ---
 name: bob-task-breakdown
-description: Splits a feature into vertical-slice tasks, each a thin end-to-end behaviour with acceptance criteria, linked test cases and the tasks that block it. Use when breaking a feature into tasks, planning implementation order, or preparing Jira tickets.
+description: Splits a feature into vertical-slice tasks, each a thin end-to-end behaviour with acceptance criteria, linked test cases and the tasks that block it. Use when breaking a feature into tasks, planning implementation order, or preparing GitHub issues.
 ---
 
 # Task Breakdown
@@ -23,7 +23,7 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 1. Read `feature-spec.md` -- requirements and scope
 2. Read `technical-design.md` -- contracts, data model, components, file locations
 3. Read `user-flows.md` -- interaction paths, including abuse and failure flows
-4. Read `test-plan.md` -- every test case (`TC-`, `TC-SEC-`, `TC-SEC-AI-`, `ZTC-`) and, when `ai_driven: true`, the golden cases (`GD-`)
+4. Read `test-plan.md` -- every test case (`TC-`, `TC-SEC-`, `TC-SEC-AI-`, `E2E-`) and, when `ai_driven: true`, the golden cases (`GD-`)
 5. Read `security-review.md` -- implementation constraints and mitigations
 6. Read `.sdlc/config.yaml` -- stacks and project structure
 7. Read the template at [templates/tasks.md](templates/tasks.md)
@@ -89,17 +89,17 @@ Revise until the user approves.
 
 Write `<artifact_dir>/<feature-slug>/tasks.md` using the template. Every task starts with `Status: pending`; the implement phase updates it.
 
-Each task carries the fields Phase 9 (Jira Sync) needs:
+Each task carries the fields the optional Phase 9 (GitHub Issue Sync) publishes:
 
-| Field | Becomes in Jira | Example |
+| Field | Becomes on GitHub | Example |
 |-------|-----------------|---------|
-| **ID** | Local key mapped to the Jira issue | `T-001` |
-| **Title** | Summary | `User can save a draft with a title` |
-| **What it delivers + acceptance criteria** | Description | |
-| **Complexity** | Story points / T-shirt size | `M` |
-| **Blocked by** | "is blocked by" links | `T-001, T-003` |
-| **Requirements** | "implements" links | `R-001, R-002` |
-| **Test cases** | "verified by" links | `TC-001, TC-SEC-002, ZTC-002` |
+| **ID** | Issue title prefix, mapped to the issue number | `T-001` |
+| **Title** | Issue title | `User can save a draft with a title` |
+| **What it delivers + acceptance criteria** | Issue body, criteria as a checklist | |
+| **Complexity** | Noted in the body (or a label) | `M` |
+| **Blocked by** | "Blocked by #N" lines | `T-001, T-003` |
+| **Requirements** | Listed in the body | `R-001, R-002` |
+| **Test cases** | Checklist in the body | `TC-001, TC-SEC-002, E2E-002` |
 
-**Done when** `tasks.md` opens with its TL;DR and dependency graph, and every task has the Jira fields above and `Status: pending`.
+**Done when** `tasks.md` opens with its TL;DR and dependency graph, and every task has the fields above and `Status: pending`.
 

@@ -9,12 +9,12 @@ Every feature lives on a dedicated branch in every repository it touches. The or
 The orchestrator computes the source-control plan *before* launching the design sandbox, and passes the plan into the sandbox as inputs. The plan has three parts:
 
 1. **Branch name**
-   - If `jira.epic_key` is set in `.sdlc/config.yaml` (or has been provided mid-pipeline and persisted in `progress.yaml.jira.epic_key`):
-     - `proposed_branch_name = "feature/" + <EPIC-KEY> + "-" + <feature-slug>`
+   - If the feature has a GitHub issue (`github.parent_issue` in config, or `progress.yaml.issue-sync.parent` once Phase 9 ran):
+     - `proposed_branch_name = "feature/" + <issue-number> + "-" + <feature-slug>`
    - Otherwise:
      - `proposed_branch_name = "feature/" + <feature-slug>`
-   - **Sanitize**: lowercase the EPIC key segment; replace every character that does not match `[a-z0-9._/-]` with `-`; collapse runs of `-` to a single `-`; trim leading/trailing `-`, `.`, or `/`; reject names ending in `.lock` or containing `..` or `@{`.
-   - **Validate**: run `git check-ref-format --branch <proposed_branch_name>` (in any one repo); abort Stage 1 if it fails and ask the user to either pick a different EPIC key or rename the feature slug.
+   - **Sanitize**: lowercase the name; replace every character that does not match `[a-z0-9._/-]` with `-`; collapse runs of `-` to a single `-`; trim leading/trailing `-`, `.`, or `/`; reject names ending in `.lock` or containing `..` or `@{`.
+   - **Validate**: run `git check-ref-format --branch <proposed_branch_name>` (in any one repo); abort Stage 1 if it fails and ask the user to rename the feature slug.
 
 2. **Base branch**
    - Read `conventions.base_branch` from `.sdlc/config.yaml`. Default to `main` if unset.
@@ -127,7 +127,7 @@ For each repo `R` in `progress.yaml.source_control.repos` (resolved from Stage 1
 
 - **Phase 7 (Implement)**: writes test and source files only to repos with `action != skipped`, on whatever branch the orchestrator placed each repo on. The orchestrator does NOT commit on the sandbox's behalf — the human reviews and commits at the per-task gate.
 - **Phase 8 (Review Code)**: review only the diffs on the feature branch in each non-skipped repo (e.g., `git -C <R> diff origin/<base_branch>...<branch>`).
-- **Phase 9 (Jira Sync)**: `jira-sync.md` must cite `source_control.branch` (and per-repo renames, if any) in the registry header so reviewers can trace tasks → branch → PRs.
+- **Phase 9 (GitHub Issue Sync, optional)**: `issue-sync.md` cites `source_control.branch` (and per-repo renames, if any) so reviewers can trace tasks → branch → PRs.
 
 ### Resume across sessions
 

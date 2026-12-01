@@ -7,9 +7,9 @@
       "description": "Write technical-design.md from an approved feature spec: a short, decision-complete design for a working MVP, grounded in the project's real code.",
       "supports-headless": false,
       "phase-name": "planning",
-      "after": ["groom-feature", "ui-mock-wireframe"],
+      "after": ["groom-feature"],
       "is-required": true,
-      "before": ["ui-mock-hifi", "security-review"],
+      "before": ["security-review"],
       "output-location": "{artifact_dir}/{feature-slug}/technical-design.md"
     }
   ]

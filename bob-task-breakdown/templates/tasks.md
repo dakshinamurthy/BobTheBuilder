@@ -47,7 +47,7 @@ graph LR
 | **Status** | *pending / in_progress / done* |
 | **Complexity** | *S / M* |
 | **Stacks** | *api, web* |
-| **Test Cases** | *TC-001, TC-SEC-002, ZTC-001* |
+| **Test Cases** | *TC-001, TC-SEC-002, E2E-001* |
 | **Golden Cases** | *GD-001 (AI-driven only)* |
 | **Requirements** | *R-001* |
 

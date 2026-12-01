@@ -9,7 +9,7 @@
       "phase-name": "delivery",
       "after": ["review-code"],
       "is-required": false,
-      "before": ["jira-sync"],
+      "before": ["issue-sync"],
       "output-location": "{artifact_dir}/{feature-slug}/pr-plan.md"
     }
   ]

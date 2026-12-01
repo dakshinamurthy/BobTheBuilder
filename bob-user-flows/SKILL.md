@@ -14,7 +14,7 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 ## Inputs
 
 - `feature-spec.md` and `technical-design.md`, approved
-- `security-review.md` hand-off notes (abuse and failure flows) and the UX reference (`ui-mock.html` or Figma URL) when present
+- `security-review.md` hand-off notes (abuse and failure flows) and any designs the user provides (a Figma link or screenshots)
 
 ## Instructions
 
@@ -24,7 +24,7 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 2. Read the `technical-design.md` -- extract API endpoints, components, and sequence diagrams
 3. Read the template at [templates/user-flows.md](templates/user-flows.md)
 
-**Done when** you know every requirement, the security review's abuse and failure flows, and whether a UX reference exists.
+**Done when** you know every requirement, the security review's abuse and failure flows, and whether designs exist.
 
 ### Step 2: Identify All Flows
 

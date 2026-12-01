@@ -11,9 +11,7 @@ One file per phase, named to match the `progress.yaml` phase key:
 | Phase | Conversation file |
 |---|---|
 | Phase 1 — Groom | `conversation-groom.md` |
-| Phase 1a — UI Mock Wireframe | `conversation-ui-mock-wireframe.md` |
 | Phase 2 — Technical Design | `conversation-design.md` |
-| Phase 2a — UI Mock High-Fidelity | `conversation-ui-mock-hifi.md` |
 | Phase 2b — Security Review | `conversation-security-review.md` |
 | Phase 3 — User Flows | `conversation-user-flows.md` |
 | Phase 4 — Test Plan | `conversation-test-plan.md` |
@@ -21,7 +19,7 @@ One file per phase, named to match the `progress.yaml` phase key:
 | Phase 7 — Implement | `conversation-implement.md` |
 | Phase 8 — Review Code | `conversation-review-code.md` |
 | Phase 8a — PR Plan | `conversation-pr-plan.md` |
-| Phase 9 — Jira Sync | `conversation-jira-sync.md` |
+| Phase 9 — GitHub Issue Sync (optional) | `conversation-issue-sync.md` |
 | Phase 9a — PR Create | `conversation-pr-create.md` |
 
 ### Format
@@ -78,9 +76,7 @@ If `conversation_capture.enabled` is `true` in `.sdlc/config.yaml` (the default)
 
 ```
 {artifact_dir}/{feature-slug}/conversation-groom.md
-{artifact_dir}/{feature-slug}/conversation-ui-mock-wireframe.md
 {artifact_dir}/{feature-slug}/conversation-design.md
-{artifact_dir}/{feature-slug}/conversation-ui-mock-hifi.md
 {artifact_dir}/{feature-slug}/conversation-security-review.md
 {artifact_dir}/{feature-slug}/conversation-user-flows.md
 {artifact_dir}/{feature-slug}/conversation-test-plan.md
@@ -89,7 +85,7 @@ If `conversation_capture.enabled` is `true` in `.sdlc/config.yaml` (the default)
 {artifact_dir}/{feature-slug}/conversation-implement.md
 {artifact_dir}/{feature-slug}/conversation-review-code.md
 {artifact_dir}/{feature-slug}/conversation-pr-plan.md
-{artifact_dir}/{feature-slug}/conversation-jira-sync.md
+{artifact_dir}/{feature-slug}/conversation-issue-sync.md
 {artifact_dir}/{feature-slug}/conversation-pr-create.md
 ```
 
