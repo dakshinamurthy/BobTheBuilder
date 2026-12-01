@@ -1,4 +1,4 @@
-# BoB
+# BobTheBuilder
 
 BoB (as in Bob the Builder) takes a feature from idea to a reviewed, working MVP: spec, design, security review, tests, task-by-task implementation and PRs, with a human gate and a user-defined definition of done at every phase. Every phase leaves an artifact you can audit and re-run.
 
@@ -128,13 +128,13 @@ BoB is a standalone folder of skills. It does **not** need to live inside your t
 
 ```bash
 # In your workspace (e.g., ~/code/)
-git clone <bob-repo-url> bob
+git clone <bob-repo-url> BobTheBuilder
 
 # In your target project's .sdlc/config.yaml, point to it:
 #   bob:
-#     module_path: /absolute/path/to/bob
+#     module_path: /absolute/path/to/BobTheBuilder
 #   — or —
-#     module_path: ../bob    (relative to project root)
+#     module_path: ../BobTheBuilder    (relative to project root)
 ```
 
 ### Option 2: Install into the target project
@@ -159,7 +159,7 @@ Use this to run the upstream installer yourself. Full behavior, flags, and post-
 ```bash
 npx bmad-method install \
   --directory . \
-  --custom-source /absolute/path/to/bob \
+  --custom-source /absolute/path/to/BobTheBuilder \
   --tools cursor \
   --yes
 ```
@@ -170,7 +170,7 @@ npx bmad-method install \
 npx bmad-method install \
   --directory . \
   --modules bmm \
-  --custom-source /absolute/path/to/bob \
+  --custom-source /absolute/path/to/BobTheBuilder \
   --tools cursor \
   --yes
 ```
