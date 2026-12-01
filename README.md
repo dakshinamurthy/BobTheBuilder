@@ -1,27 +1,9 @@
 # BobTheBuilder
 
-```text
-      ___
-    _/___\_
-     (o o)     Measure twice, merge once.
-      \_/
-
-####    ###   ####       #####  #   #  #####
-#   #  #   #  #   #        #    #   #  #
-####   #   #  ####         #    #####  ####
-#   #  #   #  #   #        #    #   #  #
-####    ###   ####         #    #   #  #####
-
-####   #   #  ###  #      ####   #####  ####
-#   #  #   #   #   #      #   #  #      #   #
-####   #   #   #   #      #   #  ####   ####
-#   #  #   #   #   #      #   #  #      #  #
-####    ###   ###  #####  ####   #####  #   #
-```
+<p align="center"><img src="assets/banner.svg" alt="BoB the Builder: measure twice, merge once" width="720"></p>
 
 > BoB has never shipped a feature without a definition of done. He once refused to pour concrete until someone wrote down what "dry enough" meant.
 
-`spec → design → security → plan → build → verify → review → ship`
 
 ## Meet the Crew
 
