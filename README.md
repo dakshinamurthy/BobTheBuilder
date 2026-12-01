@@ -301,7 +301,7 @@ After code review, the pipeline can split your feature's diff into byte-sized PR
 | 8a | PR Plan | `bob-pr-plan` | `pr-plan.md` — deterministic split of the diff into independent slices |
 | 9a | PR Create | `bob-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` — registry of opened PRs |
 
-**Why byte-sized PRs?** Each slice targets ~30 minutes of review time. The planner enforces hard caps: `<= 400 changed LOC` AND `<= 8 files` per PR by default. Slices are grouped by repo, then by parallel stream from `tasks.md`, then greedily bin-packed.
+**Why byte-sized PRs?** Each slice targets ~30 minutes of review time. The planner enforces hard caps: `<= 400 changed LOC` AND `<= 8 files` per PR by default. Slices are grouped by repo, then by task (each task is a vertical slice, so it's the natural PR), and annotated with the PRs they depend on.
 
 **Branch model.** Every slice is a fresh sub-branch cut off `origin/<pr.target_branch>` (default: `main`) and opened as an independent PR. The feature branch acts only as the source of truth for cherry-picking — it is never the merge target. Cross-PR dependencies are annotated so reviewers and merge automation can honor landing order without forcing a stacked-PR tool.
 
@@ -452,7 +452,7 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
     progress.yaml
     feature-spec.md           # Includes §10 AI-Driven Profile + §11 Security Callouts (groom)
     prompt.md                 # Only for AI-driven features — canonical LLM prompt(s), tools, untrusted-content wrapping
-    technical-design.md       # Canonical engineering spec (long; consumed by every downstream phase)
+    technical-design.md       # TL;DR, decision log, MVP scope; read by every later phase
     security-review.md        # Architect (Security) — OWASP Top 10 + LLM Top 10 findings, groom-callout resolutions, prompt edits
     user-flows.md
     test-plan.md              # Includes TC-SEC- and TC-SEC-AI- security cases

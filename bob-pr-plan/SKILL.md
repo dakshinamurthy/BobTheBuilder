@@ -1,6 +1,6 @@
 ---
 name: bob-pr-plan
-description: Splits an approved feature's diff into byte-sized pull requests (~30 min review each) grouped by repository and parallel stream, with cross-PR dependency annotations. Use after Phase 8 (Review Code) approval, before Phase 9 (Jira Sync). Use when planning PRs, splitting a large change, or preparing a stack of reviewable slices.
+description: Splits an approved feature's diff into small pull requests (~30 minute review each), one or more per task and repository, with dependency annotations and a merge order. Use after code review approval, when planning PRs or splitting a large change into reviewable slices.
 ---
 
 # Pull Request Planning
@@ -16,125 +16,52 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 Below, `pr_config` means the `pr:` block from `.sdlc/config.yaml` with defaults applied.
 
 - `review-code.md` with verdict `Approve`, or `Request Changes` the user confirmed will be followed up after PRs open. A `Block` verdict stops this phase
-- `tasks.md` (task IDs and likely files, used to tag each changed file) and the "Hand-off to PR Plan" hints in `review-code.md` (hints, not rules)
+- `tasks.md` (task IDs, blockers, and the **Files changed** the implement phase recorded for each task) and the "Hand-off to PR Plan" hints in `review-code.md` (hints, not rules)
 - From `progress.yaml`: `source_control.branch`, `source_control.repos` (only `action != skipped`), `stacks_in_scope`, and `jira.epic_key` if set
 - `.sdlc/config.yaml` `pr:` block, defaults applied: `max_loc_per_pr` 400, `max_files_per_pr` 8, `target_branch` = `conventions.base_branch` (`main`), `title_template` `"[{epic}][{task_ids}] {summary}"`, `draft_by_default` false
 - Read-only `git` access to each repo (`git diff`, `git rev-parse`); this phase never pushes or creates branches
 
-## When this skill runs
+## Steps
 
-The orchestrator launches this skill as Phase 8a immediately after Phase 8 (Review Code) approval. It is sandboxed and read-only with respect to the repos. PR creation is a separate, orchestrator-driven phase (9a) that follows Jira Sync (Phase 9). See `bob-orchestrate/SKILL.md` → "Phases" and `bob-pr-create/SKILL.md`.
+Phase 8a, after code review is approved. Read-only on the repos: this phase plans PRs, Phase 9a opens them.
 
-## Instructions
+### Step 1: Measure the diff
 
-### Step 1: Read Context
+For each repo in `source_control.repos` with `action != skipped`, list the changed files and their size with read-only git: `git -C <R> diff --name-only` and `--numstat` between `origin/<target_branch>` and the repo's feature branch (LOC weight = additions + deletions). A repo with no changes produces no PRs.
 
-1. Load all six inputs listed above.
-2. For each repo `R` in `source_control.repos` with `action != skipped`:
-   - Compute the diff scope: `git -C <R> diff --name-only origin/<pr_config.target_branch>...<source_control.repos[R].branch>` — this yields the changed-file list for that repo.
-   - Compute per-file LOC delta: `git -C <R> diff --numstat origin/<pr_config.target_branch>...<branch>` — record `additions + deletions` as the file's LOC weight.
-   - **Never** run a mutating git command. Read-only operations only.
-3. If a repo has zero changed files, log it and skip — it produces no PR rows.
+**Done when** you have the changed files and their LOC weight for every non-skipped repo.
 
-**Done when** you have the per-repo `git diff --name-only` list for every non-skipped repo.
+### Step 2: Tag each file
 
-### Step 2: Tag Each File
+Give every file:
 
-Walk the diffed file list per repo. For each file path, assign two tags:
+- **task**: the task whose **Files changed** in `tasks.md` lists it (recorded by the implement phase). A file changed by several tasks goes to the earliest task in blocker order; a file no task lists is `misc`.
+- **stack**: the in-scope stack whose `source_dirs` or `test_dir` holds it (longest matching prefix), or `unscoped` with a warning.
+- **test cases**: the union of the `TC-` IDs of its task.
 
-1. **`stream`** — derived from `tasks.md`. Look through `Task Details` → `Files to Modify/Create` for every task; when a path matches, use that task's `Stream` field. When a file matches multiple tasks with different streams, pick the alphabetically lowest stream (deterministic). When no task references the file, tag it `misc`.
-2. **`stack`** — match the file path against each stack's `source_dirs` and `test_dir` in `stacks_in_scope`. Use the matching stack's `name`. If multiple stacks match (overlapping `source_dirs`), pick the longest-prefix match. If none match, tag it `unscoped` and surface a warning in Step 6.
+**Done when** every changed file has its repo, task and stack, or is marked `misc` or `unscoped`.
 
-Also record per file:
+### Step 3: Group by repo and task
 
-- `task_ids: [T-...]` — every task whose Files list references this path.
-- `test_case_ids: [TC-...]` — derived from the task's `Test Cases` field for those task IDs (union, de-duplicated).
-- `loc` — the numstat-derived weight from Step 1.
-
-**Done when** every changed file has its repo, stack and task tag, or is marked unscoped.
-
-### Step 3: Group Files by Repo + Stream
-
-Produce a two-level map:
-
-```
-groups[repo][stream] -> [file_entry, ...]
-```
-
-`misc` is a valid stream value and gets its own bin. Cross-stream packing is forbidden in the default planner — a single PR contains files from exactly one stream within exactly one repo. (If the size budget forces a stream to overflow, it splits into multiple PRs **within the same stream**; the planner never merges two streams.)
+Each task is a vertical slice, so it's the natural PR: group files by (repo, task). A PR never mixes tasks or repos; an oversized task splits into several PRs of the same task.
 
 **Done when** every file belongs to exactly one group.
 
-### Step 4: Greedy Bin-Pack by Size
+### Step 4: Pack groups into size-limited PRs
 
-For each `(repo, stream)` group, run a deterministic greedy bin-packer:
+Within each group, sort files by LOC (largest first, ties by name) and fill PRs greedily: start a new PR when adding a file would exceed `max_files_per_pr` or `max_loc_per_pr`. A single file over the LOC cap becomes its own PR with an `oversized_file: <path>` warning; never split a file. Number PRs `PR-01` onwards across the plan: repos by path, tasks in blocker order (`misc` last), then the packer's order.
 
-1. Sort files within the group by **descending LOC** (largest first). Stable sort by filename for ties.
-2. Initialize an empty PR slice.
-3. For each file, in order:
-   - If the slice already contains `pr_config.max_files_per_pr` files, OR adding this file would push the slice past `pr_config.max_loc_per_pr` LOC, finalize the current slice and start a new one.
-   - Append the file to the slice.
-4. Finalize the last slice.
+**Done when** every PR is within the caps (except oversized-file PRs with their warning), PR IDs run from `PR-01` with no gaps, and sub-branch names (`<feature branch>/pr-NN`) are unique.
 
-**Oversize single-file rule**: if a single file's LOC weight is greater than `pr_config.max_loc_per_pr`, emit it as a one-file PR with a `oversized_file: <path>` warning in the plan. Do not split the file itself.
+### Step 5: Record dependencies
 
-Each slice gets a sequential PR ID across the whole plan, numbered `PR-01`, `PR-02`, ... in this iteration order:
-
-1. Repos in alphabetical order of their absolute path.
-2. Streams within a repo in alphabetical order (with `misc` last).
-3. Slices within a stream in the order produced by the packer (largest files first).
-
-**Done when** every PR is within `max_loc_per_pr` and `max_files_per_pr`, except oversized-file PRs carrying the `oversized_file:` warning; PR IDs run from `PR-01` with no gaps; sub-branch names are unique and built on each repo's own feature branch.
-
-### Step 5: Annotate Cross-PR Dependencies
-
-For each PR slice `P`, attempt to identify whether files in `P` import/require symbols defined in another slice `Q`:
-
-1. For every file in `P`, parse its imports/requires using language-appropriate regex (best-effort):
-   - Ruby: `require_relative '...'`, `require '...'`, `class Foo::Bar < ...`
-   - TypeScript / JavaScript: `import ... from '...'`, `import('...')`, `require('...')`
-   - Python: `from ... import ...`, `import ...`
-   - Go: `import "..."` inside an import block.
-2. Resolve each import to a file path within the same repo. If the resolved path is in a slice `Q` and `Q != P`, record `P depends_on Q`.
-3. Imports that resolve to paths NOT in this PR plan (already-merged code or external libraries) are ignored.
-
-Dependencies are recorded as `depends_on: [PR-NN, ...]`. The planner does NOT reorder slices to satisfy dependencies — it merely annotates them. Reviewers and the user decide the actual landing order.
-
-If a cycle is detected (e.g., PR-03 depends on PR-05 and PR-05 depends on PR-03), surface it as a warning in Step 6 and break the cycle by removing the edge that points to the later-numbered PR. The user is expected to manually re-split in `pr-plan.md` if this happens.
+A PR depends on another when its task is blocked by that PR's task in `tasks.md`, or when its files import files in that PR (detection rules in [references/plan-details.md](references/plan-details.md)). Record `depends_on: [PR-NN]`; don't reorder. Break any cycle by dropping the edge to the later-numbered PR and warn about it.
 
 **Done when** every `depends_on` is recorded, and any cycle is a warning at the top of the plan, not buried in a row.
 
 ### Step 6: Write `pr-plan.md`
 
-Use the template at [templates/pr-plan.md](templates/pr-plan.md). Substitute the placeholders with the computed slices.
-
-Each PR row MUST include:
-
-- **PR ID**: `PR-01`, `PR-02`, ... (globally numbered across all repos)
-- **Repository**: absolute repo path from `source_control.repos`
-- **Target branch**: `pr_config.target_branch`
-- **Sub-branch name**: `<source_control.repos[repo].branch>/pr-<NN>` (e.g., `feature/PROJ-1234-some-feature/pr-01`)
-- **Files** (count) and **Estimated LOC** (total numstat weight)
-- **Stream** (single value: `A`, `B`, `C`, ..., or `misc`)
-- **Stack** (the stack name if every file in the slice shares a stack; otherwise `mixed`)
-- **Related tasks**: union of `task_ids` across all files in the slice, comma-separated
-- **Related test cases**: union of `test_case_ids`, comma-separated
-- **Depends on**: list of PR IDs from Step 5, or `(none)`
-- **Suggested title**: render `pr_config.title_template` with:
-  - `{epic}` → `progress.yaml.jira.epic_key` (omit `[]` brackets entirely if no EPIC is set)
-  - `{task_ids}` → comma-joined `Related tasks`
-  - `{summary}` → a short summary derived from the dominant task title in the slice (use the title of the first task in `Related tasks`; fall back to "Changes in <stream> stream" if the slice is `misc`-tagged with no tasks)
-- **Body template**: literal string `templates/pr-body.md` — Phase 9a renders the actual body from the template at PR-creation time
-- **Files in this slice**: bulleted list of file paths, sorted alphabetically
-
-Also write a top-level summary table covering:
-
-- Total PRs
-- Total files
-- Total LOC
-- Per-repo PR count
-- Per-stream PR count
-- Warnings (oversized files, unscoped files, cycle-broken edges)
+Use [templates/pr-plan.md](templates/pr-plan.md) with the fields per PR listed in [references/plan-details.md](references/plan-details.md), a summary (totals, PRs per repo and per task, warnings) and the Merge Order diagram.
 
 **Done when** the Merge Order diagram matches the dependencies; the union of every slice's files equals the diff (no duplicates, no omissions); every grouping suggested in `review-code.md`'s hand-off is accepted or rejected with a reason in Warnings; and the plan ends with Next Steps (Phase 9 references it, Phase 9a opens the PRs). Then tell the orchestrator: PR count, total LOC and files, repos covered and skipped (with reason), and the top three concerns (oversized, unscoped, cycles).
 

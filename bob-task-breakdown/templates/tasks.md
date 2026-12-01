@@ -61,3 +61,5 @@ graph LR
 **Likely files:**
 - `path/to/file.rb` - *expected change (confirm against the code)*
 - `path/to/component.tsx` - *expected change*
+
+**Files changed:** *(filled in by the implement phase when the task is done)*

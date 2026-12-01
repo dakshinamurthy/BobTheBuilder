@@ -38,20 +38,20 @@ One file per phase, named to match the `progress.yaml` phase key:
 
 ## Append-only invariant
 
-**The file is append-only.** Writers MUST NOT:
+**The file is append-only.** Writers must not:
 
 - Rewrite or modify any prior entry.
 - Reorder entries.
 - Delete entries.
 - Insert entries between existing entries (an entry's chronological order is its position in the file).
 
-Writers MUST:
+Writers must:
 
 - Append new entries at the end of the file.
 - Use a strictly monotonic non-decreasing ISO 8601 UTC timestamp.
 - Preserve the document's existing header / frontmatter quote block when appending.
 
-If a writer needs to correct or supersede a prior entry, it MUST do so by appending a NEW entry that references the prior entry by timestamp — never by modifying the prior entry.
+If a writer needs to correct or supersede a prior entry, it must do so by appending a NEW entry that references the prior entry by timestamp — never by modifying the prior entry.
 
 ## Entry format
 
@@ -66,7 +66,7 @@ The entry body has two parts:
    ```
 
 2. **Body** — free-form markdown. Conventions:
-   - User-supplied verbatim text MUST be quoted with `>` blockquotes so it is unambiguously distinguishable from authored prose.
+   - User-supplied verbatim text must be quoted with `>` blockquotes so it is unambiguously distinguishable from authored prose.
    - Code, file paths, and identifiers SHOULD use backtick code spans.
    - Multi-line user input SHOULD be wrapped in a fenced code block when block quoting would lose the meaning of indentation or markdown.
    - Keep the body concise. The conversation log is a transcript, not a re-presentation; faithfulness beats prettiness.
@@ -97,7 +97,7 @@ A blank line, then `---`, then a blank line. The first entry in a freshly-initia
 
 ## Event-type registry
 
-Closed set. Writers MUST use exactly one of these `event-type` values; if a future event needs capturing that doesn't fit, the registry is extended in a coordinated change to this file and the orchestrator skill — not invented per-run.
+Closed set. Writers must use exactly one of these `event-type` values; if a future event needs capturing that doesn't fit, the registry is extended in a coordinated change to this file and the orchestrator skill — not invented per-run.
 
 | Event type | Speaker | Writer | When |
 |---|---|---|---|
@@ -142,13 +142,13 @@ There is no shared-writer contention because there is no concurrency. Each write
 
 ## Subagent-side directive (what the orchestrator injects into every sandbox prompt)
 
-When `conversation_capture.enabled: true` (the default), the orchestrator MUST include this directive verbatim in the sandbox prompt for every phase. It is the contract the subagent follows for in-sandbox capture:
+When `conversation_capture.enabled: true` (the default), the orchestrator must include this directive verbatim in the sandbox prompt for every phase. It is the contract the subagent follows for in-sandbox capture:
 
 > ## Conversation Capture
 >
 > A per-phase conversation log lives at `<absolute-path-to-conversation-<phase>.md>`. It is append-only.
 >
-> While running this phase you MUST:
+> While running this phase you must:
 >
 > 1. Append a `subagent_question` entry to the conversation log every time you ask the user a clarifying question. Append the entry IMMEDIATELY before you surface the question to the user (i.e., before the user sees it), so the log faithfully captures the question even if the user does not answer.
 > 2. Append a `user_answer` entry capturing the user's verbatim reply, IMMEDIATELY after the user answers and before you act on the answer. Use a `>` blockquote for the verbatim reply.
@@ -253,9 +253,9 @@ Tokens: input 12,000, output 15,000. Model: claude-4-opus. Est cost: $0.28.
 
 When `conversation_capture.enabled: false` in `.sdlc/config.yaml`:
 
-- The orchestrator MUST NOT initialize any `conversation-<phase>.md` file.
-- The orchestrator MUST NOT inject the subagent-side directive into sandbox prompts.
-- The orchestrator MUST NOT include `conversation_artifact:` keys in `progress.yaml`.
+- The orchestrator must not initialize any `conversation-<phase>.md` file.
+- The orchestrator must not inject the subagent-side directive into sandbox prompts.
+- The orchestrator must not include `conversation_artifact:` keys in `progress.yaml`.
 
 In other words: the feature is invisible. There is no half-on state.
 

@@ -41,13 +41,13 @@ The orchestrator then:
 
 - Passes `proposed_branch_name`, `base_branch`, and `repositories[]` (the resolved repo paths) into the Phase 2 design sandbox as additional inputs (see **Context Accumulation** — Phase 2).
 
-The design sandbox renders these values into the `## Source Control` section of `technical-design.md` (see `bob-design/SKILL.md` Step 7). The sandbox MUST NOT run `git`; it MUST NOT modify the branch name.
+The design sandbox renders these values into the `## Source Control` section of `technical-design.md` (see `bob-design/SKILL.md` Step 7). The sandbox must not run `git`; it must not modify the branch name.
 
 If the user, during Phase 2's back-propagation review (`end-of-phase.md` Step B), requests a different branch name, the orchestrator updates `progress.yaml.source_control.branch`, re-runs the validation, and amends the `## Source Control` section of `technical-design.md` in place. Stage 2 always uses whatever is in `progress.yaml.source_control.branch` at the moment it runs.
 
 ### Stage 2 — Creation (pre-Phase-7, before any code is written)
 
-Immediately before the orchestrator launches the first Phase 7 (Implement) task sandbox — i.e. after the Plan-Mode Hand-Off for Phase 5 (Task Breakdown) has been confirmed by the user, and before Step 5 (Launch sandbox) of the Phase Execution Loop for Phase 7 — the orchestrator runs the following routine. **Phase 7 MUST NOT be launched until this routine succeeds for every repo, or the user explicitly chose to skip a repo.**
+Immediately before the orchestrator launches the first Phase 7 (Implement) task sandbox — i.e. after the Plan-Mode Hand-Off for Phase 5 (Task Breakdown) has been confirmed by the user, and before Step 5 (Launch sandbox) of the Phase Execution Loop for Phase 7 — the orchestrator runs the following routine. **Phase 7 must not be launched until this routine succeeds for every repo, or the user explicitly chose to skip a repo.**
 
 For each repo `R` in `progress.yaml.source_control.repos` (resolved from Stage 1), in deterministic order:
 
@@ -121,13 +121,13 @@ For each repo `R` in `progress.yaml.source_control.repos` (resolved from Stage 1
 
 6. **`[R]` rename behavior.** If the user picked `[R]`, ask for the replacement branch name, run `git check-ref-format --branch` on it, and re-enter step 3 for this repo only. Renames are recorded per-repo in `progress.yaml.source_control.repos[<R>].branch` — they do NOT mutate the top-level `source_control.branch`, because every other repo still uses the canonical name. The renamed value also shows up in the `Repositories Touched` table.
 
-7. **`[S]` skip behavior.** Mark `action: skipped` for `R`. Phases 7 and 8 MUST detect this and refuse to write to source/test directories under `R`. If every repo is skipped, abort the pipeline — there is no work to commit.
+7. **`[S]` skip behavior.** Mark `action: skipped` for `R`. Phases 7 and 8 must detect this and refuse to write to source/test directories under `R`. If every repo is skipped, abort the pipeline — there is no work to commit.
 
 ### What downstream phases consume
 
 - **Phase 7 (Implement)**: writes test and source files only to repos with `action != skipped`, on whatever branch the orchestrator placed each repo on. The orchestrator does NOT commit on the sandbox's behalf — the human reviews and commits at the per-task gate.
 - **Phase 8 (Review Code)**: review only the diffs on the feature branch in each non-skipped repo (e.g., `git -C <R> diff origin/<base_branch>...<branch>`).
-- **Phase 9 (Jira Sync)**: `jira-sync.md` MUST cite `source_control.branch` (and per-repo renames, if any) in the registry header so reviewers can trace tasks → branch → PRs.
+- **Phase 9 (Jira Sync)**: `jira-sync.md` must cite `source_control.branch` (and per-repo renames, if any) in the registry header so reviewers can trace tasks → branch → PRs.
 
 ### Resume across sessions
 

@@ -12,7 +12,7 @@ For each PR slice `P` in topological order:
 2. Render the body from [templates/pr-body.md](../templates/pr-body.md). Substitute the template tokens listed in that file. Always include:
    - A "Related Jira tickets" section listing every Jira key in `Related tasks`, formatted so Jira's GitHub integration auto-links them (`PROJ-123` plain text is sufficient when `pr_config.auto_link_jira: true`).
    - A "Depends on PRs" section listing each `depends_on` PR with its URL (from `progress.yaml.pr_sync.prs[].url` — already populated for earlier slices because we're in topological order).
-   - A "Review scope" section quoting the slice's `Stream`, `Stack`, file list, and estimated LOC.
+   - A "Review scope" section quoting the slice's `Task`, `Stack`, file list, and estimated LOC.
 3. Show the rendered title and body to the user with:
 
    ```

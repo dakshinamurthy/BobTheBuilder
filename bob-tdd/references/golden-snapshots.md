@@ -4,7 +4,7 @@ Only when `ai_driven: true`.
 
 For every `GD-NNN` linked to the task, write a **snapshot test** that exercises the case end-to-end and asserts on the recorded baseline. Snapshot tests are deterministic by running against a **mocked LLM gateway** that returns a recorded golden completion — no real provider calls in the snapshot suite.
 
-> **Why snapshots, not equality on raw text?** AI outputs vary across model versions, sampling temperatures, and provider tweaks. Asserting raw text equality is brittle and produces false alarms. Snapshot tests assert on **structural invariants** (required fields present, value ranges, forbidden tokens absent) plus the **post-processing behavior** that the orchestrator MUST apply to any compliant model output. This catches the bugs that matter (validation, transformation, routing, side effects) without flapping on cosmetic drift.
+> **Why snapshots, not equality on raw text?** AI outputs vary across model versions, sampling temperatures, and provider tweaks. Asserting raw text equality is brittle and produces false alarms. Snapshot tests assert on **structural invariants** (required fields present, value ranges, forbidden tokens absent) plus the **post-processing behavior** that the orchestrator must apply to any compliant model output. This catches the bugs that matter (validation, transformation, routing, side effects) without flapping on cosmetic drift.
 
 ## 1: File location
 
@@ -17,7 +17,7 @@ For every `GD-NNN` linked to the task, write a **snapshot test** that exercises 
 
 ## 2: Snapshot test pattern
 
-Each snapshot test file MUST:
+Each snapshot test file must:
 
 1. Load `<artifact_dir>/<feature-slug>/golden-data.json` once at the top of the file.
 2. Loop the `cases[]` array with a parameterized matcher (`it.each` for Jest, `RSpec.shared_examples` or a `each` loop for RSpec).
@@ -82,8 +82,8 @@ end
 
 ## 4: Adversarial / regression goldens
 
-- **Adversarial GDs** (`category: "adversarial"`): Each one already has a corresponding `TC-SEC-AI-NNN` from the test plan. Place the snapshot test in the security suite (`<test_dir>/security/llm/golden/`) and reuse the LLM-gateway mock pattern from §5a.2. The test name MUST include the `LLM0X` ID and the originating finding ID (`SR-NNN` / `F-N`).
-- **Regression GDs** (`category: "regression"`): Each one cites a KB pattern. The snapshot test MUST assert the **fix** behavior (per the KB pattern's resolution), not the original buggy behavior. Include the pattern ID in the test name (e.g., `it 'GD-020 (regression P035) — Dry-contract validation rejects empty title'`).
+- **Adversarial GDs** (`category: "adversarial"`): Each one already has a corresponding `TC-SEC-AI-NNN` from the test plan. Place the snapshot test in the security suite (`<test_dir>/security/llm/golden/`) and reuse the LLM-gateway mock pattern from §5a.2. The test name must include the `LLM0X` ID and the originating finding ID (`SR-NNN` / `F-N`).
+- **Regression GDs** (`category: "regression"`): Each one cites a KB pattern. The snapshot test must assert the **fix** behavior (per the KB pattern's resolution), not the original buggy behavior. Include the pattern ID in the test name (e.g., `it 'GD-020 (regression P035) — Dry-contract validation rejects empty title'`).
 
 ## 5: Coverage check
 

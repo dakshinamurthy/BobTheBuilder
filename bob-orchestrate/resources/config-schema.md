@@ -44,12 +44,12 @@ stack:
   # own language and test framework).
   #
   # Rules:
-  #   * A config MUST use either the single-stack shorthand above OR the
+  #   * A config must use either the single-stack shorthand above OR the
   #     list form below for each role — never both `stack.backend` and
   #     `stack.backends`, and never both `stack.frontend` and
   #     `stack.frontends`. You MAY mix: single backend + multiple
   #     frontends, or vice versa.
-  #   * Every entry in `backends:` / `frontends:` MUST have a unique
+  #   * Every entry in `backends:` / `frontends:` must have a unique
   #     `name` within its role. The name is used as the stack identifier
   #     in `progress.yaml.stacks_in_scope`, in the Source Control table
   #     of `technical-design.md`, and in artifact paths derived per stack.
@@ -163,7 +163,7 @@ pr:
   provider: github          # Currently only "github" is supported. Other values fail-fast at
                             # Phase 9a pre-flight. GitLab / Bitbucket are reserved for v2.
   mcp_server: string        # The MCP server identifier the orchestrator will use for PR-level
-                            # operations (e.g., "github-mcp", "github"). MUST already be configured
+                            # operations (e.g., "github-mcp", "github"). must already be configured
                             # in the user's MCP environment. The orchestrator verifies reachability
                             # and required tool surface (`create_pull_request`, `get_pull_request`,
                             # `update_pull_request`, `add_issue_comment`) before Phase 9a runs.
@@ -405,7 +405,7 @@ pr_plan:                         # Phase 8a output (mirrors `pr-plan.md`).
       repo: /abs/path/to/repo    # Absolute repo path (key into source_control.repos)
       target_branch: main        # From pr.resolved_config.target_branch
       sub_branch: feature/PROJ-1234-some-feature/pr-01
-      stream: A                  # A/B/C/.../misc (from tasks.md grouping)
+      task: T-001                # The task the slice delivers (or misc)
       stack: api                 # Stack name, or "mixed" if the slice spans stacks
       files:                     # Files in this slice (relative to repo root).
         - app/models/recommendation.rb
@@ -430,7 +430,7 @@ pr_sync:                         # Phase 9a output (mirrors `pr-sync.md`).
                                  # completed_with_failures | failed | skipped
   started_at: null
   completed_at: null
-  prs:                           # One entry per slice from pr_plan.prs. `id` MUST match
+  prs:                           # One entry per slice from pr_plan.prs. `id` must match
                                  # pr_plan.prs[].id 1:1 so the two files stay in lockstep.
     - id: PR-01
       url: null                  # https://github.com/<owner>/<repo>/pull/<n> when opened

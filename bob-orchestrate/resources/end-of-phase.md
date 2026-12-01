@@ -37,7 +37,7 @@ The protocol has two mandatory checkpoints between consecutive phases:
 
 > **After Phase 2 (Design), run the Plan Grill first** (see **Plan Grill — End of Planning**). Its answers arrive here as `[Y]` edits to `feature-spec.md`, `technical-design.md` and `prompt.md`.
 
-After each phase that produced or modified an artifact, **the orchestrator MUST explicitly prompt the user** about back-propagation. Show the user a structured prompt — do not skip this even if the phase appears to have been a clean refinement of the spec.
+After each phase that produced or modified an artifact, **the orchestrator must explicitly prompt the user** about back-propagation. Show the user a structured prompt — do not skip this even if the phase appears to have been a clean refinement of the spec.
 
 For phases 2 and later, the upstream-artifact set is everything earlier in the chain in `context.md`. Common cases worth surfacing:
 
@@ -100,7 +100,7 @@ Branch (in every branch below, **when conversation capture is enabled**, append 
 - **[D]** Append a one-line note to `back_propagation.drift_notes` describing what was deferred, then continue. Drift notes are never silent — always shown back to the user at pipeline completion. **When conversation capture is enabled**, also append a `drift_note` entry to this phase's `conversation-<phase>.md` containing the same one-line note (verbatim).
 - **[V]** Show the diff (or summary if no prior version exists), then re-prompt with `[N]/[Y]/[D]`. The `[V]` decision itself is logged as a `back_prop_decision` entry; the eventual N/Y/D answer is logged as a SECOND `back_prop_decision` entry. Both stay in the file — the `[V]` entry documents that the user chose to inspect first.
 
-The orchestrator MUST NOT apply any upstream edits without an explicit user [Y] choice and per-edit approval. Tech-spec → feature-spec back-propagation is always proposal-only; implementation choices never silently rewrite product requirements.
+The orchestrator must not apply any upstream edits without an explicit user [Y] choice and per-edit approval. Tech-spec → feature-spec back-propagation is always proposal-only; implementation choices never silently rewrite product requirements.
 
 ### Step C. Plan-Mode Hand-Off (before the next phase runs)
 
@@ -141,7 +141,7 @@ If the user-approved plan modifies what the next phase consumes (e.g., they said
 
 ### Resume across sessions
 
-If the user resumes the pipeline in a later session and `progress.yaml` shows the most recent completed phase has a `back_propagation.reviewed: false` (or unset), the orchestrator MUST run **Step B** for that phase before launching anything new — back-propagation is a one-time gate that cannot be skipped by quitting and resuming. Step C also runs unconditionally at every resume that has a "next" phase.
+If the user resumes the pipeline in a later session and `progress.yaml` shows the most recent completed phase has a `back_propagation.reviewed: false` (or unset), the orchestrator must run **Step B** for that phase before launching anything new — back-propagation is a one-time gate that cannot be skipped by quitting and resuming. Step C also runs unconditionally at every resume that has a "next" phase.
 
 ## Stale Phases
 
@@ -150,9 +150,9 @@ When Step B applies an upstream edit, the completed downstream phases that read 
 A phase's status in `progress.yaml.phases.<phase>.status` is one of:
 
 - **`completed`** — the phase ran and nothing it reads has been edited since (or the user accepted the edit as-is).
-- **`stale_review_needed`** — the user marked it stale after an upstream edit. The orchestrator MUST re-prompt the user before the next phase runs. Re-running the phase sets it back to `completed`.
+- **`stale_review_needed`** — the user marked it stale after an upstream edit. The orchestrator must re-prompt the user before the next phase runs. Re-running the phase sets it back to `completed`.
 - **`pending` / `skipped` / `in_progress`** — unchanged by this.
 
 Conversation files (`conversation-<phase>.md`), `.sdlc/config.yaml`, `ui-mock.html` and source/test trees never make a phase stale. Edits made outside the orchestrator are not detected; if the user says they edited an artifact by hand, treat it as a Step B `[Y]` edit and run steps 2–3 for it.
 
-The orchestrator MUST NOT re-run stale phases without user confirmation. It lists; the user decides.
+The orchestrator must not re-run stale phases without user confirmation. It lists; the user decides.

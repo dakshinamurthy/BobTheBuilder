@@ -4,7 +4,7 @@
     {
       "name": "plan-pull-requests",
       "menu-code": "PP",
-      "description": "Split an approved feature's changes into byte-sized pull requests (<= ~400 LOC / <= 8 files each), grouped by repo and parallel stream, with cross-PR dependency annotations.",
+      "description": "Split an approved feature's changes into byte-sized pull requests (<= ~400 LOC / <= 8 files each), grouped by repo and task, with dependency annotations and a merge order.",
       "supports-headless": true,
       "phase-name": "delivery",
       "after": ["review-code"],

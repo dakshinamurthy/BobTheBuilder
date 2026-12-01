@@ -22,7 +22,7 @@
 | **Total changed files** | *<count>* |
 | **Total LOC delta** | *<count>* |
 | **Repos covered** | *<count>* |
-| **Streams covered** | *<list>* |
+| **Tasks covered** | *<list>* |
 
 ### Per-Repo Breakdown
 
@@ -30,9 +30,9 @@
 |------------|-----|-------|-----|
 | *`/abs/path/to/repo-a`* | *<count>* | *<count>* | *<count>* |
 
-### Per-Stream Breakdown
+### Per-Task Breakdown
 
-| Stream | PRs | Files | LOC |
+| Task | PRs | Files | LOC |
 |--------|-----|-------|-----|
 | *A* | *<count>* | *<count>* | *<count>* |
 
@@ -65,7 +65,7 @@ graph LR
 | **Repository** | *`/abs/path/to/repo-a`* |
 | **Target branch** | *`main`* |
 | **Sub-branch** | *`feature/PROJ-1234-some-feature/pr-01`* |
-| **Stream** | *`A`* |
+| **Task** | *`T-001`* |
 | **Stack** | *`api`* (single stack) |
 | **Files** | *6* |
 | **Estimated LOC** | *312* |
@@ -89,7 +89,7 @@ graph LR
 | **Repository** | *`/abs/path/to/repo-a`* |
 | **Target branch** | *`main`* |
 | **Sub-branch** | *`feature/PROJ-1234-some-feature/pr-02`* |
-| **Stream** | *`A`* |
+| **Task** | *`T-001`* |
 | **Stack** | *`api`* |
 | **Files** | *4* |
 | **Estimated LOC** | *198* |

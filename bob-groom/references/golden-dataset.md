@@ -2,19 +2,19 @@
 
 Part of `bob-groom`; steps named here without a file are in `../SKILL.md`.
 
-When `ai_driven: true`, write a draft **golden dataset** alongside `prompt.md`. The golden dataset is the canonical reference of *expected inputs and outputs* the feature MUST handle correctly. It is the backbone of eval-driven development: consumed by Phase 2 (design refines schemas), Phase 2b (security review hardens with adversarial cases), Phase 4 (test plan cites every case by ID), Phase 4a (`bob-eval` builds the rubric, judge and splits on it), Phase 7 (implement writes snapshot tests and runs evals against it), and Phase 8 (code review checks the eval report).
+When `ai_driven: true`, write a draft **golden dataset** alongside `prompt.md`. The golden dataset is the canonical reference of *expected inputs and outputs* the feature must handle correctly. It is the backbone of eval-driven development: consumed by Phase 2 (design refines schemas), Phase 2b (security review hardens with adversarial cases), Phase 4 (test plan cites every case by ID), Phase 4a (`bob-eval` builds the rubric, judge and splits on it), Phase 7 (implement writes snapshot tests and runs evals against it), and Phase 8 (code review checks the eval report).
 
 > **Lifecycle**: Groom drafts the dataset; Design refines it once schemas are firm; Security Review adds adversarial cases (one per LLM Top 10 Gap / Risk). Treat groom's output as the **happy-path skeleton plus initial edge / negative / regression seeds**. Adversarial cases will be expanded by Phase 2b — groom only needs to seed the directly-obvious ones.
 
 ## Required categories
 
-Every AI-driven feature MUST have at least one case in **each** category below. If a category genuinely cannot apply, write an explicit one-line statement of why; that statement is carried forward to Phase 2b for review.
+Every AI-driven feature must have at least one case in **each** category below. If a category genuinely cannot apply, write an explicit one-line statement of why; that statement is carried forward to Phase 2b for review.
 
 | Category | Purpose | Min count (groom draft) |
 |---|---|---|
 | **Happy** | Typical successful inputs producing a well-formed output | 2 |
 | **Edge** | Boundary conditions: empty input, max-length, missing optional fields, multi-language, unusual character classes | 2 |
-| **Negative** | Inputs that MUST be rejected or produce a structured refusal (malformed payload, content-class violation, untrusted-source classification) | 2 |
+| **Negative** | Inputs that must be rejected or produce a structured refusal (malformed payload, content-class violation, untrusted-source classification) | 2 |
 | **Adversarial** | Prompt injection (direct + indirect), system-prompt extraction probes, excessive-agency triggers, output-handling escape attempts. Seed at least one per LLM Top 10 callout you raised in §11; Phase 2b will exhaustively expand. | 1+ |
 | **Regression** | Cases derived from KB bug patterns (`fix_knowledge_base.md`) that touch the same code area. | 1 per KB match (or "no KB matches" justification). |
 
@@ -22,7 +22,7 @@ Every AI-driven feature MUST have at least one case in **each** category below. 
 
 ## Per-case structure
 
-Every case MUST capture:
+Every case must capture:
 
 - A stable ID `GD-NNN` (zero-padded, monotonically assigned within the feature, never reused)
 - `category` — one of `happy` / `edge` / `negative` / `adversarial` / `regression`
@@ -31,7 +31,7 @@ Every case MUST capture:
 - `linked_security_callouts` — `SC-NNN` IDs from §11 (only for `adversarial` cases)
 - `linked_kb_patterns` — KB pattern IDs (only for `regression` cases)
 - `inputs` — values that match the placeholders in `prompt.md`'s User Prompt Template (e.g., `{{user_query}}`, `{{retrieved_context}}`)
-- `expected_output_contract` — what the model is contractually obliged to produce. Reference `prompt.md` §Output Contract. For non-deterministic outputs, capture **structural invariants** (required fields, value ranges, forbidden tokens) rather than exact text. If still unresolved at groom time, set `"status": "TBD — design phase"`; Phase 2 (Design) MUST replace TBD entries before completing.
+- `expected_output_contract` — what the model is contractually obliged to produce. Reference `prompt.md` §Output Contract. For non-deterministic outputs, capture **structural invariants** (required fields, value ranges, forbidden tokens) rather than exact text. If still unresolved at groom time, set `"status": "TBD — design phase"`; Phase 2 (Design) must replace TBD entries before completing.
 - `expected_assertions` — concrete assertions the snapshot test will make
 - `reference_output` — optional: one good output, written or approved by the user (never invented by the agent). It anchors the judge and human scorers; leave empty when no single good answer exists
 - `split` — `dev` or `holdout`, assigned in Phase 4a by `bob-eval` (leave unset in groom)
@@ -41,7 +41,7 @@ Every case MUST capture:
 
 ## Companion files (BOTH are required)
 
-Write **two** files in lockstep — they MUST stay synchronized whenever either is edited:
+Write **two** files in lockstep — they must stay synchronized whenever either is edited:
 
 1. `<artifact_dir>/<feature-slug>/golden-data.md` — human-readable. Contains a Coverage Matrix and one section per case. This is what reviewers read.
 2. `<artifact_dir>/<feature-slug>/golden-data.json` — machine-readable. Identical content as JSON. This is what the implement phase's snapshot tests load.

@@ -26,13 +26,19 @@ Find the task. Check that every task in its "Blocked by" list is `done`; if not,
 
 Read only what this task needs: its entry, the test cases and golden cases it links to, the design sections those touch, the security constraints that apply, and `prompt.md` if it calls an LLM. Other tasks' details stay out of context.
 
+**Done when** the task is `in_progress`, all its blockers are `done`, and you've read only what it needs.
+
 ### Step 2: Study the code it touches
 
 Read the files the task lists as likely, and two or three neighbours that do something similar. Confirm where the change really lands; the paths in `tasks.md` are hints. Note the conventions you'll match: structure, naming, error handling, how existing tests are written. When the task's stacks live in a repo the orchestrator marked `action: skipped` in `progress.yaml.source_control.repos`, leave that repo untouched and say so in the report.
 
+**Done when** you know the real files the change lands in and the conventions you'll match, and any skipped repo is noted.
+
 ### Step 3: Agree the seams
 
 List the public interfaces you'll test this task through, each with a line on what it catches and what it misses, and confirm them with the user before writing a test (see **Seams** in `bob-tdd/SKILL.md`). In a headless run, record the seams you chose and why in the report instead.
+
+**Done when** the user confirmed the seams (or, headless, the report says which you chose and why).
 
 ### Step 4: Build it test-first
 
@@ -46,6 +52,8 @@ Read and follow `bob-tdd/SKILL.md` to run the red-green loop until every accepta
 **AI tasks are eval-driven** (the task links `GD-` cases or `C-N` criteria). After the deterministic checks pass in the TDD loop, run `bob-eval` in run mode on the dev split. Below a threshold is red: find the likely cause in the failing cases, make the smallest change (prompt, retrieval, post-processing or code), and run again. Green is every threshold in `evals/eval-plan.md` met on dev with no criterion below the baseline. Never look at or tune on the holdout split. The first AI task builds the harness and records the baseline instead.
 
 A `TODO` is allowed only for something you can't verify or decide: an unconfirmed package or API, a secret still to be provisioned, a product decision the artifacts leave open. Each one goes in the report.
+
+**Done when** every acceptance criterion and linked test case has a test that went red then green, the code has no stubs or placeholder values, every security constraint is applied, and for an AI task the dev-split evals meet the plan's thresholds with nothing below baseline.
 
 ### Step 5: Run the full checks
 
@@ -62,13 +70,17 @@ If the full suite is too slow to run, run the test files for every module you to
 
 If anything fails, read the output, fix the production code, and re-run, up to 3 rounds. A test that existed before this task is the specification: when it fails, your change broke current behaviour, so fix the source. If a test you wrote in this task turns out to contradict the spec, fix the test and say so. If failures remain after 3 rounds, stop and report them with the failure output and what you think needs to change.
 
+**Done when** the type checker or linter and the full suite pass for every touched stack (or the narrower run is stated), or the remaining failures are reported after three fix rounds.
+
 ### Step 6: Check the acceptance criteria
 
 For each acceptance criterion on the task, record where it is met (file and function) or why it isn't. A criterion no code meets is a failure even when every test passes.
 
+**Done when** every criterion is marked met (file and function) or not met (why).
+
 ### Step 7: Record and report
 
-In `tasks.md`, set the task's status to `done` (or leave it `in_progress` with a note if criteria are unmet or tests still fail), and tick the criteria that are met.
+In `tasks.md`, list every file the task changed under the task's **Files changed** (PR planning groups PRs by task from this list), set the task's status to `done` (or leave it `in_progress` with a note if criteria are unmet or tests still fail), and tick the criteria that are met.
 
 Report:
 
@@ -91,6 +103,8 @@ Definition of done (user's):
 Open TODOs: <file:line> — <what needs verifying>
 Next on the frontier: T-NNN, T-NNN
 ```
+
+**Done when** `tasks.md` shows the task's status, ticked criteria and **Files changed**, and the report above is given to the user.
 
 ## Rules
 

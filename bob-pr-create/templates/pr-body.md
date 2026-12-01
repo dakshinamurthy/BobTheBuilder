@@ -4,7 +4,7 @@ PR body template, rendered by bob-pr-create Step 3.2 for every slice.
 Token list (substituted at render time):
   {pr.id}              -> e.g., PR-01
   {pr.title}           -> the final title (post user [E]dit, if any)
-  {pr.stream}          -> the slice's stream (A/B/C/misc)
+  {pr.task}            -> the task the slice delivers (T-NNN, or misc)
   {pr.stack}           -> the slice's stack name or "mixed"
   {pr.files_count}     -> integer
   {pr.loc}             -> integer
@@ -27,7 +27,7 @@ Token list (substituted at render time):
 
 This PR is **slice {pr.id} of {feature.slug}** — a focused, byte-sized portion of a larger feature delivered as a stack of independent PRs targeting `main`. Expected review time: ~{pipeline.review_minutes} minutes.
 
-- **Stream:** {pr.stream}
+- **Task:** {pr.task}
 - **Stack:** {pr.stack}
 - **Size:** {pr.files_count} files / {pr.loc} LOC
 

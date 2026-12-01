@@ -7,7 +7,7 @@ description: Performs a structured security review of a feature against the appr
 
 Independent, design-level security review of a feature. Produces `security-review.md` containing the attack surface, asset inventory, findings (severity + category + suggested mitigation), and an explicit AI / LLM risk assessment for any feature that touches model inputs, model outputs, or AI-generated code.
 
-This phase runs **after** technical design (and any UI mocks) and **before** user flows / test plan, so its findings can shape user flows (auth-fail / abuse paths), test plan (security test cases), TDD (security test generation), implement (secure-by-default code), and code review (security checklist).
+It runs after design and before user flows and the test plan, so its findings shape abuse flows, security test cases, secure-by-default code and the review checklist.
 
 ## Phase Contract
 
@@ -22,55 +22,25 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 
 Every `SC-NNN` callout from groom (§11c) must end up **resolved** (linked to a finding) or **explicitly waived** with a reason (Steps 1 and 8).
 
-## Instructions
+## Steps
 
-### Step 1: Read Context
+### Step 1: Read the context
 
-1. Read `.sdlc/config.yaml` — note auth model, framework, AI providers, secret stores, deployment surface.
-2. Read `feature-spec.md`:
-   - Extract user roles, regulated data, AI / LLM usage, third-party integrations, tenancy model.
-   - Read **§10 — AI-Driven Feature Profile**: note `ai_driven`, AI Surface Kind, provider, model, untrusted-content sources, tool calling, destructive actions, data classification.
-   - Read **§11 — Security Challenge & Callouts**: capture every `SC-NNN` row. Each callout MUST be resolved or explicitly waived in Step 8. Track them in a working list as you walk Steps 4 and 5.
-3. Read `technical-design.md` — extract trust boundaries, API contracts, data flow, persistence, async/queue paths, feature flags, observability.
-4. Read `ui-mock.html` (if present) — note input fields, file uploads, embedded content, links to external systems.
-5. Read `prompt.md` (if `ai_driven: true`):
-   - Treat the system prompt, user prompt template, untrusted-content wrapping, and tool definitions as **Phase 2b's primary AI-surface target**.
-   - Walk every prompt for: instruction leakage, role confusion, missing untrusted-content delimiters, ambiguous refusal instructions, missing output-format constraints, secrets in prompt, customer data in prompt.
-   - For tool definitions, verify least-privilege scopes, server-side schema validation requirements, and human-approval requirements for destructive tools.
-   - Findings here MUST surface in Step 5 (LLM01a–LLM10) **and** in Step 7 hand-off notes as concrete edits to `prompt.md`.
+From config: the auth model, framework, AI providers, secret stores and deployment surface. From the spec: roles, regulated data, AI usage, third-party integrations, tenancy, the §10 AI-Driven Profile, and every `SC-NNN` callout in §11 (keep them on a working list for Steps 4, 5 and 8). From the design: trust boundaries, contracts, data flow, persistence, async paths, flags. From the mock: inputs, uploads, embedded content, external links. For an AI feature, review `prompt.md` as the primary AI target per [references/prompt-review.md](references/prompt-review.md).
 
-**Done when** every `SC-NNN` callout from groom is on your working list and, for an AI feature, every issue found in `prompt.md` is noted for Steps 5 and 7.
+**Done when** every `SC-NNN` callout is on your working list and, for an AI feature, every issue found in `prompt.md` is noted for Steps 5 and 7.
 
-### Step 2: Map the Attack Surface
+### Step 2: Map the attack surface
 
-Produce an explicit attack-surface inventory before scoring threats. For each entry, capture: **entry point**, **who can reach it** (anonymous / tenant user / cross-tenant / admin / internal service / model agent), and **what it can affect** (data store, side effect, downstream service, model invocation).
-
-| Surface | Examples |
-|--------|----------|
-| HTTP / RPC endpoints | New routes, modified routes, webhooks |
-| UI inputs | Forms, search, file upload, rich text, embedded URLs |
-| Background workers | Queues, schedulers, cron, async jobs reading user-controlled data |
-| Data ingestion | Imports, webhooks, third-party syncs |
-| AI / LLM surfaces | Prompts assembled from user data, tool/function calling, retrieval (RAG) sources, agent loops |
-| External services | Third-party APIs, identity providers, payment, storage, mail |
-| Secrets & config | New env vars, secret stores, config files, feature flags |
-| Logs & telemetry | New log events, analytics events, error reports (potential PII / secret leakage) |
+List every entry point with **who can reach it** (anonymous, tenant user, other tenant, admin, internal service, model agent) and **what it can affect** (data, side effects, downstream services, model calls). Cover HTTP/RPC endpoints and webhooks, UI inputs, background workers, data imports, AI surfaces (prompts built from user data, tool calls, retrieval sources, agent loops), external services, secrets and config, and logs and telemetry.
 
 **Done when** every entry point lists who can reach it and what it can affect.
 
-### Step 3: Asset & Trust Boundary Inventory
+### Step 3: Inventory assets and trust boundaries
 
-For each piece of data the feature handles:
+For each piece of data: its classification (public, internal, confidential, restricted), whether it crosses a trust boundary (user → app, app → database, app → third party, app → LLM provider, LLM → tool), where and how long it's stored and who can read it, whether it's logged, and whether it's sent to a model or kept by a provider. Draw the trust-zone diagram (one subgraph per zone) and mark each crossing with its finding or mitigation.
 
-- **Classification**: `public`, `internal`, `confidential`, `restricted` (PII, PCI, PHI, credentials, secrets, model outputs that may contain user data).
-- **Crosses trust boundary?** (user → app, app → db, app → third-party, app → LLM provider, LLM → tool).
-- **Persisted?** Where, how long, who can read it.
-- **Logged?** What ends up in logs / telemetry / error trackers.
-- **Used in prompts / training?** Whether user content is sent to an LLM, retained by the provider, or reused for tuning.
-
-Draw the trust-boundary diagram (Mermaid, one subgraph per trust zone) for every review; mark each crossing with its finding or mitigation.
-
-**Done when** every piece of data has its classification and the boundary, persistence, logging and prompt answers, and the trust-zone diagram marks each crossing with a finding or mitigation.
+**Done when** every piece of data has these answers and every crossing on the diagram is marked.
 
 ### Step 4: Threat Assessment by Category
 
@@ -100,26 +70,22 @@ Only when `ai_driven: true` and `golden-data.{md,json}` exist: add an adversaria
 
 **Done when** every LLM Gap or Risk has an adversarial `GD-NNN` (or a one-line reason none is needed), and `golden-data.md` and `.json` agree.
 
-### Step 7: Hand-Off to Downstream Phases
+### Step 7: Hand-off notes
 
-Emit explicit hand-off notes the orchestrator will pass forward:
+Write explicit notes for each downstream phase:
 
-1. **For `bob-user-flows`**: a list of abuse / failure flows to map (e.g., "anonymous user submits prompt-injection in shared note → assistant tries to read another tenant's data → expected: refusal + audit log").
-2. **For `bob-test-plan`**: an explicit list of **security test cases** (TC-SEC-XXX) including:
-   - Traditional: AuthZ bypass, IDOR per role/tenant, injection (SQL / NoSQL / command / SSRF / open redirect), XSS in every text field rendered, CSRF on every state-changing endpoint, rate-limit enforcement, secret-leak in logs.
-   - **AI / LLM**: direct prompt injection on each LLM-facing input, indirect prompt injection via every untrusted source the model reads, tool-arg schema-violation rejection, system-prompt extraction probe, sensitive-data-in-prompt unit test, slopsquatting check on dependency manifest.
-3. **For `bob-tdd`**: any test fixtures the security cases need (fake malicious payloads, untrusted-content corpora, mocked LLM provider returning crafted output).
-4. **For `bob-implement`**: explicit secure-by-default constraints (e.g., "all outbound URLs MUST go through `httpClient.fetchSafe`", "every LLM call MUST go through `llmGateway.invoke` which enforces token caps and prompt wrapping").
-5. **For `bob-code-review`**: any feature-specific items to add to the security checklist beyond the standard one.
-6. **For the Golden Dataset (`golden-data.{md,json}`)** *(only if `ai_driven: true`)*: list every new or augmented `GD-NNN` case added in Step 6b with its `category`, originating finding ID, and the specific payload / assertion it codifies. If the dataset was missing entirely and could not be backfilled in this review, surface that as an explicit risk note for the Phase 4 (Test Plan) and Phase 7 (Implement) phases to handle.
+- **User flows**: abuse and failure flows to map (e.g. a prompt injection in a shared note tries to read another tenant's data → refusal and audit log).
+- **Test plan**: the `TC-SEC-` cases to adopt: authorisation bypass and IDOR per role and tenant, injection (SQL, NoSQL, command, SSRF, open redirect), XSS in every rendered text field, CSRF on every state-changing endpoint, rate limits, secrets in logs; and for AI features, direct and indirect prompt injection per input and untrusted source, tool-argument schema rejection, system-prompt extraction, sensitive data in prompts, and a dependency registry check (slopsquatting).
+- **Implement**: secure-by-default constraints specific to this feature (e.g. all outbound URLs through the safe HTTP client; every LLM call through the gateway).
+- **TDD**: fixtures the security tests need (malicious payloads, untrusted-content corpora, a mocked LLM returning crafted output).
+- **Code review**: checklist items beyond the standard ones.
+- **Golden dataset** (AI features): each new or changed `GD-NNN` with its category, finding ID and what it asserts; if the dataset is missing and couldn't be backfilled, a coverage-risk note for the test plan and implement phases.
 
 **Done when** each note names the specific downstream artifact it's for; for an AI feature, required `prompt.md` edits are listed under Prompt edits and new `GD-NNN` cases under Golden Dataset, and a missing dataset is flagged as a coverage risk.
 
 ### Step 8: Compile `security-review.md`
 
-Write the report to `<artifact_dir>/<feature-slug>/security-review.md`:
-
-Use the format in [templates/security-review.md](templates/security-review.md).
+Write `<artifact_dir>/<feature-slug>/security-review.md` in the format of [templates/security-review.md](templates/security-review.md).
 
 **Verdict criteria**:
 

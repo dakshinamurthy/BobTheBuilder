@@ -2,7 +2,7 @@
 
 Part of the orchestrator; steps and sections named here without a file are in `../SKILL.md`.
 
-**CRITICAL: Each phase MUST run in its own isolated sandbox.** This prevents instruction pollution — where accumulated skill instructions from prior phases degrade the quality of later phases.
+**Each phase runs in its own isolated sandbox.** This prevents instruction pollution — where accumulated skill instructions from prior phases degrade the quality of later phases.
 
 ### How to Isolate
 
