@@ -1,4 +1,4 @@
-# Review Phases (2b and 8)
+# Review Phases (`security` and `review`)
 
 Part of the orchestrator; steps and sections named here without a file are in `../SKILL.md`.
 

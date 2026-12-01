@@ -34,6 +34,6 @@ Whenever you edit `golden-data.json`, you must update `golden-data.md` to match 
 
 ## 5: Backfill if missing
 
-If `ai_driven: true` was set retroactively (legacy feature) and spec did not produce a golden dataset, generate one now using the structure documented in `bob-spec/references/golden-dataset.md`. Do NOT skip this — Phases 4, 6, and 8 all assume the dataset exists for AI-driven features.
+If `ai_driven: true` was set retroactively (legacy feature) and spec did not produce a golden dataset, generate one now using the structure documented in `bob-spec/references/golden-dataset.md`. Do NOT skip this — `plan`, `build` and `review` all assume the dataset exists for AI-driven features.
 
 If `ai_driven: false`, skip this step entirely (golden datasets are AI-only).

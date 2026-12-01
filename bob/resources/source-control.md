@@ -121,7 +121,7 @@ For each repo `R` in `progress.yaml.source_control.repos` (resolved from Stage 1
 
 6. **`[R]` rename behavior.** If the user picked `[R]`, ask for the replacement branch name, run `git check-ref-format --branch` on it, and re-enter step 3 for this repo only. Renames are recorded per-repo in `progress.yaml.source_control.repos[<R>].branch` — they do NOT mutate the top-level `source_control.branch`, because every other repo still uses the canonical name. The renamed value also shows up in the `Repositories Touched` table.
 
-7. **`[S]` skip behavior.** Mark `action: skipped` for `R`. Phases 7 and 8 must detect this and refuse to write to source/test directories under `R`. If every repo is skipped, abort the pipeline — there is no work to commit.
+7. **`[S]` skip behavior.** Mark `action: skipped` for `R`. `build` and `review` must detect this and refuse to write to source/test directories under `R`. If every repo is skipped, abort the pipeline — there is no work to commit.
 
 ### What downstream phases consume
 

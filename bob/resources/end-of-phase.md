@@ -21,6 +21,7 @@ The protocol has two mandatory checkpoints between consecutive phases:
        completed_at: <ISO timestamp>
        tokens: { ... }                      # from Step 7
        definition_of_done: { ... }          # set by the user; result from loop step 7 (see templates/definition-of-done.md)
+       artifact_versions: { <file>: <sha256> }  # pinned on Approve; see progress-and-costs.md → Artifact Versions
    ```
 
 2. **When conversation capture is enabled**, append a `phase_end` entry to `conversation-<phase>.md` as the final action of Step A. The body summarizes:
@@ -38,19 +39,19 @@ The protocol has two mandatory checkpoints between consecutive phases:
 
 After each phase that produced or modified an artifact, **the orchestrator must explicitly prompt the user** about back-propagation. Show the user a structured prompt — do not skip this even if the phase appears to have been a clean refinement of the spec.
 
-For phases 2 and later, the upstream-artifact set is everything earlier in the chain in `context.md`. Common cases worth surfacing:
+For every phase after `spec`, the upstream-artifact set is every artifact an earlier phase wrote (the phase order is in `../SKILL.md`). Common cases worth surfacing:
 
 | Phase that just ran | Common upstream impact to ask about |
 |---------------------|-------------------------------------|
-| 2 (Technical Design) | Constraints, NFRs, or scope details discovered during design that the **feature spec** does not state. |
-| 2b (Security Review) | Mitigations or hardening rules that should be lifted into **feature spec §11** as accepted callout resolutions, or into **technical design** as binding constraints. AI-driven features: prompt edits to be lifted into `prompt.md`. |
-| 3 (User Flows) | Error states or branches that the **feature spec** did not enumerate. |
-| 4 (Test Plan) | Edge cases or boundary conditions that the **feature spec** / **technical design** assumed away. |
-| 4a (Eval Plan) | Quality criteria the **feature spec** never stated, or output-contract gaps in **prompt.md** / **technical design**. |
-| 5 (Task Breakdown) | Risks, dependencies, or sequencing constraints that the **technical design** glossed over. |
-| 7 (Implement) | Contract-level inconsistencies in the **technical design** revealed by writing tests against it, implementation realities that contradict it (e.g., chosen library APIs differ from the design's pseudo-code), and tasks in **tasks.md** that turned out mis-sliced or mis-blocked. |
-| 8 (Review Code) | Reviewer-flagged design or spec contradictions surfaced by the implementation. |
-| 8a (PR Plan) | A planning constraint discovered during the split (e.g., a file actually belongs to a different task than `tasks.md` claims, or a cross-PR dependency hints that two tasks should have been merged into one). Back-prop targets are **tasks.md** and, rarely, **technical-design.md**. |
+| `design` | Constraints, NFRs, or scope details discovered during design that the **feature spec** does not state. |
+| `security` | Mitigations or hardening rules that should be lifted into **feature spec §11** as accepted callout resolutions, or into **technical design** as binding constraints. AI-driven features: prompt edits to be lifted into `prompt.md`. |
+| `plan` (user flows) | Error states or branches that the **feature spec** did not enumerate. |
+| `plan` (test plan) | Edge cases or boundary conditions that the **feature spec** / **technical design** assumed away. |
+| `eval-plan` | Quality criteria the **feature spec** never stated, or output-contract gaps in **prompt.md** / **technical design**. |
+| `plan` (tasks) | Risks, dependencies, or sequencing constraints that the **technical design** glossed over. |
+| `build` | Contract-level inconsistencies in the **technical design** revealed by writing tests against it, implementation realities that contradict it (e.g., chosen library APIs differ from the design's pseudo-code), and tasks in **tasks.md** that turned out mis-sliced or mis-blocked. |
+| `review` | Reviewer-flagged design or spec contradictions surfaced by the implementation. |
+| `ship` (plan PRs) | A planning constraint discovered during the split (e.g., a file actually belongs to a different task than `tasks.md` claims, or a cross-PR dependency hints that two tasks should have been merged into one). Back-prop targets are **tasks.md** and, rarely, **technical-design.md**. |
 
 For `spec` there is no upstream artifact yet — skip Step B.
 
@@ -138,6 +139,9 @@ If the user-approved plan modifies what the next phase consumes (e.g., they said
 If the user resumes the pipeline in a later session and `progress.yaml` shows the most recent completed phase has a `back_propagation.reviewed: false` (or unset), the orchestrator must run **Step B** for that phase before launching anything new — back-propagation is a one-time gate that cannot be skipped by quitting and resuming. Step C also runs unconditionally at every resume that has a "next" phase.
 
 ## Stale Phases
+
+A phase is also stale when an input it read no longer matches the approved version: its `inputs_read` hash differs from the producing phase's current `artifact_versions` (progress-and-costs.md → Artifact Versions). The plan checkpoint lists these with the others.
+
 
 When Step B applies an upstream edit, the completed downstream phases that read the edited artifact may no longer match it. The orchestrator lists them and the user decides which to mark **stale**. This is the forward companion to back-propagation: backward edits are proposal-only and human-approved, and their forward impact is surfaced, never acted on automatically.
 

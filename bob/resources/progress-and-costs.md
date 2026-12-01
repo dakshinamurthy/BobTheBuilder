@@ -12,7 +12,7 @@ After each phase completes, estimate and record the token usage. This provides v
 3. Calculate cost using the phase's model pricing:
    - Input tokens × input price per 1K tokens
    - Output tokens × output price per 1K tokens
-4. Use the correct model for pricing: `models.thinking` for phases 1-5, `models.generation` for phase 7, `models.review` for phases 2b and 8
+4. Use the correct model for pricing: the model each phase's manifest names (`thinking`, `generation` or `review`)
 
 **Record in `progress.yaml`** under each phase:
 
@@ -128,4 +128,24 @@ When a downstream phase is re-entered after being marked `stale_review_needed`, 
 - `security_callouts` ← count of `SC-NNN` rows in feature-spec §11c
 
 **After security completes**, the orchestrator updates `phases.security.callouts_resolved` with the count of spec callouts addressed in the review's findings table.
+
+## Artifact Versions
+
+Every phase builds on the **approved** version of earlier artifacts, never a draft or a copy that changed afterwards. `progress.yaml` pins each one:
+
+```yaml
+phases:
+  spec:
+    artifact_versions:              # written on Approve, one entry per output file
+      feature-spec.md: 3f9a1c…      # sha256 of the file content
+  design:
+    inputs_read:                    # written when the phase starts, one entry per input artifact
+      feature-spec.md: 3f9a1c…
+```
+
+1. **Pin on approval.** When the user approves a phase, hash each artifact it wrote into `artifact_versions`. An upstream edit applied through back-propagation re-pins the edited file.
+2. **Check before every phase.** Hash each input artifact and compare it with the pinned value. On a mismatch, stop before the phase starts: tell the user which file changed since approval, show the change when version control has it, and ask them to **[R] re-approve** the edit (re-pin it, then mark the phases that read it stale) or **[U] undo** it. Never pass an unpinned version to a phase.
+3. **Record what was read.** Write the hashes passed into the phase as `inputs_read`. A completed phase whose `inputs_read` no longer matches the current pins is stale and is listed at the next plan checkpoint.
+
+`config.yaml`, conversation logs and source or test files are not pinned.
 

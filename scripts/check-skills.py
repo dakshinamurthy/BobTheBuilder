@@ -79,6 +79,9 @@ for f in MDS:
         for word in BANNED:
             if re.search(r"(?<![a-z])" + re.escape(word) + r"(?![a-z])", low):
                 fail(f"{f}: banned term '{word}'")
+        # Phases are named (spec, design, build…), never numbered
+        for m in re.finditer(r"\bPhases? [0-9]+[ab]?\b|\b(?:2b|6a|8a|9a)\b", text):
+            fail(f"{f}: numbered phase '{m.group(0)}'; use the phase key")
 
 # 4. Every reference/resource/template file in a skill is pointed at from that skill
 for f in glob.glob("bob*/references/*.md") + glob.glob("bob*/resources/*.md") + glob.glob("bob*/templates/*"):

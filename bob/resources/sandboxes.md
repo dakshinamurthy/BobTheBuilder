@@ -14,7 +14,7 @@ The subagent has NO prior context. The orchestrator MUST provide everything it n
 
 1. **The skill instructions**: Read the phase's `SKILL.md` and include its full content in the prompt
 2. **The config**: Include the full `.sdlc/config.yaml` content
-3. **Prior artifacts**: Include the full content of all completed artifacts this phase needs (its manifest's `inputs`)
+3. **Prior artifacts**: Include the full content of all completed artifacts this phase needs (its manifest's `inputs`), and only their approved versions: check each against its pinned hash first and record what was passed (progress-and-costs.md → Artifact Versions)
 4. **Knowledge base context**: Include the relevant KB files for this phase (see `resources/knowledge-base.md`)
 5. **The goal brief**, at the top of the prompt, so the outcome can be measured and corrected:
    - **Goal**: one sentence naming the single outcome and its artifact path ("Write `tasks.md` at <path>, splitting the design into vertical slices").
