@@ -99,6 +99,13 @@ Errors: *status → when → what the UI shows.*
 
 *Components and state to add or change, and the pattern each follows (file path). Loading, empty and error states.*
 
+## Architecture Changes
+
+*The change this feature makes to `docs/architecture.md` (modules, allowed dependencies, data stores, boundaries), as a diff, and the ADRs it adds or supersedes. "None" is a valid answer. Rules: `templates/architecture-records.md` in BoB.*
+
+| ADR | Decision | From Decision Log | Supersedes |
+|-----|----------|-------------------|------------|
+
 ## Security, Reliability, Performance (MVP only)
 
 | Area | What the MVP does |

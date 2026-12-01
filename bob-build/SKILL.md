@@ -80,7 +80,7 @@ For each acceptance criterion on the task, record where it is met (file and func
 
 ### Step 7: Record and report
 
-In `tasks.md`, list every file the task changed under the task's **Files changed** (PR planning groups PRs by task from this list), set the task's status to `done` (or leave it `in_progress` with a note if criteria are unmet or tests still fail), and tick the criteria that are met.
+When this task lands code that the design's **Architecture Changes** describe (a new module, dependency or data store), apply that part of the diff to `docs/architecture.md` in the same change, and nothing beyond it; a needed change the design didn't name goes to the user as a back-propagation proposal. Then, in `tasks.md`, list every file the task changed under the task's **Files changed** (PR planning groups PRs by task from this list), set the task's status to `done` (or leave it `in_progress` with a note if criteria are unmet or tests still fail), and tick the criteria that are met.
 
 Report:
 
@@ -104,7 +104,7 @@ Open TODOs: <file:line> — <what needs verifying>
 Next on the frontier: T-NNN, T-NNN
 ```
 
-**Done when** `tasks.md` shows the task's status, ticked criteria and **Files changed**, and the report above is given to the user.
+**Done when** `tasks.md` shows the task's status, ticked criteria and **Files changed**, `docs/architecture.md` matches the code this task added, and the report above is given to the user.
 
 ## Rules
 

@@ -72,6 +72,10 @@ stack:
       source_dirs: string[]
       test_dir: string
 
+architecture:               # Optional; project-wide records (templates/architecture-records.md)
+  adr_dir: string           # default docs/adr/
+  map: string               # default docs/architecture.md
+
 templates:
   design: string            # Optional design template path relative to bob.module_path (e.g. templates/design-template.md).
                             # Omit to use bob-design/templates/technical-design.md.

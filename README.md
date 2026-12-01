@@ -49,7 +49,7 @@ This repository holds BoB's **skills** (`bob`, `bob-*`) and shared **templates**
 
 ## What You Get
 
-BoB is ten phase skills, one interview skill, and one orchestrator. Each skill works on its own; `bob` chains them with your definition of done and an approval gate at every step.
+BoB is nine phase skills, two companion skills (grill and explain), and one orchestrator. Each skill works on its own; `bob` chains them with your definition of done and an approval gate at every step.
 
 | Phase | Skill | Output |
 |---|---|---|
@@ -67,6 +67,7 @@ BoB is ten phase skills, one interview skill, and one orchestrator. Each skill w
 |---|---|---|
 | Orchestrator | `bob` | Run or resume a whole feature; says which skill fits a single job |
 | Interview | `bob-grill` | Stress-test any plan (design runs it automatically) |
+| Explain | `bob-explain` | Understand code by being questioned on it; saves a how-it-works note |
 
 Each skill's `manifest.json` is its contract: its inputs, outputs, the phase it follows, the model that runs it, and whether it's AI-only.
 
@@ -87,6 +88,7 @@ Security is woven through the pipeline rather than tacked on at the end:
 | **`bob/`** | Orchestrator; **`resources/config-schema.md`** describes `.sdlc/config.yaml`. |
 | **`bob-spec/`** … **`bob-ship/`** | Phase skills: `SKILL.md`, `manifest.json` (the contract), `references/` and `templates/` where needed. |
 | **`bob-grill/`** | Interview skill (adapted from Matt Pocock's MIT-licensed `grilling`). |
+| **`bob-explain/`** | Code-understanding skill: questions you on an area of code and saves a cited note. |
 | **`scripts/check-skills.py`** | Structural checks for the skills; CI runs it on every push. |
 | **`templates/`** | Shared design template(s); paths in config are relative to **`bob.module_path`**. |
 | **`SAMPLE_USAGE.md`** | Walkthrough prompts and expected artifacts. |
@@ -273,6 +275,7 @@ Keep the knowledge base to what the code can't tell an agent: unwritten conventi
 | Review a branch | `bob-review` |
 | Open PRs (and GitHub issues) | `bob-ship` |
 | Stress-test any plan | `bob-grill` |
+| Understand code an agent wrote | `bob-explain` |
 
 ## Outputs and Project Layout
 
@@ -333,6 +336,15 @@ Team-wide starting points can live in `.sdlc/config.yaml` under `definition_of_d
 ## Design Grill
 
 Before the design records any decision, `bob-design` runs `bob-grill`, BoB's own copy of Matt Pocock's grilling skill (MIT; see `bob-grill/LICENSE`), so nothing needs installing. It questions you in rounds, each question with a recommended answer, until every decision the implementation depends on is settled: data, API and error behaviour, limits, naming, rollout, cross-stack contracts, AI behaviour, and any gaps in the spec. Facts come from the code; only decisions come to you. Spec changes it surfaces are shown as diffs for your approval. Skip it for a feature by saying so. You can also run `bob-grill` on its own to stress-test any plan.
+
+## Architecture Records
+
+Feature artifacts describe one change; two project-wide records describe the whole system and outlive every feature, in your project's `docs/`:
+
+- **ADRs** (`docs/adr/NNNN-*.md`): design promotes every lasting decision (stack, storage, module boundaries, data formats, dependencies, security stances) from its Decision Log. Accepted ADRs are never edited; a later feature supersedes them explicitly, and the grill flags any answer that would contradict one.
+- **Architecture map** (`docs/architecture.md`): modules, what each owns, allowed dependencies, data flow and stores. Design proposes the change a feature needs, build applies exactly that as the code lands, and review fails code that adds a module, dependency or store the map doesn't show.
+
+Rules: [`templates/architecture-records.md`](templates/architecture-records.md).
 
 ## Phase Boundary Protocol
 

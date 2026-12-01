@@ -1,0 +1,13 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "explain",
+      "menu-code": "EX",
+      "description": "Socratic walkthrough of an area of the code: traces it with citations, has the user predict and explain behaviour, proves answers by running things, and saves a short how-it-works note.",
+      "supports-headless": false,
+      "phase-name": "anytime",
+      "is-required": false
+    }
+  ]
+}

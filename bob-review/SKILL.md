@@ -14,6 +14,7 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 ## Inputs
 
 - `feature-spec.md`, `technical-design.md`, `security-review.md`, `user-flows.md`, `test-plan.md`, `tasks.md`
+- `docs/architecture.md` and the accepted ADRs in `docs/adr/`
 - The files the feature changed (the feature-branch diff in each non-skipped repo), grouped by stack
 - The latest `verify/<run-id>/report.md`: review only a build whose CI, launch and smoke-flow gates are green or whose red gate the user accepted; otherwise say so in the verdict
 - AI features only: `golden-data.{md,json}`, `evals/eval-plan.md`, `evals/eval-report.md`
@@ -41,7 +42,9 @@ Take every source and test file the feature changed: the feature-branch diff in 
 
 Launch a read-only sub-agent on `models.review` with the changed files, the artifacts, and the full text of [references/test-checklist.md](references/test-checklist.md) and [references/implementation-checklist.md](references/implementation-checklist.md) (it can't read them otherwise). It applies the test checklist to the tests (coverage, assertion quality, seams, independence, security tests, golden-dataset and eval results) and the implementation checklist to the code (completeness, correctness, design alignment, traditional and AI/LLM security, performance, conventions, scope).
 
-**Done when** every checklist section has a result, and every finding has a severity, a `Stack:` field, the file and line, and the rule or artifact line it breaks.
+Then check the architecture yourself against `templates/architecture-records.md` in BoB: every module, dependency and data store the code adds appears in `docs/architecture.md`; every map edit was proposed in the design's **Architecture Changes**; and no change contradicts an accepted ADR. A gap is a **Major** finding; contradicting an ADR without superseding it is **Critical**.
+
+**Done when** the architecture check has a result, every checklist section has a result, and every finding has a severity, a `Stack:` field, the file and line, and the rule or artifact line it breaks.
 
 ### Step 4: Review the review
 

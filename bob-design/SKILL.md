@@ -27,9 +27,9 @@ Read the approved spec, `.sdlc/config.yaml`, and the design template: the path i
 
 ### Step 2: Research the codebase
 
-Find two or three existing features like this one and read them; find the modules, data models and components the feature will connect to; read one or two existing tests to see how this code is tested.
+Read the project's architecture records first (`templates/architecture-records.md` in BoB): `docs/architecture.md` and every accepted ADR. Then find two or three existing features like this one and read them; find the modules, data models and components the feature will connect to; read one or two existing tests to see how this code is tested.
 
-**Done when** each area the feature touches has a real file path and the pattern it follows written down. Every later claim about the codebase cites one of them.
+**Done when** you've listed the accepted ADRs and map modules this feature touches (or noted that the records don't exist yet), and each area the feature touches has a real file path and the pattern it follows written down. Every later claim about the codebase cites one of them.
 
 ### Step 3: Challenge the spec
 
@@ -45,13 +45,13 @@ Hold the spec against what the code actually does:
 
 Before recording any decision, run `bob-grill` with the user (invoke the skill; where skills can't be invoked, read and follow `bob-grill/SKILL.md`). Seed its design tree from [references/grill-seeds.md](references/grill-seeds.md) and the open questions from Step 3. Bring a recommended answer to every question, choosing what gets a correct, secure MVP working soonest and preferring patterns the codebase already uses (cite the file or pattern ID). Look up facts yourself; only decisions go to the user. The grill needs the user turn by turn, so it runs in the main conversation. The user can skip it only by saying so; record that and why.
 
-Then record every settled decision in the **Decision Log** (chosen, rejected alternative, why), including the "obvious" ones. Anything still undecided becomes an open question with an owner. When an answer changes the spec, propose the edit to `feature-spec.md` as a diff for the user's approval. Log each grill round (questions and verbatim answers) as a `grill` entry in `conversation-design.md` when conversation capture is on.
+When a recommended answer would contradict an accepted ADR, say so in the question and offer two answers: keep the ADR, or supersede it (and why). Then record every settled decision in the **Decision Log** (chosen, rejected alternative, why), including the "obvious" ones. Anything still undecided becomes an open question with an owner. When an answer changes the spec, propose the edit to `feature-spec.md` as a diff for the user's approval. Log each grill round (questions and verbatim answers) as a `grill` entry in `conversation-design.md` when conversation capture is on.
 
 **Done when** the grill's frontier is empty and the user confirmed shared understanding (or explicitly skipped it), every decision the implementation depends on is in the Decision Log, a junior engineer could build the MVP without making an unwritten decision, every open question names its owner and the task it blocks, and any spec changes were approved.
 
 ### Step 5: Write the technical design
 
-Write `<artifact_dir>/<feature-slug>/technical-design.md`, most important first: TL;DR and MVP Scope; Decision Log and open questions; How It Works (one paragraph, the system-context and primary sequence diagrams); Changes by Layer (data model with types, defaults and migration; API contracts with request, response, errors and what the UI shows for each; backend and frontend changes citing the files they touch or copy); Security, Reliability, Performance at MVP depth; Testing Approach; Rollout.
+Write `<artifact_dir>/<feature-slug>/technical-design.md`, most important first: TL;DR and MVP Scope; Decision Log and open questions; How It Works (one paragraph, the system-context and primary sequence diagrams); Changes by Layer (data model with types, defaults and migration; API contracts with request, response, errors and what the UI shows for each; backend and frontend changes citing the files they touch or copy); Architecture Changes (the diff to `docs/architecture.md` and the ADRs this design will add or supersede); Security, Reliability, Performance at MVP depth; Testing Approach; Rollout.
 
 Keep it MVP-sized. Add no service, dependency, analytics event, dashboard, alert, cache, queue or vendor unless the spec needs it for the MVP; use the project's existing logging and metrics; put the rest under "Deferred". Give numbers only where MVP correctness depends on them (an input limit, a timeout). Security is never deferred: authentication, authorisation, input validation and data protection are always in the MVP. Past about 3,000 words, cut detail rather than decisions, moving long schemas to an appendix.
 
@@ -74,3 +74,10 @@ Fill the **Source Control** section from the orchestrator's `proposed_branch_nam
 For each configured stack, it's in scope when a change in Step 5 lands in its `source_dirs`. Fill **Stacks in Scope** with one row per in-scope stack (name, role, language and framework, why) and list the rest in one line with a reason. If no stack is in scope, ask whether the design is incomplete or the stack configuration is missing something.
 
 **Done when** at least one stack is in scope and every name matches a configured stack's `name:` exactly; the orchestrator copies these names to `progress.yaml.stacks_in_scope`.
+
+### Step 9: Promote lasting decisions to ADRs
+
+Once the user approves the design, write an ADR in `docs/adr/` for each Decision Log entry that earns one under the rules in `templates/architecture-records.md` (the stack, storage, module boundaries, data formats, external dependencies, security stances), linking back to its `D-N`. Mark any ADR this design supersedes. Create `docs/architecture.md` from the template's outline if it doesn't exist yet, describing the system as the design leaves it; otherwise leave the map alone, since build applies the **Architecture Changes** diff as the code lands.
+
+**Done when** every lasting decision has an accepted ADR that links to its `D-N`, every superseded ADR says so, the user has seen the list, and `docs/architecture.md` exists.
+
