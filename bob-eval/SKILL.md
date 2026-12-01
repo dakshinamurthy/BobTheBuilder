@@ -11,8 +11,8 @@ Three modes, each callable on its own:
 
 | Mode | When | Produces |
 |------|------|----------|
-| **plan** | Phase 4a, after the test plan, when `ai_driven: true` | `evals/eval-plan.md`, `evals/rubric.json`, `evals/judge-prompt.md` |
-| **run** | During Phase 7 for every task touching the AI surface, and before Phase 8 | `evals/runs/<run-id>.jsonl`, `evals/eval-report.md` |
+| **plan** | `eval-plan`, after the test plan, when `ai_driven: true` | `evals/eval-plan.md`, `evals/rubric.json`, `evals/judge-prompt.md` |
+| **run** | During `build` for every task touching the AI surface, and before `review` | `evals/runs/<run-id>.jsonl`, `evals/eval-report.md` |
 | **calibrate** | After the first run, then on the sample the plan sets | `evals/hitl/<run-id>.md`, judge–human agreement in the report |
 
 All paths are under `<artifact_dir>/<feature-slug>/`. When `ai_driven: false`, there's nothing to do here: the feature's tests are its evals.
@@ -41,7 +41,7 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 ## Inputs
 
 - `feature-spec.md` (requirements, AI Surface Profile), `prompt.md`, `technical-design.md` (output contract)
-- `golden-data.json` / `.md` (drafted in groom, refined in design, hardened in security review)
+- `golden-data.json` / `.md` (drafted in spec, refined in design, hardened in security review)
 - `security-review.md` (adversarial expectations), `test-plan.md` (cases citing `GD-NNN`)
 - `.sdlc/config.yaml`: `models.review` (the judge model), the `evals:` block if present
 

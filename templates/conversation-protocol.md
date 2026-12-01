@@ -2,7 +2,7 @@
 
 The single source of truth for how per-phase conversation logs are written under `.sdlc/<feature>/conversation-<phase>.md`.
 
-This file is referenced by `bob-orchestrate/SKILL.md` and is also injected verbatim into every sandbox prompt the orchestrator launches, so the in-sandbox subagent reads identical instructions on every invocation.
+This file is referenced by `bob/SKILL.md` and is also injected verbatim into every sandbox prompt the orchestrator launches, so the in-sandbox subagent reads identical instructions on every invocation.
 
 ---
 
@@ -22,17 +22,15 @@ One file per phase, named to match the `progress.yaml` phase key:
 
 | Phase | Conversation file |
 |---|---|
-| Phase 1 — Groom | `conversation-groom.md` |
-| Phase 2 — Technical Design | `conversation-design.md` |
-| Phase 2b — Security Review | `conversation-security-review.md` |
-| Phase 3 — User Flows | `conversation-user-flows.md` |
-| Phase 4 — Test Plan | `conversation-test-plan.md` |
-| Phase 5 — Task Breakdown | `conversation-task-breakdown.md` |
-| Phase 7 — Implement | `conversation-implement.md` |
-| Phase 8 — Review Code | `conversation-review-code.md` |
-| Phase 8a — PR Plan | `conversation-pr-plan.md` |
-| Phase 9 — GitHub Issue Sync (optional) | `conversation-issue-sync.md` |
-| Phase 9a — PR Create | `conversation-pr-create.md` |
+| `spec` | `conversation-spec.md` |
+| `design` | `conversation-design.md` |
+| `security` | `conversation-security.md` |
+| `plan` | `conversation-plan.md` |
+| `eval-plan` | `conversation-eval-plan.md` |
+| `build` | `conversation-build.md` |
+| `verify` | `conversation-verify.md` |
+| `review` | `conversation-review.md` |
+| `ship` | `conversation-ship.md` |
 
 ## Append-only invariant
 
@@ -106,7 +104,7 @@ Closed set. Writers must use exactly one of these `event-type` values; if a futu
 | `subagent_question` | Subagent | Subagent | The in-sandbox phase agent asks the user a clarifying question. |
 | `user_answer` | User | Subagent | The user replies to a `subagent_question`. The subagent records the verbatim answer. |
 | `subagent_summary` | Subagent | Subagent | Final summary the subagent emits before returning control to the orchestrator. Always exactly one per phase run. |
-| `grill` | User | Orchestrator | One per `bob-grill` round during Phase 2 design (in `conversation-design.md`): the questions asked and the user's answers verbatim. |
+| `grill` | User | Orchestrator | One per `bob-grill` round during `design` design (in `conversation-design.md`): the questions asked and the user's answers verbatim. |
 | `dod_check` | User | Orchestrator | Phase Execution Loop step 7: the per-item DoD report and the user's confirmations or waivers. Always before `approval`. |
 | `approval` | User | Orchestrator | Phase Execution Loop step 8 — the user picks Approve / Request Changes / Skip / Stop. |
 | `change_request` | User | Orchestrator | Free-text feedback when the user picks Request Changes. Always immediately follows an `approval` entry whose body is `Decision: Request Changes`. |
@@ -156,14 +154,14 @@ When `conversation_capture.enabled: true` (the default), the orchestrator must i
 >
 > Do NOT modify any entry written before you, and do NOT touch entries with speaker `User` or `Orchestrator`. Append-only.
 >
-> Use `<phase-key>` literally — for the design phase use `Subagent (design)`, for security-review use `Subagent (security-review)`, for PR Plan use `Subagent (pr-plan)`, etc. Phase 9a (PR Create) is orchestrator-driven and has no subagent — every entry in `conversation-pr-create.md` is written by the orchestrator.
+> Use `<phase-key>` literally — for the design phase use `Subagent (design)`, for security-review use `Subagent (security-review)`, for PR Plan use `Subagent (pr-plan)`, etc. `ship` (open PRs) is orchestrator-driven and has no subagent — every entry in `conversation-pr-create.md` is written by the orchestrator.
 
 ## Worked example — one full phase, end to end
 
 Below is what `conversation-design.md` looks like after the design phase has run to completion, with one round of clarification, an Approve verdict, and no back-propagation.
 
 ```markdown
-# Conversation Log — Technical Design (Phase 2)
+# Conversation Log — Technical Design (`design`)
 
 > Feature: multi-item-podcast
 > Phase: design
@@ -177,13 +175,13 @@ Below is what `conversation-design.md` looks like after the design phase has run
 
 ## 2026-05-05T08:22:14Z · Orchestrator · phase_start
 
-Phase 2 (Technical Design) starting. Model: claude-4-opus. Skill: bob-design. Inputs: feature-spec.md, prompt.md.
+`design` starting. Model: claude-4-opus. Skill: bob-design. Inputs: feature-spec.md, prompt.md.
 
 ---
 
 ## 2026-05-05T08:22:18Z · Orchestrator · plan_mode
 
-User reviewed the plan for Phase 2 in Plan Mode and confirmed:
+User reviewed the plan for `design` in Plan Mode and confirmed:
 - Inputs: feature-spec.md (449 lines), prompt.md (407 lines)
 - Output: technical-design.md
 - Model: claude-4-opus (models.thinking)
@@ -221,7 +219,7 @@ Wrote `technical-design.md` (552 lines). Highlights:
 - Rate limiting via gateway token-bucket per user direction at 08:24:15Z.
 - 4 alternatives with rationale for the cache backend; final pick deferred to ADR-014 (open item).
 - Cites `validators.rb:200` for the `MULTI_ITEM_PODCAST_MAX_PAGES = 100` constant.
-- All 8 SC-NNN callouts from groom carried forward as design constraints.
+- All 8 SC-NNN callouts from spec carried forward as design constraints.
 
 Open items for downstream phases:
 - ADR-014 (cache backend) is still open; security-review can read this before deciding F-IDs.

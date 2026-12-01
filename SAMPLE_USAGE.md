@@ -14,17 +14,16 @@ Feature idea: add a "stale draft reminder" that notifies document owners when dr
 
 Every step below starts by asking for your **definition of done** for that phase (what has to be true for you to accept it) and ends by checking each item before you approve. Have it ready; the agent won't write it for you.
 
-## Quick Run (Persona-Based)
+## Quick Run (one skill per step)
 
-### 1) Groom the feature
+### 1) Spec the feature
 
 Invoke:
 
 ```text
-bob-pm
+bob-spec
 ```
 
-Select: `GF`
 
 Example input to provide:
 
@@ -47,10 +46,9 @@ What to review before moving on:
 Invoke:
 
 ```text
-bob-architect
+bob-design
 ```
 
-Select: `DF`
 
 Expected artifact:
 
@@ -64,15 +62,14 @@ What to review:
 
 The design step grills you before it records decisions: answer each round (every question has a recommended answer; "yes" accepts it) until nothing is left open, and approve any spec edits it proposes.
 
-### 3) Map user flows
+### 3) Plan, stage 1: map user flows
 
 Invoke:
 
 ```text
-bob-architect
+bob-plan
 ```
 
-Select: `UF`
 
 Expected artifact:
 
@@ -84,15 +81,14 @@ What to review:
 - alternative/error flows (email failure, snooze path)
 - requirement traceability
 
-### 4) Build test plan
+### 4) Plan, stage 2: test plan (same `bob-plan` run)
 
 Invoke:
 
 ```text
-bob-pm
+bob-plan
 ```
 
-Select: `TP`
 
 Expected artifact:
 
@@ -104,15 +100,14 @@ What to review:
 - priority levels (P0/P1/P2)
 - IDs like `TC-001`, `TC-002` for traceability
 
-### 5) Break down tasks
+### 5) Plan, stage 3: tasks (same `bob-plan` run)
 
 Invoke:
 
 ```text
-bob-architect
+bob-plan
 ```
 
-Select: `TB`
 
 Expected artifact:
 
@@ -129,10 +124,9 @@ What to review:
 Invoke:
 
 ```text
-bob-dev
+bob-build
 ```
 
-Select: `IM`
 
 The skill takes the first task whose blockers are done, proposes the seams it will test through, and waits for your OK. Then it builds the task one failing test at a time.
 
@@ -141,17 +135,16 @@ Expected output:
 - tests and source files for that task in your project directories, with the full suite passing
 - the task marked `done` in `.sdlc/stale-draft-reminders/tasks.md`, with its acceptance criteria ticked
 
-Review and commit the slice, then select `IM` again (ideally in a fresh session) for the next task. Repeat until every task is done.
+Review and commit the slice, then run `bob-build` again (ideally in a fresh session) for the next task. Repeat until every task is done.
 
 ### 7) Verify the prototype
 
 Invoke:
 
 ```text
-bob-dev
+bob-verify
 ```
 
-Select: `VP`
 
 The first time, BoB asks for the command that starts your app (for example `bin/dev`), a URL that answers when it's ready, and the base URL. It confirms the smoke-flow steps with you, then:
 
@@ -168,10 +161,9 @@ Expected artifact:
 Invoke:
 
 ```text
-bob-dev
+bob-review
 ```
 
-Select: `RC`
 
 Expected artifact:
 
@@ -182,7 +174,7 @@ Expected artifact:
 You can run the full lifecycle via orchestrator:
 
 ```text
-bob-orchestrate
+bob
 ```
 
 Then provide:
@@ -208,7 +200,7 @@ Start SDLC for "stale draft reminders".
 
 ## How Resume Works
 
-If you stop after any phase, run the same persona/workflow again. BoB uses `progress.yaml` to continue from the latest completed step.
+If you stop after any phase, run `bob` (or the same skill) again. BoB uses `progress.yaml` to continue from the latest completed step.
 
 ## Common Operator Pattern
 

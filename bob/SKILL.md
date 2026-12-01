@@ -1,0 +1,102 @@
+---
+name: bob
+description: BoB, the feature builder - runs a feature from idea to verified, reviewed code (and optionally PRs), phase by phase, with the user's definition of done and approval at every step, and says which BoB skill to use for a single job. Use when the user says "start a feature", "run BoB", "resume the feature", or asks which BoB skill fits.
+---
+
+# BoB
+
+BoB takes a feature from idea to a working, verified, reviewed MVP. This skill chains the phase skills, keeps `progress.yaml` as the auditable record of the run, and, when the user only wants one job done, points them at the right skill.
+
+```mermaid
+flowchart LR
+    SP[spec] --> DS[design, with grill] --> SR[security] --> PL[plan]
+    PL --> EP[eval-plan, AI only] --> BD[build, per task]
+    PL --> BD
+    BD --> V[verify] --> RV[review] --> SH[ship, optional]
+```
+
+*Caption: the phases in order; every arrow passes the user's definition of done and an approval gate.*
+
+## Skills
+
+| Phase | Skill | Use it on its own to… |
+|-------|-------|-----------------------|
+| spec | `bob-spec` | turn an idea, doc or ticket into an MVP-scoped spec |
+| design | `bob-design` | get a decision-complete technical design (it runs `bob-grill`) |
+| security | `bob-security` | review a design for traditional and AI security risks |
+| plan | `bob-plan` | map user flows, write a test plan, split work into tasks |
+| eval-plan | `bob-eval` | plan, run or calibrate evals for an AI feature |
+| build | `bob-build` | build one task test-first |
+| verify | `bob-verify` | prove a build: CI green, app up, smoke flow passing |
+| review | `bob-review` | independently review a branch's tests and code |
+| ship | `bob-ship` | plan PRs, publish GitHub issues, open PRs |
+| — | `bob-grill` | stress-test any plan by interview |
+
+Each skill's `bmad-manifest.json` is its contract: what it reads (`inputs`), writes (`outputs`), which phase it follows (`after`), which model runs it (`model`), whether it's AI-only, and where it runs (`runs`: a sandbox, one sandbox per task, or the main conversation). This skill reads those manifests; it holds no per-phase rules of its own.
+
+## Setup
+
+1. **Project**: the cwd when it has `.sdlc/config.yaml`; otherwise create the config with the user from [resources/config-schema.md](resources/config-schema.md).
+2. **BoB path**: `bob.module_path` (older configs use `sda.module_path`); skills and templates resolve from there ([resources/paths.md](resources/paths.md)).
+3. **Feature**: ask what to build and keep the user's words verbatim.
+4. **Feature folder**: create `<artifact_dir>/<feature-slug>/`, `progress.yaml`, and (conversation capture on by default) the per-phase logs ([resources/conversation-capture.md](resources/conversation-capture.md)).
+5. **Stacks**: normalise `stack:` into `progress.yaml.stacks` ([resources/stacks.md](resources/stacks.md)).
+6. **Resume**: continue from the first phase not `completed`; migrate older runs per [resources/legacy.md](resources/legacy.md). A phase whose back-propagation review never finished gets it first.
+
+**Done when** the config, feature folder and stacks are recorded and the user knows which phase is next.
+
+## Phase Loop
+
+For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is true):
+
+1. **Announce** the phase, its skill and model (from the manifest), and its outputs.
+2. **Definition of done (blocking)**: the phase doesn't start until the user's DoD, or their explicit waiver, is in `progress.yaml.phases.<phase>.definition_of_done` (`templates/definition-of-done.md` §1). Never draft its items.
+3. **Pre-flight**: run the orchestration that belongs between phases in [resources/preflight.md](resources/preflight.md): choosing the branch before `design`, creating it before `build`, and the delivery gates before `ship`.
+4. **Run the skill** where its manifest says: in a fresh sandbox given exactly its declared `inputs`, the config, the matching knowledge-base entries and the user's DoD ([resources/sandboxes.md](resources/sandboxes.md)); or in the main conversation when it needs the user turn by turn (`design`, `verify`, `ship`). For an AI feature, pass `prompt.md` to every phase after `spec`.
+5. **Present** the result, opening with its TL;DR, and estimate the cost ([resources/progress-and-costs.md](resources/progress-and-costs.md)).
+6. **Check the DoD** item by item (met with evidence, not met, or for the user to check).
+7. **Approve**: Approve / Request Changes / Skip / Stop; Approve only when every DoD item is met, confirmed or waived.
+8. **End of phase**: persist the outcome, ask whether this phase revealed changes to earlier artifacts (proposed as diffs, never applied silently), mark affected phases stale if the user agrees, and plan the next phase with the user, collecting its DoD ([resources/end-of-phase.md](resources/end-of-phase.md)). `security` and `review` also follow [resources/review-phases.md](resources/review-phases.md).
+
+**Done when** the phase is `completed` or `skipped` with its DoD result, approval and back-propagation decision recorded, and the next phase's plan is confirmed.
+
+## Build, Verify and Evals
+
+`build` runs one task at a time, each in a fresh sandbox holding only that task's context:
+
+1. **Next task**: the lowest-numbered `pending` task whose blockers are all `done` (or one the user picks from that frontier); record it as `phases.build.current_task`.
+2. **Run `bob-build`** for it. The DoD the user set for `build` applies to every task.
+3. **Per-task gate**: show the task report with each DoD item; Approve, Request changes (re-run with the feedback) or Stop. On Approve record the task and suggest committing the slice. A task left `incomplete` stays `in_progress`; the user chooses to re-run, edit upstream, or stop, and tasks it blocks wait.
+4. **AI features**: after the harness task's baseline run, calibrate the judge with `bob-eval` before trusting its scores; later AI tasks show their eval results and any `prompt.md` change at the gate. When every task is done, run the holdout once; its release gate must pass or the user accepts the gap (`progress.yaml.evals.release_decision`).
+5. **Verify**: run `bob-verify` when the tasks are done (and after each task when `verify.per_task: true`). `build` completes only on a run where CI, launch and smoke flow are all green, or the user explicitly accepts a red gate. A red gate re-opens the task that owns it.
+
+**Done when** every task is `done`, the eval release gate (AI features) and the verification gates are passed or explicitly accepted, and the end-of-phase protocol ran once for `build`.
+
+## Where the Details Live
+
+| Read | When |
+|------|------|
+| [resources/preflight.md](resources/preflight.md) | Before `design`, `build` and `ship` |
+| [resources/sandboxes.md](resources/sandboxes.md) | Packaging a sandbox prompt |
+| [resources/end-of-phase.md](resources/end-of-phase.md) | After every approval |
+| [resources/review-phases.md](resources/review-phases.md) | Running `security` or `review` |
+| [resources/source-control.md](resources/source-control.md) | Choosing and creating the feature branch |
+| [resources/stacks.md](resources/stacks.md) | Setup, and whenever a phase needs the in-scope stacks |
+| [resources/knowledge-base.md](resources/knowledge-base.md) | Before each sandbox, when a knowledge base is configured |
+| [resources/conversation-capture.md](resources/conversation-capture.md) | Setup, and whenever logging an exchange |
+| [resources/progress-and-costs.md](resources/progress-and-costs.md) | Writing `progress.yaml` or cost estimates |
+| [resources/paths.md](resources/paths.md) | Resolving where a file lives |
+| [resources/legacy.md](resources/legacy.md) | Resuming a run from an older BoB version |
+| [resources/config-schema.md](resources/config-schema.md) | Creating or validating `.sdlc/config.yaml` |
+
+## Completion
+
+The pipeline is complete when `review` is approved. `ship` is optional; the user can run it later.
+
+Close with a summary:
+1. The status of each phase and the artifact folder
+2. Verification: CI, launch and smoke-flow results from the latest `verify/` run
+3. GitHub issues (when `ship` published them): the feature issue and the number of task issues
+4. PRs (when `ship` ran): planned, opened, skipped and failed, with a link to `pr-sync.md`
+5. Token cost per phase and in total (`resources/progress-and-costs.md`)
+6. Elapsed time from start to finish

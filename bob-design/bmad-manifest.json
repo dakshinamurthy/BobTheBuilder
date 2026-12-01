@@ -2,15 +2,19 @@
   "module-code": "bob",
   "capabilities": [
     {
-      "name": "design-feature",
-      "menu-code": "DF",
-      "description": "Write technical-design.md from an approved feature spec: a short, decision-complete design for a working MVP, grounded in the project's real code.",
-      "supports-headless": false,
+      "name": "design",
+      "menu-code": "DS",
+      "description": "Grill the user on every open decision, then write a short, decision-complete technical design for the MVP.",
       "phase-name": "planning",
-      "after": ["groom-feature"],
+      "after": ["spec"],
+      "before": ["security"],
       "is-required": true,
-      "before": ["security-review"],
-      "output-location": "{artifact_dir}/{feature-slug}/technical-design.md"
+      "ai_only": false,
+      "model": "thinking",
+      "runs": "main",
+      "inputs": [".sdlc/config.yaml", "feature-spec.md", "prompt.md (AI features)", "golden-data.* (AI features)", "progress.yaml.stacks", "source-control plan from the orchestrator: proposed_branch_name, base_branch, repositories[]"],
+      "outputs": ["{artifact_dir}/{feature-slug}/technical-design.md", "refined golden-data.* (AI features)"],
+      "supports-headless": false
     }
   ]
 }

@@ -28,7 +28,7 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 
 ## Inputs
 
-- `.sdlc/config.yaml` → `verify:` (launch command, ready check, base URL, CI settings; see `bob-orchestrate/resources/config-schema.md`)
+- `.sdlc/config.yaml` → `verify:` (launch command, ready check, base URL, CI settings; see `bob/resources/config-schema.md`)
 - `tasks.md` (what was built in this run), `user-flows.md` (the flows the smoke test walks), `technical-design.md` (endpoints and screens)
 - `progress.yaml.source_control` (branch and repos)
 
@@ -64,7 +64,7 @@ The smoke flow is a short, repeatable test that does what a user would do with t
 
 Write `verify/<run-id>/report.md` from `templates/verify-report.md` and update `progress.yaml.verify`. Show the user the TL;DR: three gates, each green or red with its evidence link.
 
-When any gate is red, propose the smallest fix and where it belongs (a task to re-open in Phase 7, a CI configuration fix, an environment issue for the user). After a fix, run all three gates again from Step 2; a build is verified only when one run shows all three green.
+When any gate is red, propose the smallest fix and where it belongs (a task to re-open in `build`, a CI configuration fix, an environment issue for the user). After a fix, run all three gates again from Step 2; a build is verified only when one run shows all three green.
 
 ## Rules
 

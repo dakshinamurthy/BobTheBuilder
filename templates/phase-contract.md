@@ -12,11 +12,11 @@ Every document a phase writes for people follows `templates/doc-standard.md`: TL
 
 ## 3. Inputs
 
-The orchestrator decides what each phase receives (`bob-orchestrate/resources/context.md`) and passes it in. When a skill runs on its own, read the same artifacts from `<artifact_dir>/<feature-slug>/` and `.sdlc/config.yaml`. If a required artifact is missing, say which one and stop; don't invent its content. Artifacts marked "AI features only" are needed only when `feature-spec.md` has `ai_driven: true`.
+Each skill declares what it reads in its `bmad-manifest.json` `inputs`; the `bob` skill passes exactly those in. When a skill runs on its own, read the same artifacts from `<artifact_dir>/<feature-slug>/` and `.sdlc/config.yaml`. If a required artifact is missing, say which one and stop; don't invent its content. Artifacts marked "AI features only" are needed only when `feature-spec.md` has `ai_driven: true`.
 
 ## 4. Stacks
 
-A project may have several backend and frontend stacks (`progress.yaml.stacks`, normalised by the orchestrator; see `bob-orchestrate/resources/stacks.md`).
+A project may have several backend and frontend stacks (`progress.yaml.stacks`, normalised by the orchestrator; see `bob/resources/stacks.md`).
 
 - Work only on the stacks in `progress.yaml.stacks_in_scope`; when it's empty, every configured stack is in scope.
 - Use each stack's own `language`, `framework`, `test_framework`, `source_dirs` and `test_dir`; never apply one stack's conventions to another.

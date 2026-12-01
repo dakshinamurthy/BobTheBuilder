@@ -14,7 +14,7 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 ## Inputs
 
 - `feature-spec.md` (approved), `.sdlc/config.yaml`, and the normalised `stacks`
-- From the orchestrator: `proposed_branch_name`, `base_branch` and `repositories[]` for the Source Control section. These are inputs only: this phase never runs `git` (branches are created before Phase 7; see `bob-orchestrate/resources/source-control.md`)
+- From the orchestrator: `proposed_branch_name`, `base_branch` and `repositories[]` for the Source Control section. These are inputs only: this phase never runs `git` (branches are created before `build`; see `bob/resources/source-control.md`)
 - AI features only: `prompt.md`, `golden-data.{md,json}`
 
 ## Steps

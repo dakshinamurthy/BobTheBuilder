@@ -1,0 +1,13 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "run-feature",
+      "menu-code": "RUN",
+      "description": "Run or resume a feature through every BoB phase with the user's definition of done and approval at each step.",
+      "supports-headless": false,
+      "phase-name": "orchestration",
+      "is-required": false
+    }
+  ]
+}

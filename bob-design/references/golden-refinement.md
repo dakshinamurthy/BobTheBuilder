@@ -2,9 +2,9 @@
 
 Part of `bob-design`; steps named here without a file are in `../SKILL.md`. AI features only.
 
-If groom (Phase 1, Step 6) wrote `<artifact_dir>/<feature-slug>/golden-data.md` and `<artifact_dir>/<feature-slug>/golden-data.json`, refine them now that the schemas, API contracts, and data model are firm.
+If spec (`spec`, Step 6) wrote `<artifact_dir>/<feature-slug>/golden-data.md` and `<artifact_dir>/<feature-slug>/golden-data.json`, refine them now that the schemas, API contracts, and data model are firm.
 
-> **Why design owns this step**: The Output Contract for an AI-driven feature is often left as `"status": "TBD — design phase"` during groom because the assembled prompt's response shape only stabilizes once the technical design picks a chunking strategy, streaming mode, persistence layer, etc. Phase 2b (Security Review) then adds adversarial cases. By Phase 4 (Test Plan) the dataset must be complete enough that every test case can cite a `GD-NNN`.
+> **Why design owns this step**: The Output Contract for an AI-driven feature is often left as `"status": "TBD — design phase"` during spec because the assembled prompt's response shape only stabilizes once the technical design picks a chunking strategy, streaming mode, persistence layer, etc. `security` then adds adversarial cases. By `plan` (test plan) the dataset must be complete enough that every test case can cite a `GD-NNN`.
 
 ## 1: Lock the Output Contract
 
@@ -12,11 +12,11 @@ For every `GD-NNN` whose `expected_output_contract.status` is `"TBD — design p
 
 1. Replace the TBD entry with concrete **structural invariants** (required fields, value ranges, forbidden tokens) derived from the API Contracts and Data Model sections of this design.
 2. Cite the exact `technical-design.md` §location (e.g., `"schema_ref": "technical-design.md#api-contracts/POST-/podcasts"`).
-3. Update `expected_assertions` so they are checkable by a snapshot test (Phase 7).
+3. Update `expected_assertions` so they are checkable by a snapshot test (`build`).
 
 ## 2: Add design-driven cases
 
-Architecture decisions made in this phase typically surface new edge / negative cases the grooming step could not anticipate. For each of the following dimensions that applies, add at least one `GD-NNN`:
+Architecture decisions made in this phase typically surface new edge / negative cases the spec step could not anticipate. For each of the following dimensions that applies, add at least one `GD-NNN`:
 
 - **Chunking / pagination boundaries** (e.g., "chapter spans the page boundary", "input exactly equals the chunk size", "input one token over the chunk size")
 - **Streaming vs. single-shot** (e.g., "stream truncated mid-response", "abrupt provider disconnect", "first chunk arrives after timeout budget")
@@ -34,6 +34,6 @@ Whenever you edit `golden-data.json`, you must update `golden-data.md` to match 
 
 ## 5: Backfill if missing
 
-If `ai_driven: true` was set retroactively (legacy feature) and groom did not produce a golden dataset, generate one now using the structure documented in `bob-groom/references/golden-dataset.md`. Do NOT skip this — Phases 4, 6, and 8 all assume the dataset exists for AI-driven features.
+If `ai_driven: true` was set retroactively (legacy feature) and spec did not produce a golden dataset, generate one now using the structure documented in `bob-spec/references/golden-dataset.md`. Do NOT skip this — Phases 4, 6, and 8 all assume the dataset exists for AI-driven features.
 
 If `ai_driven: false`, skip this step entirely (golden datasets are AI-only).

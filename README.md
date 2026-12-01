@@ -1,6 +1,6 @@
 # BoB
 
-BoB (as in Bob the Builder) takes a feature from idea to a reviewed, working MVP: grooming, design, security review, tests, task-by-task implementation and PRs, with a human gate and a user-defined definition of done at every phase. Every phase leaves an artifact you can audit and re-run.
+BoB (as in Bob the Builder) takes a feature from idea to a reviewed, working MVP: spec, design, security review, tests, task-by-task implementation and PRs, with a human gate and a user-defined definition of done at every phase. Every phase leaves an artifact you can audit and re-run.
 
 This README is the complete guide for first-time setup and day-to-day use.
 
@@ -9,7 +9,7 @@ This README is the complete guide for first-time setup and day-to-day use.
 This repository holds BoB's **skills** (`bob-*`), **templates**, and optional **knowledge base** samples.
 
 - It is Markdown skills and templates only; there are no scripts to run.
-- Runtime behaviour in your application is driven by **`.sdlc/config.yaml`** at the project root, especially **`bob.module_path`**, which must resolve to the folder that contains **`bob-orchestrate/`** (skills and `templates/` load from there).
+- Runtime behaviour in your application is driven by **`.sdlc/config.yaml`** at the project root, especially **`bob.module_path`**, which must resolve to the folder that contains **`bob/`** (skills and `templates/` load from there).
 - BoB started as an add-on to [BMad Method](https://docs.bmad-method.org/) and can still be installed with its installer as a **custom source** (see [Installation](#installation)); it doesn't depend on BMad otherwise.
 
 ## Who This Is For
@@ -20,33 +20,36 @@ This repository holds BoB's **skills** (`bob-*`), **templates**, and optional **
 
 ## What You Get
 
-The module provides a structured pipeline with human review gates between phases:
+BoB is ten phase skills, one interview skill, and one orchestrator. Each skill works on its own; `bob` chains them with your definition of done and an approval gate at every step.
 
-| # | Phase | Skill | Output |
-|---|---|---|---|
-| 1 | Feature Grooming | `bob-groom` | `feature-spec.md` (+ `prompt.md` if AI-driven) |
-| 2 | Technical Design | `bob-design` | `technical-design.md` (TL;DR, decision log, MVP scope) |
-| 2b | **Security Review** | `bob-security-review` | `security-review.md` |
-| 3 | User Flows | `bob-user-flows` | `user-flows.md` |
-| 4 | Test Plan | `bob-test-plan` | `test-plan.md` |
-| 4a | Eval Plan (AI features only) | `bob-eval` | `evals/eval-plan.md`, rubric, judge prompt |
-| 5 | Task Breakdown | `bob-task-breakdown` | `tasks.md` (vertical-slice tasks with blocking edges) |
-| 7 | Implement, one task at a time | `bob-implement` (runs the `bob-tdd` loop) | Tests + source code in project dirs |
-| 7v | Verify Prototype | `bob-verify` | `verify/<run-id>/report.md` (CI, launch, smoke flow) |
-| 8 | Review Code | `bob-code-review` | `review-code.md` |
-| 8a | **PR Plan** *(optional)* | `bob-pr-plan` | `pr-plan.md` (byte-sized PR slices) |
-| 9 | GitHub Issue Sync (optional) | orchestrator-driven | `issue-sync.md` (feature issue + one issue per task) |
-| 9a | **PR Create** *(optional, final delivery step)* | `bob-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` (opened-PR registry) |
+| Phase | Skill | Output |
+|---|---|---|
+| spec | `bob-spec` | `feature-spec.md` (+ `prompt.md` and a golden dataset for AI features) |
+| design | `bob-design` (runs `bob-grill` first) | `technical-design.md` (TL;DR, decision log, MVP scope) |
+| security | `bob-security` | `security-review.md` |
+| plan | `bob-plan` | `user-flows.md`, `test-plan.md` (Playwright-ready E2E cases), `tasks.md` (vertical slices) |
+| eval-plan *(AI features)* | `bob-eval` | `evals/eval-plan.md`, rubric, judge prompt |
+| build | `bob-build`, one task per run | Tests and code in your project |
+| verify | `bob-verify` | `verify/<run-id>/report.md`: CI green, app up, smoke flow passing |
+| review | `bob-review` | `review-code.md` |
+| ship *(optional)* | `bob-ship` | `pr-plan.md`, `issue-sync.md`, `pr-sync.md` |
+
+| Also | Skill | Use |
+|---|---|---|
+| Orchestrator | `bob` | Run or resume a whole feature; says which skill fits a single job |
+| Interview | `bob-grill` | Stress-test any plan (design runs it automatically) |
+
+Each skill's `bmad-manifest.json` is its contract: its inputs, outputs, the phase it follows, the model that runs it, and whether it's AI-only.
 
 ### Security in the pipeline
 
-The **Architect** persona owns both Technical Architecture **and** Security. Security is woven through the pipeline rather than tacked on at the end:
+Security is woven through the pipeline rather than tacked on at the end:
 
-- **Phase 1 — Grooming** runs a lightweight, **non-blocking** security challenge. Concerns are recorded as `SC-NNN` callouts in `feature-spec.md` §11 and forwarded to Phase 2b. Groom also detects whether the feature is **AI-driven**, and if so, produces a draft `prompt.md` (system prompt, user template, tool definitions, untrusted-content wrapping, refusal rules) in the artifact directory. The feature is tagged with its AI Surface Kind, planned provider/model, untrusted-content sources, tool-calling profile, and data classification.
-- **Phase 2b — Security Review** runs an independent review of the technical design covering OWASP Top 10, CWE Top 25, and the **OWASP LLM Top 10** (direct + indirect **prompt injection**, insecure output handling, hallucinated dependencies / **slopsquatting**, excessive agency, sensitive-data-in-prompts). Every groom callout MUST be Resolved, Waived, or Carried Forward in the review's findings. For AI-driven features, Phase 2b reads `prompt.md` and emits concrete prompt edits as part of its hand-off notes. Findings flow forward as explicit hand-off notes consumed by user flows, test plan, TDD, implement, and code review.
-- **Phase 4 — Test Plan** carries those findings into mandatory `TC-SEC-` (traditional) and `TC-SEC-AI-` (LLM-specific) test cases, including direct + indirect prompt injection, insecure output handling, system-prompt extraction probes, excessive-agency gating, and slopsquatting checks.
-- **Phase 7 — Implement** writes runnable security tests, one red-green cycle each, with concrete payloads against a mocked LLM gateway (no real provider calls in unit / integration security tests). Prompt-injection tests are anchored to the canonical prompts in `prompt.md`.
-- **Phase 7 — Implement** also applies secure-by-default code-generation rules (parameterized queries, contextual output encoding, secret hygiene, untrusted-content wrapping for prompts, no direct provider SDK calls, no invented dependencies / APIs). For AI-driven features, implement uses the prompts in `prompt.md` verbatim — no silent edits.
+- **`spec` — Spec** runs a lightweight, **non-blocking** security challenge. Concerns are recorded as `SC-NNN` callouts in `feature-spec.md` §11 and forwarded to `security`. Spec also detects whether the feature is **AI-driven**, and if so, produces a draft `prompt.md` (system prompt, user template, tool definitions, untrusted-content wrapping, refusal rules) in the artifact directory. The feature is tagged with its AI Surface Kind, planned provider/model, untrusted-content sources, tool-calling profile, and data classification.
+- **`security` — Security Review** runs an independent review of the technical design covering OWASP Top 10, CWE Top 25, and the **OWASP LLM Top 10** (direct + indirect **prompt injection**, insecure output handling, hallucinated dependencies / **slopsquatting**, excessive agency, sensitive-data-in-prompts). Every spec callout MUST be Resolved, Waived, or Carried Forward in the review's findings. For AI-driven features, `security` reads `prompt.md` and emits concrete prompt edits as part of its hand-off notes. Findings flow forward as explicit hand-off notes consumed by planning, build and review.
+- **`plan` (test plan) — Test Plan** carries those findings into mandatory `TC-SEC-` (traditional) and `TC-SEC-AI-` (LLM-specific) test cases, including direct + indirect prompt injection, insecure output handling, system-prompt extraction probes, excessive-agency gating, and slopsquatting checks.
+- **`build` — Implement** writes runnable security tests, one red-green cycle each, with concrete payloads against a mocked LLM gateway (no real provider calls in unit / integration security tests). Prompt-injection tests are anchored to the canonical prompts in `prompt.md`.
+- **`build` — Implement** also applies secure-by-default code-generation rules (parameterized queries, contextual output encoding, secret hygiene, untrusted-content wrapping for prompts, no direct provider SDK calls, no invented dependencies / APIs). For AI-driven features, implement uses the prompts in `prompt.md` verbatim — no silent edits.
 - **Phases 6a / 8 — Code Review** apply an explicit security checklist (traditional + AI / LLM) and **Block** on any auth-bypass, injection, hardcoded secret, slopsquatted package, hallucinated API, excessive-agency violation, or sensitive-data-in-prompt finding.
 
 Key characteristics:
@@ -88,7 +91,7 @@ Older docs may mention **`--custom-content`**; the current CLI uses **`--custom-
 ### After install
 
 - Run the **`bmad-help`** skill in your IDE to confirm the installation (recommended upstream).
-- Point your app’s **`.sdlc/config.yaml`** → **`bob.module_path`** at the directory that contains **`bob-orchestrate/`** (often the same **local path** you passed to **`--custom-source`**; if you installed only from a Git URL, locate the materialized module under **`_bmad/`** and set **`module_path`** to the parent of **`bob-orchestrate/`**).
+- Point your app’s **`.sdlc/config.yaml`** → **`bob.module_path`** at the directory that contains **`bob/`** (often the same **local path** you passed to **`--custom-source`**; if you installed only from a Git URL, locate the materialized module under **`_bmad/`** and set **`module_path`** to the parent of **`bob/`**).
 
 ### Further reading
 
@@ -101,9 +104,10 @@ Older docs may mention **`--custom-content`**; the current CLI uses **`--custom-
 
 | Path | Role |
 |------|------|
-| **`bob-orchestrate/`** | Pipeline entry / resume; **`resources/config-schema.md`** describes `.sdlc/config.yaml`. |
-| **`bob-groom/`** … **`bob-implement/`** | Phase skills (SKILL + `bmad-manifest.json` + templates where applicable). |
-| **`bob-pm/`**, **`bob-architect/`**, **`bob-dev/`** | Persona entry skills. |
+| **`bob/`** | Orchestrator; **`resources/config-schema.md`** describes `.sdlc/config.yaml`. |
+| **`bob-spec/`** … **`bob-ship/`** | Phase skills: `SKILL.md`, `bmad-manifest.json` (the contract), `references/` and `templates/` where needed. |
+| **`bob-grill/`** | Interview skill (adapted from Matt Pocock's MIT-licensed `grilling`). |
+| **`scripts/check-skills.py`** | Structural checks for the skills; CI runs it on every push. |
 | **`templates/`** | Shared design template(s); paths in config are relative to **`bob.module_path`**. |
 | **`knowledge_base/`** | Optional sample KB + **`kb_index.json`** for `knowledge_base` config. |
 | **`SAMPLE_USAGE.md`** | Walkthrough prompts and expected artifacts. |
@@ -190,7 +194,7 @@ project:
   artifact_dir: .sdlc
 
 bob:
-  # Directory containing bob-orchestrate/ (absolute or relative to project root).
+  # Directory containing bob/ (absolute or relative to project root).
   # After a local --custom-source install, this is usually the same path passed to --custom-source.
   module_path: /path/to/bob
 
@@ -214,9 +218,9 @@ templates:
   # design: templates/design-template.md     # Optional; relative to bob.module_path. Omit to use the default design template.
   spec_evaluation: true
 
-github:                          # Optional GitHub Issues sync (Phase 9)
+github:                          # Optional GitHub Issues sync (`ship` (issues))
   repo: your-org/your-app
-  # parent_issue: 12               # Existing feature issue; omit to let Phase 9 create one
+  # parent_issue: 12               # Existing feature issue; omit to let `ship` (issues) create one
   labels: [bob]
 
 e2e:
@@ -248,7 +252,7 @@ models:
 
 ### GitHub Issues (Optional)
 
-BoB doesn't need an issue tracker: the pipeline is complete once code review is approved. If you want the work tracked on GitHub, Phase 9 publishes it as issues, offered after task breakdown and again after code review (or say "sync to GitHub" any time):
+BoB doesn't need an issue tracker: the pipeline is complete once code review is approved. If you want the work tracked on GitHub, `ship` (issues) publishes it as issues, offered after task breakdown and again after code review (or say "sync to GitHub" any time):
 
 | Created | How it's linked |
 |---------|-----------------|
@@ -256,7 +260,7 @@ BoB doesn't need an issue tracker: the pipeline is complete once code review is 
 | One issue per task in `tasks.md` | Sub-issue of the feature issue; acceptance criteria and test cases as checklists; "Blocked by #N" lines |
 | One issue per E2E case (only with `github.test_case_issues: true`) | Linked to its task issue, labelled `test-case` |
 
-It uses the same GitHub MCP as PR creation, or the `gh` CLI. PRs then say `Closes #N` for their task issues, so GitHub links them and closes the issues on merge. The registry is written to `issue-sync.md`. Details: `bob-orchestrate/resources/github-issues.md`.
+It uses the same GitHub MCP as PR creation, or the `gh` CLI. PRs then say `Closes #N` for their task issues, so GitHub links them and closes the issues on merge. The registry is written to `issue-sync.md`. Details: `bob-ship/references/issues.md`.
 
 ### Pull Request Automation (Optional)
 
@@ -264,8 +268,8 @@ After code review, the pipeline can split your feature's diff into byte-sized PR
 
 | # | Phase | Skill | Output |
 |---|---|---|---|
-| 8a | PR Plan | `bob-pr-plan` | `pr-plan.md` — deterministic split of the diff into independent slices |
-| 9a | PR Create | `bob-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` — registry of opened PRs |
+| 8a | PR Plan | `bob-ship` | `pr-plan.md` — deterministic split of the diff into independent slices |
+| 9a | PR Create | `bob-ship` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` — registry of opened PRs |
 
 **Why byte-sized PRs?** Each slice targets ~30 minutes of review time. The planner enforces hard caps: `<= 400 changed LOC` AND `<= 8 files` per PR by default. Slices are grouped by repo, then by task (each task is a vertical slice, so it's the natural PR), and annotated with the PRs they depend on.
 
@@ -280,7 +284,7 @@ After code review, the pipeline can split your feature's diff into byte-sized PR
 | `update_pull_request` | Toggling draft/ready, editing the body |
 | `add_issue_comment` | Commenting PR URLs on the issues they close (only with `github.comment_on_issues: true`) |
 
-The orchestrator validates all four are reachable before Phase 9a starts. Any missing tool aborts the phase before any branch is touched.
+The orchestrator validates all four are reachable before `ship` (open PRs) starts. Any missing tool aborts the phase before any branch is touched.
 
 **Config (under `.sdlc/config.yaml`):**
 
@@ -301,7 +305,7 @@ pr:
   #   add_comment: addIssueComment
 ```
 
-**Skipping.** Both 8a and 9a are optional. Skipping 8a auto-skips 9a. Skipping 9a after 8a runs leaves `pr-plan.md` for you to open the PRs manually — you can also re-enter Phase 9a later from `progress.yaml`; it is idempotent and only re-tries slices that didn't open cleanly.
+**Skipping.** Both 8a and 9a are optional. Skipping 8a auto-skips 9a. Skipping 9a after 8a runs leaves `pr-plan.md` for you to open the PRs manually — you can also re-enter `ship` (open PRs) later from `progress.yaml`; it is idempotent and only re-tries slices that didn't open cleanly.
 
 ### E2E Testing with Playwright (Optional)
 
@@ -339,7 +343,7 @@ Keep the knowledge base to what the code can't tell an agent: unwritten conventi
 
 | Phase | KB Benefit |
 |-------|-----------|
-| Groom | Known bug patterns inform risk assessment and acceptance criteria quality |
+| Spec | Known bug patterns inform risk assessment and acceptance criteria quality |
 | Design | Architecture decisions grounded in real codebase patterns (correct validation system, service boundaries) |
 | User Flows | Error flows match real error display patterns from the codebase |
 | Test Plan | Regression tests auto-generated from known bug patterns; test conventions enforced |
@@ -354,55 +358,30 @@ Keep the knowledge base to what the code can't tell an agent: unwritten conventi
 
 ## Quick Start (First Feature)
 
-1. Ensure `bob.module_path` in `.sdlc/config.yaml` points to this BoB directory.
-2. Start with the Product Manager persona:
-   - Run `bob-pm`
-   - Select `GF` (Groom Feature)
-3. Move through architect phases:
-   - `DF` (Design Feature)
-   - `SR` (Security Review — independent review of the design covering OWASP Top 10 + LLM Top 10)
-   - `UF` (User Flows)
-4. Create validation and execution plan:
-   - `TP` (Test Plan — includes mandatory `TC-SEC-` and `TC-SEC-AI-` cases driven by `SR` findings)
-   - `TB` (Task Breakdown)
-5. Move to development:
-   - `IM` (Implement), once per task: it agrees the test seams with you, then builds the task one failing test at a time
-   - `RC` (Review Code)
-
-At each phase, review the generated artifact before proceeding.
+1. Point `bob.module_path` in `.sdlc/config.yaml` at this folder.
+2. Run `bob` and describe the feature ("start a feature: stale draft reminders").
+3. For each phase, BoB asks for your definition of done, runs the skill, checks your definition of done item by item, and waits for your approval.
+4. Design grills you on every open decision before writing; build goes one task at a time; verify needs CI green, the app up with your launch command, and a passing smoke flow.
+5. When review is approved, run `bob-ship` if you want PRs (and optional GitHub issues).
 
 ## How To Run
 
-### Persona mode (recommended)
+**Whole feature:** run `bob` (or say "start a feature" / "resume the feature"). It runs the phases in order and resumes from `progress.yaml`.
 
-| Persona | Invoke | Common actions |
-|---|---|---|
-| Product Manager | `bob-pm` | `GF`, `TP`, start/resume flow |
-| Architect (Technical & Security) | `bob-architect` | `DF`, `SR`, `UF`, `TB` |
-| Developer | `bob-dev` | `TD`, `RT`, `IM`, `RC` |
+**One job:** call the skill directly; each reads what it needs from the feature folder:
 
-### Orchestrator mode (single entry point)
-
-```text
-bob-orchestrate
-```
-
-Or start with natural language, such as: `start SDLC`.
-
-### Direct phase commands
-
-| Command | Purpose |
+| To… | Run |
 |---|---|
-| `bob-groom` | Create feature spec |
-| `bob-design` | Produce technical design |
-| `bob-grill` | Relentless interview that settles every open decision (used by `bob-design`; also runs on its own) |
-| `bob-security-review` | Independent security review (OWASP Top 10 + LLM Top 10), produces `security-review.md` |
-| `bob-user-flows` | Map user paths and edge cases (and abuse paths from security review) |
-| `bob-test-plan` | Build comprehensive test plan including `TC-SEC-` and `TC-SEC-AI-` cases |
-| `bob-task-breakdown` | Split the feature into vertical-slice tasks with acceptance criteria, linked tests and blockers |
-| `bob-tdd` | The red-green loop: agree seams, then one failing test and the code that passes it, repeated (`TD`); used by `bob-implement` |
-| `bob-code-review` | Review the feature's tests and code (security checklist for traditional + LLM risks) |
-| `bob-implement` | Build one task test-first until its tests pass and its acceptance criteria are met (`IM`), under secure-by-default rules |
+| Turn an idea into a spec | `bob-spec` |
+| Design it (with the grill) | `bob-design` |
+| Security-review a design | `bob-security` |
+| Map flows, plan tests, split tasks | `bob-plan` |
+| Plan, run or calibrate evals | `bob-eval` |
+| Build the next task test-first | `bob-build` |
+| Prove a build works | `bob-verify` |
+| Review a branch | `bob-review` |
+| Open PRs (and GitHub issues) | `bob-ship` |
+| Stress-test any plan | `bob-grill` |
 
 ## Outputs and Project Layout
 
@@ -413,39 +392,39 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
   config.yaml
   my-feature/
     progress.yaml
-    feature-spec.md           # Includes §10 AI-Driven Profile + §11 Security Callouts (groom)
+    feature-spec.md           # Includes §10 AI-Driven Profile + §11 Security Callouts (spec)
     prompt.md                 # Only for AI-driven features — canonical LLM prompt(s), tools, untrusted-content wrapping
     technical-design.md       # TL;DR, decision log, MVP scope; read by every later phase
-    security-review.md        # Architect (Security) — OWASP Top 10 + LLM Top 10 findings, groom-callout resolutions, prompt edits
+    security-review.md        # Architect (Security) — OWASP Top 10 + LLM Top 10 findings, spec-callout resolutions, prompt edits
     user-flows.md
     test-plan.md              # Includes TC-SEC- and TC-SEC-AI- security cases
-    tasks.md                  # Task statuses updated as Phase 7 completes each task
+    tasks.md                  # Task statuses updated as `build` completes each task
     manual-test-checklist.md  # Manual test cases, appended per task
     review-code.md
-    pr-plan.md                # Phase 8a (optional) — byte-sized PR split plan
+    pr-plan.md                # `ship` (plan PRs) (optional) — byte-sized PR split plan
     issue-sync.md             # GitHub issue registry (optional)
-    pr-sync.md                # Phase 9a (optional) — opened-PR registry
+    pr-sync.md                # `ship` (open PRs) (optional) — opened-PR registry
     manual-test-checklist.md  # Manual test cases for QA
 ```
 
-Test files and source files are written to your actual project directories based on each configured stack's `test_dir` and `source_dirs`. For single-stack projects this is `stack.backend.*` / `stack.frontend.*`; for multi-stack projects (e.g., workspaces with several backends and frontends) it is each entry under `stack.backends[]` / `stack.frontends[]`. See `bob-orchestrate/resources/stacks.md` for the full normalization rules.
+Test files and source files are written to your actual project directories based on each configured stack's `test_dir` and `source_dirs`. For single-stack projects this is `stack.backend.*` / `stack.frontend.*`; for multi-stack projects (e.g., workspaces with several backends and frontends) it is each entry under `stack.backends[]` / `stack.frontends[]`. See `bob/resources/stacks.md` for the full normalization rules.
 
 ## Prototype Verification
 
-Every Phase 7 run ends with `bob-verify`, and a build counts as working only when one run shows all three gates green:
+Every `build` run ends with `bob-verify`, and a build counts as working only when one run shows all three gates green:
 
 1. **CI green** on the pushed commit (BoB pushes only with your OK, or `verify.ci.auto_push: true`).
-2. **App up** using the launch command **you** supply in `.sdlc/config.yaml` → `verify.launch` (BoB asks for it before Phase 7 and never makes one up), with a ready check and timeout.
+2. **App up** using the launch command **you** supply in `.sdlc/config.yaml` → `verify.launch` (BoB asks for it before `build` and never makes one up), with a ready check and timeout.
 3. **Smoke flow passes**: a 3–8 step test of the workflow just built (from `user-flows.md`, confirmed by you), run against the live app, with a screenshot or response saved per step.
 
-Evidence for each gate lands in `.sdlc/<feature>/verify/<run-id>/`. A red gate re-opens the task that owns it; you can accept a red gate only explicitly, and that's recorded. Run it any time with the dev persona's `[VP]`.
+Evidence for each gate lands in `.sdlc/<feature>/verify/<run-id>/`. A red gate re-opens the task that owns it; you can accept a red gate only explicitly, and that's recorded. Run it any time with `bob-verify`.
 
 ## Eval-Driven Development (AI features)
 
-When grooming marks a feature `ai_driven: true`, BoB builds it **eval first**:
+When spec marks a feature `ai_driven: true`, BoB builds it **eval first**:
 
-1. **Golden dataset**: groom drafts it, design refines it, security review adds adversarial cases; you supply reference outputs for the main cases.
-2. **Eval plan (Phase 4a, `bob-eval`)**: quality criteria you confirm, split into deterministic checks and judged criteria; a 1–5 rubric with anchors; an LLM-as-a-judge prompt run on `models.review` (never the generating model); a dev/holdout split; and **thresholds you set**.
+1. **Golden dataset**: spec drafts it, design refines it, security review adds adversarial cases; you supply reference outputs for the main cases.
+2. **Eval plan (`eval-plan`, `bob-eval`)**: quality criteria you confirm, split into deterministic checks and judged criteria; a 1–5 rubric with anchors; an LLM-as-a-judge prompt run on `models.review` (never the generating model); a dev/holdout split; and **thresholds you set**.
 3. **Eval harness first**: the first AI task builds the harness in your project and records a baseline. Every later AI task iterates until the dev-split thresholds are met; prompt changes go into `prompt.md` with the run that justified them.
 4. **Human-in-the-loop scoring**: people score a blind sample with the same rubric. BoB measures judge–human agreement and only trusts the judge where it agrees; human scores always win.
 5. **Release gate**: a single holdout run must meet your thresholds, or you explicitly accept the gap. Code review checks the eval report.
@@ -456,7 +435,7 @@ Every run records the prompt version, models, judge version and scores, so resul
 
 Every phase has a **definition of done** that you write, not the agent. Before a phase runs (at the plan-mode hand-off, or when you call a skill directly), the agent asks what has to be true for you to accept its output. It may help make each item checkable ("under what latency?"), but it never drafts items for you; its own checklists are only its minimum bar. Before the approval gate it reports every item as met (with evidence), not met, or yours to check, and **Approve** is only offered once each one is met, confirmed by you, or waived by you.
 
-Team-wide starting points can live in `.sdlc/config.yaml` under `definition_of_done.<phase>`; you accept or edit them per feature. For Phase 7 you set it once and it applies to every task. The full protocol is in [`templates/definition-of-done.md`](templates/definition-of-done.md).
+Team-wide starting points can live in `.sdlc/config.yaml` under `definition_of_done.<phase>`; you accept or edit them per feature. For `build` you set it once and it applies to every task. The full protocol is in [`templates/definition-of-done.md`](templates/definition-of-done.md).
 
 ## Design Grill
 
@@ -464,7 +443,7 @@ Before the design records any decision, `bob-design` runs `bob-grill`, BoB's own
 
 ## Phase Boundary Protocol
 
-Every phase (except Phase 1 Groom and Phase 9a PR Create) ends with a two-step protocol the orchestrator runs **before** the next phase begins. This is a deliberate slowdown — the slowdown is the point. Phase 9a is orchestrator-driven and runs its own per-PR confirmation gate in place of the standard protocol.
+Every phase (except `spec` Spec and `ship` (open PRs) PR Create) ends with a two-step protocol the orchestrator runs **before** the next phase begins. This is a deliberate slowdown — the slowdown is the point. `ship` (open PRs) is orchestrator-driven and runs its own per-PR confirmation gate in place of the standard protocol.
 
 ### 1. Back-propagation review (explicit, never automatic)
 
@@ -530,12 +509,11 @@ If a phase was partially completed, rerun that phase command and continue from t
 
 ## Recommended Team Workflow
 
-1. Product owner or PM runs `GF`.
-2. Architect owns `DF`, `SR` (Security Review), and `UF`.
-3. PM/QA aligns on `TP` (security cases inherited from `SR` are mandatory).
-4. Engineer performs `TB`, `TD`, `IM` under the secure-by-default rules.
-5. Independent reviewer runs `RT` and `RC`; security findings escalate to **Block** by default (see `bob-code-review` security-severity floor).
-6. Merge only after review artifacts are approved.
+1. Product owner runs `bob-spec`.
+2. Tech lead runs `bob-design` (answering the grill) and owns `bob-security`.
+3. Product and QA agree the test plan in `bob-plan` (security cases from the review are mandatory).
+4. Engineers run `bob-build` task by task under the secure-by-default rules, then `bob-verify`.
+5. An independent reviewer runs `bob-review`; security findings escalate to **Block** by default (see the `bob-review` security-severity floor).
 
 This division keeps accountability clear and reduces single-agent bias.
 
@@ -562,7 +540,7 @@ Before publishing to other repos or teams:
 ### Skills or templates not found
 
 - Verify `bob.module_path` is correct (absolute path, or relative to the target project root)
-- Run `ls <bob.module_path>/bob-orchestrate/` to confirm the module is accessible
+- Run `ls <bob.module_path>/bob/` to confirm the module is accessible
 - If using a relative path, ensure you're running from the target project root
 - After a BMad Method install, run the **`bmad-help`** skill to confirm tool wiring (see [BMad Method (official installer)](#bmad-method-official-installer))
 
@@ -572,7 +550,7 @@ Before publishing to other repos or teams:
   - Single-stack projects: `stack.backend.*` and `stack.frontend.*`
   - Multi-stack projects: every entry under `stack.backends[]` and `stack.frontends[]`
 - Check whether your repo has multiple roots or nested workspaces
-- For multi-stack projects, confirm that Phase 2's "Stacks in Scope" table in `technical-design.md` lists the stack the file belongs to — if a stack was incorrectly marked out-of-scope, downstream phases will skip it
+- For multi-stack projects, confirm that `design`'s "Stacks in Scope" table in `technical-design.md` lists the stack the file belongs to — if a stack was incorrectly marked out-of-scope, downstream phases will skip it
 
 ### Design format is not what you expected
 

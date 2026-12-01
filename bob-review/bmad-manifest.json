@@ -1,0 +1,20 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "review",
+      "menu-code": "RV",
+      "description": "Independent review of the feature's tests and code on a different model: correctness, test quality, security, scope, evals and verification status.",
+      "phase-name": "review",
+      "after": ["verify"],
+      "before": ["ship"],
+      "is-required": true,
+      "ai_only": false,
+      "model": "review",
+      "runs": "sandbox",
+      "inputs": [".sdlc/config.yaml", "feature-spec.md", "technical-design.md", "security-review.md", "user-flows.md", "test-plan.md", "tasks.md", "the feature-branch diff", "the latest verify report", "golden-data.*, evals/eval-plan.md, evals/eval-report.md, prompt.md (AI features)"],
+      "outputs": ["{artifact_dir}/{feature-slug}/review-code.md"],
+      "supports-headless": true
+    }
+  ]
+}

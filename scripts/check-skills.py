@@ -5,11 +5,11 @@ import glob, json, os, re, sys
 problems = []
 def fail(msg): problems.append(msg)
 
-SKILLS = sorted(d for d in glob.glob("bob-*") if os.path.isdir(d))
-MDS = sorted(set(glob.glob("bob-*/**/*.md", recursive=True) + glob.glob("templates/*.md") + ["README.md", "SAMPLE_USAGE.md"]))
+SKILLS = sorted(d for d in glob.glob("bob") + glob.glob("bob-*") if os.path.isdir(d))
+MDS = sorted(set(glob.glob("bob/**/*.md", recursive=True) + glob.glob("bob-*/**/*.md", recursive=True) + glob.glob("templates/*.md") + ["README.md", "SAMPLE_USAGE.md"]))
 BANNED = ["jira", "zephyr", "highspot", "bmad-sda", "nutella", "magma", "ui-mock", "plan-grill"]
-BANNED_OK = {"bob-orchestrate/resources/legacy.md", "bob/resources/legacy.md", "bob/resources/legacy-skills.md"}
-ROUTERS = {"bob", "bob-orchestrate", "bob-grill"}
+BANNED_OK = {"bob/resources/legacy.md", "bob/resources/legacy.md", "bob/resources/legacy-skills.md"}
+ROUTERS = {"bob", "bob", "bob-grill"}
 ORCHESTRATOR_STEPS = {"issue-sync"}  # phases the orchestrator runs itself, with no manifest
 
 def strip_fences(text):
@@ -79,7 +79,7 @@ for f in MDS:
                 fail(f"{f}: banned term '{word}'")
 
 # 4. Every reference/resource/template file in a skill is pointed at from that skill
-for f in glob.glob("bob-*/references/*.md") + glob.glob("bob-*/resources/*.md") + glob.glob("bob-*/templates/*"):
+for f in glob.glob("bob*/references/*.md") + glob.glob("bob*/resources/*.md") + glob.glob("bob*/templates/*"):
     skill = f.split("/")[0]
     rel = "/".join(f.split("/")[1:])
     others = "".join(open(x).read() for x in glob.glob(skill + "/**/*", recursive=True) if x != f and x.endswith(".md"))
