@@ -21,7 +21,7 @@ The long doc is canonical — if the two ever disagree, the long doc wins. The b
   - `base_branch` — from `conventions.base_branch` (default `main`)
   - `repositories[]` — the list of git repo roots discovered by walking every normalized stack's `source_dirs` / `test_dir` and `e2e.test_dir`, merged with any explicit `conventions.repos`
 
-  These values are inputs only — the sandbox MUST NOT run `git`. Branch creation happens in the orchestrator immediately before Phase 6 (TDD); see `bmad-sda-orchestrate/SKILL.md` → "Source Control — Branch Determination & Creation".
+  These values are inputs only — the sandbox MUST NOT run `git`. Branch creation happens in the orchestrator immediately before Phase 7 (Implement); see `bmad-sda-orchestrate/SKILL.md` → "Source Control — Branch Determination & Creation".
 
 - **Normalized stack list provided by the orchestrator** — `stacks` is a `{ backends: [...], frontends: [...] }` object with one entry per configured stack (see `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling"). Each entry has `name`, `language`, `framework`, `test_framework`, `source_dirs[]`, `test_dir`. The design subagent's job in Step 4f is to identify which of these stacks the feature touches and produce `stacks_in_scope` (a list of stack names) that downstream phases will iterate over.
 
@@ -143,7 +143,7 @@ For every `GD-NNN` whose `expected_output_contract.status` is `"TBD — design p
 
 1. Replace the TBD entry with concrete **structural invariants** (required fields, value ranges, forbidden tokens) derived from the API Contracts and Data Model sections of this design.
 2. Cite the exact `technical-design.md` §location (e.g., `"schema_ref": "technical-design.md#api-contracts/POST-/podcasts"`).
-3. Update `expected_assertions` so they are checkable by a snapshot test (Phase 6).
+3. Update `expected_assertions` so they are checkable by a snapshot test (Phase 7).
 
 #### 4d.2: Add design-driven cases
 
@@ -171,16 +171,16 @@ If `ai_driven: false`, skip this step entirely (golden datasets are AI-only).
 
 ### Step 4e: Record Source Control Plan (Mandatory)
 
-The technical design must state, in writing, which branch the feature will be implemented on and which repositories will receive changes. Downstream phases (TDD, Implement, Code Review, Jira Sync) rely on this section to know where to commit.
+The technical design must state, in writing, which branch the feature will be implemented on and which repositories will receive changes. Downstream phases (Implement, Code Review, Jira Sync) rely on this section to know where to commit.
 
 The orchestrator already computed the proposed plan and passed it into this sandbox as `proposed_branch_name`, `base_branch`, and `repositories[]` (see **Prerequisites**). Your job in this step is to render the plan into the `## Source Control` section of `technical-design.md` exactly as the template specifies.
 
 Rules:
 
 1. **Do not invent or modify the branch name.** Use `proposed_branch_name` verbatim. If you believe the name is wrong (e.g., the epic was set after groom and the slug looks stale), surface this as a `subagent_question` instead of silently editing the value — the orchestrator owns naming.
-2. **Do not run `git`.** This sandbox is read-only with respect to source control. Branch creation is handled by the orchestrator in the pre-Phase-6 step.
-3. **Populate the Repositories Touched table** with one row per entry in `repositories[]`. For the "Reason in scope" column, derive a short justification from the implementation sections you wrote in Step 4 (e.g., "Backend API + RSpec specs", "Frontend React components + Jest tests", "Playwright E2E"). For the "Pre-TDD Action" column, leave the value as `pending` — the orchestrator overwrites it when it actually creates the branch.
-4. **Leave the "Created At (Phase 6 pre-flight)" field as the literal string `pending — set by orchestrator`** (matching the template). The orchestrator searches for this exact string and replaces it with the ISO timestamp when the branch is created.
+2. **Do not run `git`.** This sandbox is read-only with respect to source control. Branch creation is handled by the orchestrator in the pre-Phase-7 step.
+3. **Populate the Repositories Touched table** with one row per entry in `repositories[]`. For the "Reason in scope" column, derive a short justification from the implementation sections you wrote in Step 4 (e.g., "Backend API + RSpec specs", "Frontend React components + Jest tests", "Playwright E2E"). For the "Pre-Implement Action" column, leave the value as `pending` — the orchestrator overwrites it when it actually creates the branch.
+4. **Leave the "Created At (Phase 7 pre-flight)" field as the literal string `pending — set by orchestrator`** (matching the template). The orchestrator searches for this exact string and replaces it with the ISO timestamp when the branch is created.
 5. If `repositories[]` is empty, this is a configuration error — surface a `subagent_question` asking the user to either populate `stack.*.source_dirs` or set `conventions.repos`. Do not write `technical-design.md` with an empty Repositories Touched table.
 
 This section is **not** a recommendation — it is the binding source-control contract for the rest of the pipeline. The orchestrator reads it back when persisting `source_control` into `progress.yaml`.
@@ -205,7 +205,7 @@ The orchestrator reads this section back when Phase 2 completes and persists the
 
 Now that `technical-design.md` is complete, distill it into a peer-review-optimized **design brief** at `<artifact_dir>/<feature-slug>/design-brief.md` using the template at [templates/design-brief.md](templates/design-brief.md).
 
-**Why a second artifact:** `technical-design.md` is correctly comprehensive — every downstream phase reads specific sections of it (Test Plan reads API Contracts; TDD reads Data Model; Code Review reads NFRs; Security Review reads everything). That makes the long doc indispensable but also unreviewable in a 30-minute pre-merge gate. The brief is the reviewer's entry point; the long doc is the engineer's reference.
+**Why a second artifact:** `technical-design.md` is correctly comprehensive — every downstream phase reads specific sections of it (Test Plan reads API Contracts; Implement reads Data Model; Code Review reads NFRs; Security Review reads everything). That makes the long doc indispensable but also unreviewable in a 30-minute pre-merge gate. The brief is the reviewer's entry point; the long doc is the engineer's reference.
 
 **Hard length budget:** the populated brief MUST be **≤ 200 lines of markdown** (roughly 3–5 rendered pages). If a section pushes the brief past 200 lines, compress that section and link out to the corresponding §section of `technical-design.md`. Never re-fill the brief by trimming substance from the long doc — the long doc stays canonical.
 
@@ -255,7 +255,7 @@ Verify before presenting:
 - [ ] **Reliability NFR has fallback and retry details** (not boilerplate)
 - [ ] **Performance NFR has latency budgets and load estimates** (not boilerplate)
 - [ ] Every design claim cites evidence from the codebase (file paths, existing patterns)
-- [ ] **Source Control section is present and complete** (Step 4e): `Feature Branch` matches the orchestrator-supplied `proposed_branch_name` verbatim, `Base Branch` matches `base_branch`, the Repositories Touched table lists every entry from `repositories[]` with a non-placeholder "Reason in scope", and the "Pre-TDD Action" column is left as `pending` for the orchestrator to fill in
+- [ ] **Source Control section is present and complete** (Step 4e): `Feature Branch` matches the orchestrator-supplied `proposed_branch_name` verbatim, `Base Branch` matches `base_branch`, the Repositories Touched table lists every entry from `repositories[]` with a non-placeholder "Reason in scope", and the "Pre-Implement Action" column is left as `pending` for the orchestrator to fill in
 - [ ] **Stacks in Scope is populated** (Step 4f): every in-scope stack has a row with a justification grounded in the Implementation section; at least one stack is in scope; out-of-scope stacks are listed in the one-line note; every name matches a `name:` from the orchestrator-supplied `stacks.backends[]` / `stacks.frontends[]` exactly (no typos, no invented names)
 - [ ] **Golden dataset refined (if `ai_driven: true`)**: every `GD-NNN`'s `expected_output_contract` is concrete (no `"status": "TBD — design phase"` entries remain); design-driven cases (chunking, streaming, caching, tenant isolation, tool-calling) are added where the architecture introduces them; every distinct API / data-model shape has at least one happy + one edge `GD-NNN`; `golden-data.md` and `golden-data.json` are byte-equivalent in content and `schema_version` / `refined_in_phase` are bumped
 - [ ] **Design brief exists and respects the length budget (Step 4g)**: `<artifact_dir>/<feature-slug>/design-brief.md` is written, is **≤ 200 lines** of markdown, contains the eight required sections (Problem, Solution, Architecture, Key Decisions, Reviewer asks, Risks & Open Issues, Out of Scope, Pointers to Deep Dives), and contains NO new content that is not also in `technical-design.md`

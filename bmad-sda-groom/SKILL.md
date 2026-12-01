@@ -352,14 +352,14 @@ Every case MUST capture:
 - `inputs` — values that match the placeholders in `prompt.md`'s User Prompt Template (e.g., `{{user_query}}`, `{{retrieved_context}}`)
 - `expected_output_contract` — what the model is contractually obliged to produce. Reference `prompt.md` §Output Contract. For non-deterministic outputs, capture **structural invariants** (required fields, value ranges, forbidden tokens) rather than exact text. If still unresolved at groom time, set `"status": "TBD — design phase"`; Phase 2 (Design) MUST replace TBD entries before completing.
 - `expected_assertions` — concrete assertions the snapshot test will make
-- `notes` — free-form context for design / security / TDD phases
+- `notes` — free-form context for design / security / implement phases
 
 #### 3c.5.3: Companion files (BOTH are required)
 
 Write **two** files in lockstep — they MUST stay synchronized whenever either is edited:
 
 1. `<artifact_dir>/<feature-slug>/golden-data.md` — human-readable. Contains a Coverage Matrix and one section per case. This is what reviewers read.
-2. `<artifact_dir>/<feature-slug>/golden-data.json` — machine-readable. Identical content as JSON. This is what TDD-generated snapshot tests load.
+2. `<artifact_dir>/<feature-slug>/golden-data.json` — machine-readable. Identical content as JSON. This is what the implement phase's snapshot tests load.
 
 Use this structure for `golden-data.md`:
 
@@ -368,7 +368,7 @@ Use this structure for `golden-data.md`:
 
 > Generated during Phase 1 (Grooming). Refined during Phase 2 (Design)
 > and Phase 2b (Security Review). Cited by every AI-driven TC in
-> `test-plan.md`. Snapshot tests in Phase 6 load the JSON sidecar.
+> `test-plan.md`. Snapshot tests in Phase 7 load the JSON sidecar.
 > **Status: DRAFT** (groom).
 
 ## Coverage Matrix
@@ -445,7 +445,7 @@ Carry any unresolved items into the spec's "Security Challenge & Callouts" secti
 - Output Contract still TBD → mark on the affected cases; Phase 2 owns resolution.
 - Adversarial coverage gaps for an LLM Top 10 category you flagged → Phase 2b owns expansion.
 
-> **Note**: The dataset is a *draft* during groom. Design refines schemas; Security Review adds adversarial cases (one per LLM Top 10 finding). Test Plan cites by `GD-NNN`. TDD generates snapshot tests that load the JSON sidecar. Code Review verifies every `GD-NNN` is covered.
+> **Note**: The dataset is a *draft* during groom. Design refines schemas; Security Review adds adversarial cases (one per LLM Top 10 finding). Test Plan cites by `GD-NNN`. Implement writes snapshot tests that load the JSON sidecar. Code Review verifies every `GD-NNN` is covered.
 
 ### Step 3d: Security Challenge & Callouts (Non-Blocking)
 

@@ -30,7 +30,7 @@
 
 ### Warnings
 
-*One bullet per warning surfaced by the planner; empty section if there are no warnings. Categories: oversized-file (a single file exceeds the LOC cap and gets a one-file PR), unscoped-file (a file did not match any stack in `stacks_in_scope`), cycle-broken (a dependency cycle was detected and the planner removed an edge), reviewer-hint-rejected (the code-review.md hand-off suggested a grouping the planner did not honor).*
+*One bullet per warning surfaced by the planner; empty section if there are no warnings. Categories: oversized-file (a single file exceeds the LOC cap and gets a one-file PR), unscoped-file (a file did not match any stack in `stacks_in_scope`), cycle-broken (a dependency cycle was detected and the planner removed an edge), reviewer-hint-rejected (the review-code.md hand-off suggested a grouping the planner did not honor).*
 
 - *e.g., `oversized-file`: `api/db/migrate/2026_create_recommendations.rb` is 612 LOC — exceeds the 400 LOC cap. Emitted as a one-file PR (PR-04).*
 

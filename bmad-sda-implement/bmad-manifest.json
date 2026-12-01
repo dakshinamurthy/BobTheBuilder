@@ -4,10 +4,10 @@
     {
       "name": "implement-feature",
       "menu-code": "IM",
-      "description": "Implement the feature in production code so every TDD test passes and every task meets its acceptance criteria — the 'green' phase of test-driven development.",
+      "description": "Build the next task (or a named T-NNN) from tasks.md test-first: agree seams, run the red-green loop, pass the full suite and meet every acceptance criterion. One task per run.",
       "supports-headless": true,
       "phase-name": "implementation",
-      "after": ["review-tdd"],
+      "after": ["break-down-tasks"],
       "is-required": true,
       "before": ["review-code"]
     }

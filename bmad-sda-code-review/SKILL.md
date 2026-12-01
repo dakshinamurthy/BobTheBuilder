@@ -1,6 +1,6 @@
 ---
 name: bmad-sda-code-review
-description: Reviews generated test files and/or source code against SDLC artifacts using a configurable model. Use when reviewing TDD templates or implemented code.
+description: Reviews a feature's tests and source code against its SDLC artifacts using a separate review model. Use when reviewing implemented code, its tests, or a feature branch before PRs.
 ---
 
 # Code Review
@@ -10,17 +10,15 @@ Reviews generated code against the SDLC artifacts (feature spec, technical desig
 ## Prerequisites
 
 - `.sdlc/config.yaml` with `models.review` configured (the review model, NOT the thinking or generation model)
-- Completed prior phases depending on scope:
-  - **tdd** scope: `feature-spec.md`, `technical-design.md`, `security-review.md`, `user-flows.md`, `test-plan.md`, `tasks.md`, generated test files; plus `golden-data.md` + `golden-data.json` when `ai_driven: true` (consumed by the §4h Golden Dataset Coverage check)
-  - **implement** scope: all of the above plus generated source files
+- Completed prior phases: `feature-spec.md`, `technical-design.md`, `security-review.md`, `user-flows.md`, `test-plan.md`, `tasks.md`, plus `golden-data.md` + `golden-data.json` when `ai_driven: true` (consumed by the §4h Golden Dataset Coverage check)
+- The feature's source and test changes, built task by task in the implement phase
 
 ## Inputs
 
-The orchestrator passes three parameters when invoking this skill:
+The orchestrator passes two parameters when invoking this skill:
 
-1. **scope**: `tdd` or `implement`
-2. **files**: list of file paths to review (test files for tdd, source + test files for implement)
-3. **stacks**: the normalized stack list (`{ backends: [...], frontends: [...] }`) filtered by `progress.yaml.stacks_in_scope`. See `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling".
+1. **files**: the source and test files the feature changed (from the feature-branch diff in each repo)
+2. **stacks**: the normalized stack list (`{ backends: [...], frontends: [...] }`) filtered by `progress.yaml.stacks_in_scope`. See `bmad-sda-orchestrate/SKILL.md` → "Stack Resolution & Multi-Stack Handling".
 
 ## Multi-Stack Iteration (read before Step 0)
 
@@ -88,13 +86,7 @@ If `.sdlc/config.yaml` has a `knowledge_base` section, read the KB files mapped 
 
 ### Step 2: Collect Files to Review
 
-**For `tdd` scope:**
-- Read all test files generated in Phase 6 (paths from `progress.yaml` or `tasks.md`)
-- These are the spec files written to the project's test directories
-
-**For `implement` scope:**
-- Read all source files modified/created in Phase 7 (paths from `tasks.md`)
-- Also re-read the test files from Phase 6 to check alignment
+Collect every source and test file the feature changed. Prefer the feature-branch diff in each non-skipped repo (`git -C <repo> diff --name-only origin/<base_branch>...HEAD` plus uncommitted changes); fall back to the files recorded against `done` tasks in `tasks.md`. Read them all, and keep the pairing between each source file and the tests that exercise it.
 
 ### Step 3: Launch Review with Review Model
 
@@ -102,14 +94,14 @@ Use the Task tool to launch a review subagent with the model specified in `model
 
 1. The full content of the files to review
 2. The relevant SDLC artifacts for context
-3. The review checklist (from Step 4 or Step 5 below, depending on scope)
+3. The review checklists in Steps 4 and 5 below
 4. Instructions to produce a structured review report
 
 The subagent should be launched in **readonly mode** to ensure it only analyzes and does not modify files.
 
-### Step 4: TDD Review Checklist
+### Step 4: Test Quality Checklist
 
-When `scope = tdd`, the reviewer evaluates the generated test files against these criteria:
+The reviewer evaluates the feature's test files against these criteria:
 
 #### 4a: Test Coverage Completeness
 
@@ -126,6 +118,8 @@ When `scope = tdd`, the reviewer evaluates the generated test files against thes
 - [ ] Expected values match the acceptance criteria in the feature spec
 - [ ] Error cases assert specific error types/messages (not just "raises error")
 - [ ] Edge cases test boundary values, not just happy paths
+- [ ] Tests exercise public seams (endpoints, public methods, rendered components), not private methods or internal collaborators; mocks sit only at system boundaries
+- [ ] Expected values come from the spec, test plan or a worked example, not recomputed the way the code computes them (tautological tests pass by construction)
 
 #### 4c: Test Structure and Conventions
 
@@ -183,7 +177,7 @@ If `golden-data.{md,json}` is missing for an AI-driven feature, raise it as **Ma
 
 ### Step 5: Implementation Review Checklist
 
-When `scope = implement`, the reviewer evaluates the source code against these criteria:
+The reviewer evaluates the source code against these criteria:
 
 #### 5a: Correctness
 
@@ -335,7 +329,7 @@ Compile the subagent's findings into a structured report.
 **Report structure:**
 
 ```markdown
-# Code Review: <Feature Name> - <Scope>
+# Code Review: <Feature Name>
 
 ## Verdict: Approve | Request Changes | Block
 
@@ -371,7 +365,6 @@ Compile the subagent's findings into a structured report.
 
 ## Hand-off to PR Plan
 
-> Populated only when scope is `implement` (Phase 8). For `tdd` scope (Phase 6a), omit this section entirely.
 
 This section is a **non-binding hint** to Phase 8a (PR Plan). The PR planner reads `tasks.md` and the per-repo diff to do its own deterministic split; the suggestions below are read as recommendations the planner SHOULD honor if they don't conflict with the byte-size budget. If the planner rejects a suggestion, it records the rejection in the `pr-plan.md` warnings section.
 
@@ -417,8 +410,7 @@ This section is a **non-binding hint** to Phase 8a (PR Plan). The PR planner rea
 ### Step 7: Write the Report
 
 Write the review report to:
-- `<artifact_dir>/<feature-slug>/review-tdd.md` (for tdd scope)
-- `<artifact_dir>/<feature-slug>/review-code.md` (for implement scope)
+- `<artifact_dir>/<feature-slug>/review-code.md`
 
 ### Step 8: Present to User
 
@@ -430,5 +422,5 @@ Present a summary of the review to the user:
 
 The human review gate then applies:
 - **If Approve**: Mark phase as completed, proceed to next phase
-- **If Request Changes**: User reviews findings, may ask to re-run the reviewed phase (TDD or Implement) with fixes, then re-review
+- **If Request Changes**: User reviews findings, may ask to re-run the implement phase for the affected tasks with fixes, then re-review
 - **If Block**: User must address critical findings before proceeding

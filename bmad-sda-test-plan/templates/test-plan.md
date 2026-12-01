@@ -351,8 +351,8 @@
 
 | Priority | What to Automate | When | Why |
 |----------|-----------------|------|-----|
-| 1 | P0 Playwright E2E | Immediately (TDD phase) | Highest user-facing risk, catches regressions in critical flows |
-| 2 | P0 API tests | Immediately (TDD phase) | Fast feedback, high confidence, no browser overhead |
+| 1 | P0 Playwright E2E | Immediately (implement phase) | Highest user-facing risk, catches regressions in critical flows |
+| 2 | P0 API tests | Immediately (implement phase) | Fast feedback, high confidence, no browser overhead |
 | 3 | P1 Unit tests | During sprint | Prevent logic regressions, fast CI feedback |
 | 4 | Accessibility scans | During sprint | Low effort with axe-core, high compliance value |
 | 5 | P2 Performance tests | After feature stabilizes | Meaningful only with realistic data and load |

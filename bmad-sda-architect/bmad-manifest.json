@@ -5,7 +5,7 @@
     {
       "name": "ui-mock-wireframe",
       "menu-code": "MW",
-      "description": "Generate a wireframe-fidelity interactive HTML mock from an approved feature spec.",
+      "description": "Generate a wireframe-fidelity interactive HTML mock from an approved feature spec — grayscale layout with state coverage for stakeholder validation.",
       "skill-name": "bmad-sda-ui-mock",
       "supports-headless": true,
       "phase-name": "analysis",
@@ -20,19 +20,20 @@
     {
       "name": "design-feature",
       "menu-code": "DF",
-      "description": "Generate a technical design document grounded in actual codebase patterns from an approved feature spec.",
+      "description": "Generate two design artifacts from an approved feature spec: technical-design.md (comprehensive engineering reference) and design-brief.md (a 3–5 page reviewer-friendly distillation).",
       "skill-name": "bmad-sda-design",
       "supports-headless": false,
       "phase-name": "planning",
       "after": ["groom-feature", "ui-mock-wireframe"],
       "is-required": true,
       "before": ["ui-mock-hifi", "security-review"],
-      "output-location": "{artifact_dir}/{feature-slug}/technical-design.md"
+      "output-location": "{artifact_dir}/{feature-slug}/technical-design.md",
+      "additional-outputs": ["{artifact_dir}/{feature-slug}/design-brief.md"]
     },
     {
       "name": "ui-mock-hifi",
       "menu-code": "MH",
-      "description": "Generate a high-fidelity interactive HTML mock from an approved technical design.",
+      "description": "Generate a high-fidelity interactive HTML mock from an approved technical design — full design system tokens, realistic API data, production-ready appearance.",
       "skill-name": "bmad-sda-ui-mock",
       "supports-headless": true,
       "phase-name": "planning",
@@ -47,7 +48,7 @@
     {
       "name": "security-review",
       "menu-code": "SR",
-      "description": "Independent security review of the feature design. Covers OWASP Top 10, CWE Top 25, and OWASP LLM Top 10 (direct + indirect prompt injection, insecure output handling, slopsquatting, excessive agency). Produces hand-off notes consumed by user flows, test plan, TDD, implementation, and code review.",
+      "description": "Independent security review of the feature design. Covers OWASP Top 10, CWE Top 25, and OWASP LLM Top 10 (direct + indirect prompt injection, insecure output handling, slopsquatting, excessive agency). Uses models.review for an independent perspective and produces hand-off notes for user flows, test plan, implementation, and code review.",
       "skill-name": "bmad-sda-security-review",
       "supports-headless": false,
       "phase-name": "review",
@@ -71,13 +72,13 @@
     {
       "name": "break-down-tasks",
       "menu-code": "TB",
-      "description": "Decompose a feature into implementable tasks with dependency graph, complexity estimates, and parallel work streams.",
+      "description": "Split a feature into vertical-slice tasks: thin end-to-end behaviours with acceptance criteria, linked test cases and blocking edges, each sized for one implement run.",
       "skill-name": "bmad-sda-task-breakdown",
       "supports-headless": false,
       "phase-name": "solutioning",
       "after": ["create-test-plan"],
       "is-required": true,
-      "before": ["generate-tdd"],
+      "before": ["implement-feature"],
       "output-location": "{artifact_dir}/{feature-slug}/tasks.md"
     }
   ]

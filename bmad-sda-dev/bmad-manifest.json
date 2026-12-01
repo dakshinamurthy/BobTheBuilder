@@ -3,43 +3,29 @@
   "persona": "developer",
   "capabilities": [
     {
-      "name": "generate-tdd",
+      "name": "tdd-loop",
       "menu-code": "TD",
-      "description": "Generate failing TDD test files from the test plan — the 'red' phase of test-driven development.",
+      "description": "Build one behaviour test-first: agree the seams, then repeat one failing test and the least code that passes it. The implement skill runs this per task; it also works on its own.",
       "skill-name": "bmad-sda-tdd",
-      "supports-headless": true,
+      "supports-headless": false,
       "phase-name": "implementation",
-      "after": ["break-down-tasks"],
-      "is-required": true,
-      "before": ["review-tdd"]
-    },
-    {
-      "name": "review-tdd",
-      "menu-code": "RT",
-      "description": "Automated code review of TDD test files against SDLC artifacts — checks coverage, assertion quality, and gaps.",
-      "skill-name": "bmad-sda-code-review",
-      "supports-headless": true,
-      "phase-name": "implementation",
-      "after": ["generate-tdd"],
-      "is-required": false,
-      "before": ["implement-feature"],
-      "output-location": "{artifact_dir}/{feature-slug}/review-tdd.md"
+      "is-required": false
     },
     {
       "name": "implement-feature",
       "menu-code": "IM",
-      "description": "Implement the feature in production code so every TDD test passes and every task meets its acceptance criteria — the 'green' phase of test-driven development.",
+      "description": "Build the next task (or a named T-NNN) from tasks.md test-first: agree seams, run the red-green loop, pass the full suite and meet every acceptance criterion. One task per run.",
       "skill-name": "bmad-sda-implement",
       "supports-headless": true,
       "phase-name": "implementation",
-      "after": ["review-tdd"],
+      "after": ["break-down-tasks"],
       "is-required": true,
       "before": ["review-code"]
     },
     {
       "name": "review-code",
       "menu-code": "RC",
-      "description": "Automated code review of generated source code — checks correctness, security, performance, and test alignment.",
+      "description": "Automated review of the feature's diff — correctness, test quality, security, performance, and alignment with the spec and tasks.",
       "skill-name": "bmad-sda-code-review",
       "supports-headless": true,
       "phase-name": "implementation",

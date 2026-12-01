@@ -30,8 +30,6 @@ One file per phase, named to match the `progress.yaml` phase key:
 | Phase 3 — User Flows | `conversation-user-flows.md` |
 | Phase 4 — Test Plan | `conversation-test-plan.md` |
 | Phase 5 — Task Breakdown | `conversation-task-breakdown.md` |
-| Phase 6 — TDD Templates | `conversation-tdd.md` |
-| Phase 6a — Review TDD | `conversation-review-tdd.md` |
 | Phase 7 — Implement | `conversation-implement.md` |
 | Phase 8 — Review Code | `conversation-review-code.md` |
 | Phase 8a — PR Plan | `conversation-pr-plan.md` |

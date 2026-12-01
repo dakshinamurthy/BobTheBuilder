@@ -4,7 +4,7 @@
     {
       "name": "map-user-flows",
       "menu-code": "UF",
-      "description": "Identify and document all user flows with Mermaid diagrams and requirement traceability.",
+      "description": "Identify and document all user flows with Mermaid diagrams and requirement traceability, including abuse / failure paths surfaced by security review.",
       "supports-headless": false,
       "phase-name": "planning",
       "after": ["design-feature", "security-review"],

@@ -29,10 +29,8 @@ The module provides a structured pipeline with human review gates between phases
 | 2b | **Security Review** | `bmad-sda-security-review` | `security-review.md` |
 | 3 | User Flows | `bmad-sda-user-flows` | `user-flows.md` |
 | 4 | Test Plan | `bmad-sda-test-plan` | `test-plan.md` |
-| 5 | Task Breakdown | `bmad-sda-task-breakdown` | `tasks.md` |
-| 6 | TDD Generation | `bmad-sda-tdd` | Test files in project test dirs |
-| 6a | TDD Review | `bmad-sda-code-review` | `review-tdd.md` |
-| 7 | Implement | `bmad-sda-implement` | Source code in project dirs |
+| 5 | Task Breakdown | `bmad-sda-task-breakdown` | `tasks.md` (vertical-slice tasks with blocking edges) |
+| 7 | Implement, one task at a time | `bmad-sda-implement` (runs the `bmad-sda-tdd` loop) | Tests + source code in project dirs |
 | 8 | Review Code | `bmad-sda-code-review` | `review-code.md` |
 | 8a | **PR Plan** *(optional)* | `bmad-sda-pr-plan` | `pr-plan.md` (byte-sized PR slices) |
 | 9 | Jira Sync | orchestrator-driven | `jira-sync.md` (tasks + test cases in Jira) |
@@ -47,8 +45,8 @@ The **Architect** persona owns both Technical Architecture **and** Security. Sec
 - **Phase 1 — Grooming** runs a lightweight, **non-blocking** security challenge. Concerns are recorded as `SC-NNN` callouts in `feature-spec.md` §11 and forwarded to Phase 2b. Groom also detects whether the feature is **AI-driven**, and if so, produces a draft `prompt.md` (system prompt, user template, tool definitions, untrusted-content wrapping, refusal rules) in the artifact directory. The feature is tagged with its AI Surface Kind, planned provider/model, untrusted-content sources, tool-calling profile, and data classification.
 - **Phase 2b — Security Review** runs an independent review of the technical design covering OWASP Top 10, CWE Top 25, and the **OWASP LLM Top 10** (direct + indirect **prompt injection**, insecure output handling, hallucinated dependencies / **slopsquatting**, excessive agency, sensitive-data-in-prompts). Every groom callout MUST be Resolved, Waived, or Carried Forward in the review's findings. For AI-driven features, Phase 2b reads `prompt.md` and emits concrete prompt edits as part of its hand-off notes. Findings flow forward as explicit hand-off notes consumed by user flows, test plan, TDD, implement, and code review.
 - **Phase 4 — Test Plan** carries those findings into mandatory `TC-SEC-` (traditional) and `TC-SEC-AI-` (LLM-specific) test cases, including direct + indirect prompt injection, insecure output handling, system-prompt extraction probes, excessive-agency gating, and slopsquatting checks.
-- **Phase 6 — TDD** generates runnable security tests with concrete payloads against a mocked LLM gateway (no real provider calls in unit / integration security tests). Prompt-injection tests are anchored to the canonical prompts in `prompt.md`.
-- **Phase 7 — Implement** applies secure-by-default code-generation rules (parameterized queries, contextual output encoding, secret hygiene, untrusted-content wrapping for prompts, no direct provider SDK calls, no invented dependencies / APIs). For AI-driven features, implement uses the prompts in `prompt.md` verbatim — no silent edits.
+- **Phase 7 — Implement** writes runnable security tests, one red-green cycle each, with concrete payloads against a mocked LLM gateway (no real provider calls in unit / integration security tests). Prompt-injection tests are anchored to the canonical prompts in `prompt.md`.
+- **Phase 7 — Implement** also applies secure-by-default code-generation rules (parameterized queries, contextual output encoding, secret hygiene, untrusted-content wrapping for prompts, no direct provider SDK calls, no invented dependencies / APIs). For AI-driven features, implement uses the prompts in `prompt.md` verbatim — no silent edits.
 - **Phases 6a / 8 — Code Review** apply an explicit security checklist (traditional + AI / LLM) and **Block** on any auth-bypass, injection, hardcoded secret, slopsquatted package, hallucinated API, excessive-agency violation, or sensitive-data-in-prompt finding.
 
 Key characteristics:
@@ -345,7 +343,7 @@ When `e2e` is configured, the pipeline adds Zephyr test case management and Play
 
 1. **Test Plan phase** generates E2E test cases in Zephyr format — structured with preconditions, numbered steps, test data, and expected results that map directly to Playwright actions
 2. **After approval**, Zephyr test cases are created as Jira "Test" issues via the Jira MCP (requires `e2e.zephyr.enabled: true` and a configured Jira MCP)
-3. **TDD phase** reads the Zephyr test cases and generates Playwright `.spec.ts` files at `e2e.test_dir`, translating each test step into Playwright actions (`page.click`, `page.fill`) and assertions (`expect(locator).toBeVisible()`)
+3. **Implement phase** writes Playwright `.spec.ts` files for the Zephyr test cases linked to each task at `e2e.test_dir`, translating each test step into Playwright actions (`page.click`, `page.fill`) and assertions (`expect(locator).toBeVisible()`)
 4. **Review phases** include Playwright files in the review scope
 
 This creates full traceability: Requirement → User Flow → Zephyr Test Case (Jira) → Playwright Test File.
@@ -379,7 +377,7 @@ Each phase loads the subset of KB files relevant to its task. For example, the c
 | User Flows | Error flows match real error display patterns from the codebase |
 | Test Plan | Regression tests auto-generated from known bug patterns; test conventions enforced |
 | Task Breakdown | Accurate file paths and complexity estimates from real repo structure |
-| TDD | Tests follow exact project conventions (mocking, naming, structure) |
+| TDD loop | Tests follow exact project conventions (mocking, naming, structure) |
 | Code Review | Expert-level anti-pattern detection using 48+ documented bug patterns and gotchas |
 | Implement | Generated code follows coding standards, avoids known anti-patterns |
 
@@ -406,9 +404,7 @@ Using an explicit path is recommended for distribution because it avoids ambigui
    - `TP` (Test Plan — includes mandatory `TC-SEC-` and `TC-SEC-AI-` cases driven by `SR` findings)
    - `TB` (Task Breakdown)
 5. Move to development:
-   - `TD` (Generate TDD)
-   - `RT` (Review TDD)
-   - `IM` (Implement)
+   - `IM` (Implement), once per task: it agrees the test seams with you, then builds the task one failing test at a time
    - `RC` (Review Code)
 
 At each phase, review the generated artifact before proceeding.
@@ -440,10 +436,10 @@ Or start with natural language, such as: `start SDLC`.
 | `bmad-sda-security-review` | Independent security review (OWASP Top 10 + LLM Top 10), produces `security-review.md` |
 | `bmad-sda-user-flows` | Map user paths and edge cases (and abuse paths from security review) |
 | `bmad-sda-test-plan` | Build comprehensive test plan including `TC-SEC-` and `TC-SEC-AI-` cases |
-| `bmad-sda-task-breakdown` | Create implementable tasks with dependencies |
-| `bmad-sda-tdd` | Generate failing tests (red phase) — includes runnable security tests |
-| `bmad-sda-code-review` | Review TDD or generated code output (security checklist for traditional + LLM risks) |
-| `bmad-sda-implement` | Implement the feature so tests pass and tasks meet their acceptance criteria (`IM`), under secure-by-default rules |
+| `bmad-sda-task-breakdown` | Split the feature into vertical-slice tasks with acceptance criteria, linked tests and blockers |
+| `bmad-sda-tdd` | The red-green loop: agree seams, then one failing test and the code that passes it, repeated (`TD`); used by `bmad-sda-implement` |
+| `bmad-sda-code-review` | Review the feature's tests and code (security checklist for traditional + LLM risks) |
+| `bmad-sda-implement` | Build one task test-first until its tests pass and its acceptance criteria are met (`IM`), under secure-by-default rules |
 | `bmad-sda-ui-mock` | Optional UI mock generation (supporting skill) |
 
 ## Outputs and Project Layout
@@ -462,8 +458,8 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
     security-review.md        # Architect (Security) — OWASP Top 10 + LLM Top 10 findings, groom-callout resolutions, prompt edits
     user-flows.md
     test-plan.md              # Includes TC-SEC- and TC-SEC-AI- security cases
-    tasks.md
-    review-tdd.md
+    tasks.md                  # Task statuses updated as Phase 7 completes each task
+    manual-test-checklist.md  # Manual test cases, appended per task
     review-code.md
     pr-plan.md                # Phase 8a (optional) — byte-sized PR split plan
     jira-sync.md              # Jira issue registry (EPIC, tasks, Zephyr tests)

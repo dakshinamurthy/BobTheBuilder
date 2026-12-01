@@ -5,9 +5,8 @@
 | Metric | Value |
 |--------|-------|
 | **Total Tasks** | *<count>* |
-| **Implementation Phases** | *<count>* |
-| **Estimated Total Complexity** | *S: X, M: Y, L: Z* |
-| **Parallelizable Streams** | *<count>* |
+| **Complexity** | *S: X, M: Y* |
+| **Starting frontier** | *T-001* |
 
 ---
 
@@ -15,46 +14,20 @@
 
 ```mermaid
 graph LR
-    T001[T-001] --> T003[T-003]
-    T002[T-002] --> T003
-    T003 --> T004[T-004]
+    T001[T-001 tracer bullet] --> T002[T-002]
+    T001 --> T003[T-003]
+    T002 --> T004[T-004]
+    T003 --> T004
 ```
 
 ---
 
-## Implementation Phases
+## Task List
 
-### Phase 1: Foundation
-
-*Data model, core abstractions, and configuration.*
-
-| ID | Title | Complexity | Dependencies | Stream |
-|----|-------|-----------|-------------|--------|
-| T-001 | *Task title* | S/M/L | None | A |
-
-### Phase 2: Backend
-
-*API endpoints, services, and business logic.*
-
-| ID | Title | Complexity | Dependencies | Stream |
-|----|-------|-----------|-------------|--------|
-| T-010 | *Task title* | S/M/L | T-001 | A |
-
-### Phase 3: Frontend
-
-*UI components, hooks, and integration.*
-
-| ID | Title | Complexity | Dependencies | Stream |
-|----|-------|-----------|-------------|--------|
-| T-020 | *Task title* | S/M/L | T-010 | B |
-
-### Phase 4: Integration & Polish
-
-*End-to-end wiring, feature flags, monitoring.*
-
-| ID | Title | Complexity | Dependencies | Stream |
-|----|-------|-----------|-------------|--------|
-| T-030 | *Task title* | S/M/L | T-020, T-010 | A |
+| ID | Title | Blocked by | Complexity | Stacks | Status |
+|----|-------|-----------|-----------|--------|--------|
+| T-001 | *Thinnest end-to-end path* | None | S/M | *api, web* | pending |
+| T-002 | *Task title* | T-001 | S/M | *api* | pending |
 
 ---
 
@@ -64,30 +37,21 @@ graph LR
 
 | Field | Value |
 |:------|:------|
-| **Phase** | *1 - Foundation* |
-| **Complexity** | *S / M / L* |
-| **Stream** | *A* |
-| **Dependencies** | *None / T-XXX* |
-| **Test Cases** | *TC-001, TC-002* |
+| **Blocked by** | *None (can start immediately) / T-XXX* |
+| **Status** | *pending / in_progress / done* |
+| **Complexity** | *S / M* |
+| **Stacks** | *api, web* |
+| **Test Cases** | *TC-001, TC-SEC-002, ZTC-001* |
+| **Golden Cases** | *GD-001 (AI-driven only)* |
 | **Requirements** | *R-001* |
 
-**Description:**
-*What needs to be done, specifically.*
+**What it delivers:**
+*The behaviour this task makes work, from the user's point of view.*
 
 **Acceptance Criteria:**
 - [ ] *Criterion 1*
-- [ ] *Criterion 2*
+- [ ] *Criterion 2 (include security mitigations and validation limits)*
 
-**Files to Modify/Create:**
-- `path/to/file.rb` - *what change*
-- `path/to/component.tsx` - *what change*
-
----
-
-## Parallel Work Streams
-
-| Stream | Tasks | Can Start After |
-|--------|-------|----------------|
-| A (Backend) | T-001, T-010, T-011 | Immediately |
-| B (Frontend) | T-020, T-021 | T-001 complete |
-| C (Testing) | T-030, T-031 | T-010, T-020 complete |
+**Likely files:**
+- `path/to/file.rb` - *expected change (confirm against the code)*
+- `path/to/component.tsx` - *expected change*

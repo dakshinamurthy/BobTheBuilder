@@ -117,39 +117,10 @@ Expected artifact:
 What to review:
 
 - dependencies are correct
-- tasks are small and implementation-ready
+- each task is a thin end-to-end behaviour (the first one runs through every layer), small enough for one implement run
 - test cases mapped to tasks
 
-### 6) Generate failing tests (red phase)
-
-Invoke:
-
-```text
-bmad-sda-dev
-```
-
-Select: `TD`
-
-Expected output:
-
-- new or updated test files in your project test directories
-- tests are intentionally failing initially
-
-### 7) Review generated tests
-
-Invoke:
-
-```text
-bmad-sda-dev
-```
-
-Select: `RT`
-
-Expected artifact:
-
-- `.sdlc/stale-draft-reminders/review-tdd.md`
-
-### 8) Implement (green phase)
+### 6) Implement, one task at a time
 
 Invoke:
 
@@ -159,11 +130,16 @@ bmad-sda-dev
 
 Select: `IM`
 
+The skill takes the first task whose blockers are done, proposes the seams it will test through, and waits for your OK. Then it builds the task one failing test at a time.
+
 Expected output:
 
-- source files created/updated in project source directories, with all new tests passing and each task's acceptance criteria met
+- tests and source files for that task in your project directories, with the full suite passing
+- the task marked `done` in `.sdlc/stale-draft-reminders/tasks.md`, with its acceptance criteria ticked
 
-### 9) Review code
+Review and commit the slice, then select `IM` again (ideally in a fresh session) for the next task. Repeat until every task is done.
+
+### 7) Review code
 
 Invoke:
 
@@ -203,7 +179,6 @@ Start SDLC for "stale draft reminders".
     user-flows.md
     test-plan.md
     tasks.md
-    review-tdd.md
     review-code.md
 ```
 

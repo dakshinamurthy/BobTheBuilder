@@ -5,7 +5,7 @@ description: Orchestrates the full SDLC automation pipeline for feature developm
 
 # SDLC Orchestrator
 
-Drives a 12-phase feature development pipeline with human review gates between each phase. Includes UI mock generation at two fidelity levels for visual validation, and an independent **Security Review (Phase 2b)** that covers traditional application-security risks and AI / LLM-specific risks (direct + indirect prompt injection, insecure output handling, hallucinated dependencies / slopsquatting, excessive agency).
+Drives a multi-phase feature development pipeline with human review gates between each phase. Includes UI mock generation at two fidelity levels for visual validation, and an independent **Security Review (Phase 2b)** that covers traditional application-security risks and AI / LLM-specific risks (direct + indirect prompt injection, insecure output handling, hallucinated dependencies / slopsquatting, excessive agency).
 
 ## Setup
 
@@ -26,8 +26,6 @@ Drives a 12-phase feature development pipeline with human review gates between e
    {artifact_dir}/{feature-slug}/conversation-user-flows.md
    {artifact_dir}/{feature-slug}/conversation-test-plan.md
    {artifact_dir}/{feature-slug}/conversation-task-breakdown.md
-   {artifact_dir}/{feature-slug}/conversation-tdd.md
-   {artifact_dir}/{feature-slug}/conversation-review-tdd.md
    {artifact_dir}/{feature-slug}/conversation-implement.md
    {artifact_dir}/{feature-slug}/conversation-review-code.md
    {artifact_dir}/{feature-slug}/conversation-pr-plan.md
@@ -38,7 +36,7 @@ Drives a 12-phase feature development pipeline with human review gates between e
    Each is initialized from `{sda.module_path}/templates/conversation.md` with the placeholders substituted. Then append the verbatim user input from step 4 to `conversation-groom.md` as a `user_input` entry (per the **Conversation Capture Protocol**).
 6. **Normalize the stack list.** Run the procedure in **Stack Resolution & Multi-Stack Handling** → Normalization to convert `stack:` (single-stack shorthand or multi-stack arrays) into the canonical `progress.yaml.stacks` shape. Tell the user what was detected (count of backends/frontends + their names). Abort Setup on any validation error described in that section.
 7. **Choose UI mock sources.** Run the procedure in **UI Mock Sources (Phases 1a and 2a)** → Setup-time selection to capture `progress.yaml.ui_mock.wireframe_source` and `progress.yaml.ui_mock.hifi_source` (and any associated `html_path` / `figma_url`). If `ui_mock.default_*_source` is set in `.sdlc/config.yaml`, use it without prompting; otherwise ask the user.
-8. If `progress.yaml` already exists, resume from the first non-completed phase. **Legacy phase name:** Phase 7 was previously called `scaffold`. If `progress.yaml` has a `phases.scaffold` entry, rename it to `phases.implement` (keeping its status and back-propagation fields) and rename `conversation-scaffold.md` to `conversation-implement.md` if it exists, then tell the user you did so. Likewise, read a `knowledge_base.phase_mapping.scaffold` key in `.sdlc/config.yaml` as `implement`.
+8. If `progress.yaml` already exists, resume from the first non-completed phase. **Legacy phases:** Phases 6 (`tdd`) and 6a (`review-tdd`) were merged into Phase 7, which now builds each task test-first. If `progress.yaml` has `phases.tdd` or `phases.review-tdd` entries, leave their files in place, set their status to `merged`, and treat Phase 7 as not started unless it is already `completed`; tell the user the existing test files will be picked up task by task. Phase 7 was also previously called `scaffold`. If `progress.yaml` has a `phases.scaffold` entry, rename it to `phases.implement` (keeping its status and back-propagation fields) and rename `conversation-scaffold.md` to `conversation-implement.md` if it exists, then tell the user you did so. Likewise, read a `knowledge_base.phase_mapping.scaffold` key in `.sdlc/config.yaml` as `implement`.
 ### Path Resolution
 
 The SDA module can live anywhere — inside the project, in a sibling directory, or in a shared tools location. The `sda.module_path` config key tells the orchestrator where to find it.
@@ -123,16 +121,15 @@ Not every feature touches every configured stack. Phase 2 (Technical Design) det
 - The orchestrator passes the full normalized stack list (`progress.yaml.stacks`) into the design sandbox.
 - The design sandbox identifies which stacks the feature actually touches and reports them back. The orchestrator persists the list to `progress.yaml.stacks_in_scope` (a list of stack names).
 - If the design phase does NOT populate `stacks_in_scope`, downstream phases default to **all** configured stacks. (Backward-compatible for single-stack projects.)
-- Downstream phases (TDD, Implement, Code Review, Test Plan) MUST iterate only over `stacks_in_scope`; they MUST NOT generate files for out-of-scope stacks.
+- Downstream phases (Test Plan, Implement, Code Review) MUST iterate only over `stacks_in_scope`; they MUST NOT generate files for out-of-scope stacks.
 
 ### What downstream skills should read
 
 | Skill | What it iterates | Where to find it |
 |-------|------------------|------------------|
 | Test Plan (Phase 4) | One block of test layers per in-scope stack | `progress.yaml.stacks` filtered by `stacks_in_scope` |
-| TDD (Phase 6) | One set of test files per in-scope stack, using that stack's `test_framework` + `test_dir` | same |
-| Implement (Phase 7) | Source files into each in-scope stack's `source_dirs` | same |
-| Code Review (Phase 6a / 8) | Group findings by stack; cite the stack name in each finding | same |
+| Implement (Phase 7) | Per task: tests into each touched stack's `test_dir` (using its `test_framework`) and source into its `source_dirs` | same |
+| Code Review (Phase 8) | Group findings by stack; cite the stack name in each finding | same |
 
 Skills that previously hard-coded `stack.backend` / `stack.frontend` MUST be updated to read from `progress.yaml.stacks` and iterate. See each skill's **Multi-Stack Iteration** preamble.
 
@@ -151,11 +148,9 @@ Configs using the single-stack shorthand continue to work — they just get norm
 | 2b | Security Review | `bmad-sda-security-review` | `security-review.md` |
 | 3 | User Flows | `bmad-sda-user-flows` | `user-flows.md` |
 | 4 | Test Plan | `bmad-sda-test-plan` | `test-plan.md` (+ Zephyr test cases in Jira if enabled) |
-| 5 | Task Breakdown | `bmad-sda-task-breakdown` | `tasks.md` |
-| 6 | TDD Templates | `bmad-sda-tdd` | test files in project dirs (+ Playwright E2E if enabled) |
-| 6a | Review TDD | `bmad-sda-code-review` (scope: tdd) | `review-tdd.md` |
-| 7 | Implement | `bmad-sda-implement` | source files in project dirs |
-| 8 | Review Code | `bmad-sda-code-review` (scope: implement) | `review-code.md` |
+| 5 | Task Breakdown | `bmad-sda-task-breakdown` | `tasks.md` (vertical-slice tasks with blocking edges) |
+| 7 | Implement — **one sandbox per task** | `bmad-sda-implement` (runs the `bmad-sda-tdd` loop) | tests + source files in project dirs, task statuses in `tasks.md` |
+| 8 | Review Code | `bmad-sda-code-review` | `review-code.md` |
 | 8a | PR Plan — **optional** | `bmad-sda-pr-plan` | `pr-plan.md` (byte-sized PR slices) |
 | 9 | Jira Sync | orchestrator-driven | `jira-sync.md` (references `pr-plan.md` when present) |
 | 9a | PR Create — **optional, final delivery step** | `bmad-sda-pr-create` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` (registry of opened PRs) |
@@ -167,8 +162,8 @@ Each phase uses a specific model based on the type of work:
 | Model | Config Key | Used By | Purpose |
 |-------|-----------|---------|---------|
 | **Thinking** | `models.thinking` | Phases 1-5, 8a (groom, design, user-flows, test-plan, task-breakdown, PR plan) | Analysis, planning, reasoning about requirements and architecture |
-| **Generation** | `models.generation` | Phases 1a, 2a, 6, 7 (UI mocks, TDD, implement) | Producing code, HTML mocks, and documentation artifacts |
-| **Review** | `models.review` | Phases 2b, 6a, 8 (security-review, review-tdd, review-code) | Independent security review, code review, and meta-review |
+| **Generation** | `models.generation` | Phases 1a, 2a, 7 (UI mocks, implement) | Producing code, HTML mocks, and documentation artifacts |
+| **Review** | `models.review` | Phases 2b, 8 (security-review, review-code) | Independent security review, code review, and meta-review |
 | **None (orchestrator-driven)** | — | Phases 9 (Jira Sync), 9a (PR Create) | Mechanical, deterministic API/MCP calls that the orchestrator runs itself — no sandboxed LLM step |
 
 If `models.generation` is not set, fall back to `models.thinking`. If `models.review` is not set, ask the user before starting a review phase. Phase 8a uses `models.thinking` because the split is an analytical task. Phases 9 and 9a do not consume a sandbox.
@@ -231,8 +226,6 @@ One file per phase, named to match the `progress.yaml` phase key:
 | Phase 3 — User Flows | `conversation-user-flows.md` |
 | Phase 4 — Test Plan | `conversation-test-plan.md` |
 | Phase 5 — Task Breakdown | `conversation-task-breakdown.md` |
-| Phase 6 — TDD Templates | `conversation-tdd.md` |
-| Phase 6a — Review TDD | `conversation-review-tdd.md` |
 | Phase 7 — Implement | `conversation-implement.md` |
 | Phase 8 — Review Code | `conversation-review-code.md` |
 | Phase 8a — PR Plan | `conversation-pr-plan.md` |
@@ -307,12 +300,12 @@ For each phase (in order):
       1. Ask the hi-fi source prompt per **UI Mock Sources** → Setup-time selection (the hi-fi choice is *always* re-asked here, even if it was set at Setup, because the design output may have changed user intent).
       2. Branch identically to Phase 1a but with fidelity flag `high-fidelity` when source is `generate`.
     - **If next phase is `design` (Phase 2)**: pass `progress.yaml.stacks` (the normalized full stack list) into the sandbox so the design step can identify `stacks_in_scope`. Then run **Source Control — Branch Determination & Creation** → Stage 1 (Determination). Persist the resulting branch name, base branch, and repo list to `progress.yaml.source_control`. Add `proposed_branch_name`, `base_branch`, and `repositories[]` to the inputs the sandbox will receive in Step 5.
-    - **If next phase is `tdd` (Phase 6)**: run **Source Control — Branch Determination & Creation** → Stage 2 (Creation). This is a hard gate — the TDD sandbox MUST NOT launch until every repo is either branched or explicitly skipped. Update `progress.yaml.source_control.repos` and `technical-design.md` → `## Source Control` → `Repositories Touched` with the per-repo outcome. Also pass the in-scope stack list (`progress.yaml.stacks` filtered by `stacks_in_scope`) so the TDD sandbox iterates per stack.
-    - **If next phase is `test-plan`, `task-breakdown`, `implement`, `review-tdd`, or `review-code`**: pass the in-scope stack list (`progress.yaml.stacks` filtered by `stacks_in_scope`) so the sandbox iterates per stack.
+    - **If next phase is `implement` (Phase 7)**: run **Source Control — Branch Determination & Creation** → Stage 2 (Creation). This is a hard gate — the first task's sandbox MUST NOT launch until every repo is either branched or explicitly skipped. Update `progress.yaml.source_control.repos` and `technical-design.md` → `## Source Control` → `Repositories Touched` with the per-repo outcome. Also pass the in-scope stack list (`progress.yaml.stacks` filtered by `stacks_in_scope`) so the TDD sandbox iterates per stack.
+    - **If next phase is `test-plan`, `task-breakdown`, `implement`, or `review-code`**: pass the in-scope stack list (`progress.yaml.stacks` filtered by `stacks_in_scope`) so the sandbox iterates per stack.
     - **If next phase is `pr-plan` (Phase 8a)**:
-      1. Verify Phase 8 (`review-code`) has been completed and `code-review.md` exists. If the Phase 8 verdict was `Block`, refuse to enter 8a and report the blocker to the user. If it was `Request Changes`, prompt the user `[C]ontinue anyway (I'll fix the requested changes after PRs are open) / [A]bort` — `[A]` is the default.
+      1. Verify Phase 8 (`review-code`) has been completed and `review-code.md` exists. If the Phase 8 verdict was `Block`, refuse to enter 8a and report the blocker to the user. If it was `Request Changes`, prompt the user `[C]ontinue anyway (I'll fix the requested changes after PRs are open) / [A]bort` — `[A]` is the default.
       2. Resolve the `pr:` config block (apply defaults: `provider: github`, `max_loc_per_pr: 400`, `max_files_per_pr: 8`, `target_branch: <conventions.base_branch || "main">`, `title_template: "[{epic}][{task_ids}] {summary}"`, `draft_by_default: false`, `auto_link_jira: true`). Persist the resolved block to `progress.yaml.pr.resolved_config`.
-      3. Pass the resolved config, the filtered `source_control.repos` (only `action != skipped`), `stacks_in_scope` + normalized `stacks`, `tasks.md` content, and `code-review.md` content to the Phase 8a sandbox per the design skill's "Inputs (passed by the orchestrator)" list.
+      3. Pass the resolved config, the filtered `source_control.repos` (only `action != skipped`), `stacks_in_scope` + normalized `stacks`, `tasks.md` content, and `review-code.md` content to the Phase 8a sandbox per the design skill's "Inputs (passed by the orchestrator)" list.
     - **If next phase is `pr-create` (Phase 9a)**:
       1. Verify Phase 8a (`pr-plan`) completed with status `completed` (not `skipped`). If 8a was skipped, 9a auto-skips and the orchestrator advances to pipeline completion.
       2. Verify Phase 9 (`jira-sync`) completed with status `completed` (not `skipped`). If `jira-sync` was skipped, prompt the user `[C]ontinue with raw T-NNN IDs in PR titles / [A]bort` — default `[A]`.
@@ -327,9 +320,20 @@ For each phase (in order):
     - **Phase 2 special case**: the design subagent produces two artifacts — `technical-design.md` (canonical) and `design-brief.md` (3–5 page reviewer-friendly summary). The orchestrator MUST display the **brief first** as the primary review surface, with the long doc presented as a linked deep-dive (e.g., *"Full engineering spec at `<artifact_dir>/<feature-slug>/technical-design.md` — open it if you need to verify a specific API contract, data-model field, NFR, or §section the brief links to."*). The Approve / Request Changes / Skip / Stop gate in step 9 applies to **both** files atomically — there is no "approve brief but not long doc" path; if the brief drifts from the long doc, the change request must specify which one is wrong (the long doc wins by convention; see `bmad-sda-design/SKILL.md` Step 4g).
 9. **Ask for approval** with options: Approve / Request Changes / Skip / Stop. **When conversation capture is enabled**, append an `approval` entry to `conversation-<phase>.md` capturing the user's decision (`Decision: Approve` / `Decision: Request Changes` / `Decision: Skip` / `Decision: Stop`). If the decision is `Request Changes`, immediately follow with a `change_request` entry containing the user's verbatim free-text feedback (use `>` blockquotes).
 10. **Handle response**: Update `progress.yaml` and run the **End-of-Phase Protocol** (next section) before iterating to the next phase.
+## Phase 7 — Implement, One Task per Sandbox
+
+Phase 7 builds `tasks.md` one vertical slice at a time. Each task gets its own sandbox, so it starts with a fresh context holding only what that task needs (see **Context Accumulation** → Phase 7).
+
+1. **Pick the next task.** The **frontier** is every task with status `pending` whose "Blocked by" tasks are all `done`. Take the lowest-numbered one, or let the user pick another on the frontier. Record it as `phases.implement.current_task`.
+2. **Launch** a sandbox running `bmad-sda-implement/SKILL.md` for that task ID with `models.generation`. The skill agrees seams with the user, runs the `bmad-sda-tdd` loop, runs the full checks, and updates the task's status in `tasks.md`.
+3. **Per-task gate.** Show the task report (seams, tests, files, check results, acceptance criteria, open TODOs) and ask: **Approve** / **Request changes** / **Stop**. On Approve, record `phases.implement.tasks.<T-NNN>: { status: done, tokens: {...} }` and suggest the user commit the slice. On Request changes, re-run the same task's sandbox with the feedback. Log each decision to `conversation-implement.md` as an `approval` entry naming the task.
+4. **Repeat** from step 1 until no task is left, then mark Phase 7 `completed` and run the **End-of-Phase Protocol** once for the whole phase. Back-propagation (Step B) also covers `tasks.md`: if a task turned out mis-sliced or mis-blocked, propose the edit there.
+
+If a task is reported `incomplete` (unmet criteria or failing checks after its fix rounds), keep it `in_progress`, show the user the failures, and let them choose: re-run it with guidance, edit the task or design upstream (Step B), or stop. Tasks it blocks stay off the frontier until it is `done`.
+
 ## End-of-Phase Protocol
 
-**This protocol runs after every phase that produced or modified an artifact** (phases 1, 1a, 2, 2a, 2b, 3, 4, 5, 6, 6a, 7, 8, 8a, 9). Phase 9a (PR Create) is the terminal phase — Step C (Plan-Mode Hand-Off) does not run after it, but Step A (persist) and Step B (back-prop, scoped to `tasks.md` if a slice failed for reasons traceable upstream) still do.
+**This protocol runs after every phase that produced or modified an artifact** (phases 1, 1a, 2, 2a, 2b, 3, 4, 5, 7, 8, 8a, 9). Phase 9a (PR Create) is the terminal phase — Step C (Plan-Mode Hand-Off) does not run after it, but Step A (persist) and Step B (back-prop, scoped to `tasks.md` if a slice failed for reasons traceable upstream) still do.
 
 The protocol has two mandatory checkpoints between consecutive phases:
 
@@ -373,9 +377,7 @@ For phases 2 and later, the upstream-artifact set is everything earlier in the *
 | 3 (User Flows) | Error states or branches that the **feature spec** did not enumerate. |
 | 4 (Test Plan) | Edge cases or boundary conditions that the **feature spec** / **technical design** assumed away. |
 | 5 (Task Breakdown) | Risks, dependencies, or sequencing constraints that the **technical design** glossed over. |
-| 6 (TDD) | Contract-level inconsistencies in the **technical design** revealed by writing tests against it. |
-| 6a (Review TDD) | Reviewer-flagged ambiguities that are really upstream gaps. |
-| 7 (Implement) | Implementation realities that contradict the **technical design** (e.g., chosen library APIs differ from the design's pseudo-code). |
+| 7 (Implement) | Contract-level inconsistencies in the **technical design** revealed by writing tests against it, implementation realities that contradict it (e.g., chosen library APIs differ from the design's pseudo-code), and tasks in **tasks.md** that turned out mis-sliced or mis-blocked. |
 | 8 (Review Code) | Reviewer-flagged design or spec contradictions surfaced by the implementation. |
 | 8a (PR Plan) | A planning constraint discovered during the split (e.g., a file actually belongs to a different task than `tasks.md` claims, or a cross-PR dependency hints that two tasks should have been merged into one). Back-prop targets are **tasks.md** and, rarely, **technical-design.md**. |
 
@@ -444,9 +446,9 @@ Before launching the sandbox for the next phase, switch the IDE into **Plan Mode
    - **Output**: the artifact the sandbox will write and where.
    - **Approval gate**: reminder that the phase will end with the standard Approve / Request Changes / Skip / Stop prompt.
    - **Stale phases** (if any from Step B): list any phases marked `stale_review_needed` and confirm whether the user wants to re-run them now or continue with the natural order.
-   - **Source control** (only when the next phase is `design` (Phase 2) or `tdd` (Phase 6)): include the relevant stage of **Source Control — Branch Determination & Creation** in the plan:
+   - **Source control** (only when the next phase is `design` (Phase 2) or `implement` (Phase 7)): include the relevant stage of **Source Control — Branch Determination & Creation** in the plan:
      - Before `design`: show the computed `proposed_branch_name`, the resolved `base_branch`, and the discovered `repositories[]`. Let the user override the name, the base, or the repo list before the design sandbox runs.
-     - Before `tdd`: show the locked `source_control.branch` from `progress.yaml`, the `base_branch`, and the repos that will be branched. Warn the user that the next thing to run is `git fetch` + `git checkout -b` in each repo (Stage 2). This is the user's last chance to back out before any repo state is touched.
+     - Before `implement`: show the locked `source_control.branch` from `progress.yaml`, the `base_branch`, and the repos that will be branched. Warn the user that the next thing to run is `git fetch` + `git checkout -b` in each repo (Stage 2). This is the user's last chance to back out before any repo state is touched.
 3. Wait for the user to:
    - Confirm the plan (proceed to next phase), or
    - Request changes to the plan (refine the inputs / model / scope and re-present), or
@@ -483,7 +485,7 @@ The orchestrator MUST NOT re-run stale phases without user confirmation. It list
 
 ## Source Control — Branch Determination & Creation
 
-Every feature lives on a dedicated branch in every repository it touches. The orchestrator handles this in two stages — **determination** at the start of Phase 2 (Technical Design), and **creation** in a pre-flight step immediately before Phase 6 (TDD). All git is run by the orchestrator itself; the design sandbox is read-only with respect to source control.
+Every feature lives on a dedicated branch in every repository it touches. The orchestrator handles this in two stages — **determination** at the start of Phase 2 (Technical Design), and **creation** in a pre-flight step immediately before Phase 7 (Implement). All git is run by the orchestrator itself; the design sandbox is read-only with respect to source control.
 
 ### Stage 1 — Determination (start of Phase 2)
 
@@ -526,9 +528,9 @@ The design sandbox renders these values into the `## Source Control` section of 
 
 If the user, during Phase 2's back-propagation review (End-of-Phase Protocol Step B), requests a different branch name, the orchestrator updates `progress.yaml.source_control.branch`, re-runs the validation, and amends the `## Source Control` section of `technical-design.md` in place. Stage 2 always uses whatever is in `progress.yaml.source_control.branch` at the moment it runs.
 
-### Stage 2 — Creation (pre-Phase-6, before any code is written)
+### Stage 2 — Creation (pre-Phase-7, before any code is written)
 
-Immediately before the orchestrator launches the Phase 6 (TDD) sandbox — i.e. after the Plan-Mode Hand-Off for Phase 5 (Task Breakdown) has been confirmed by the user, and before Step 5 (Launch sandbox) of the Phase Execution Loop for Phase 6 — the orchestrator runs the following routine. **Phase 6 MUST NOT be launched until this routine succeeds for every repo, or the user explicitly chose to skip a repo.**
+Immediately before the orchestrator launches the first Phase 7 (Implement) task sandbox — i.e. after the Plan-Mode Hand-Off for Phase 5 (Task Breakdown) has been confirmed by the user, and before Step 5 (Launch sandbox) of the Phase Execution Loop for Phase 7 — the orchestrator runs the following routine. **Phase 7 MUST NOT be launched until this routine succeeds for every repo, or the user explicitly chose to skip a repo.**
 
 For each repo `R` in `progress.yaml.source_control.repos` (resolved from Stage 1), in deterministic order:
 
@@ -542,7 +544,7 @@ For each repo `R` in `progress.yaml.source_control.repos` (resolved from Stage 1
    Options:
      [C] Checkout the existing feature branch (or create it) on top of these changes — keeps your edits, branch will carry them.
      [R] Rename — let me give a different branch name for this repo only.
-     [S] Skip this repo — no branch will be created here; Phase 6 / 7 will skip writes to it.
+     [S] Skip this repo — no branch will be created here; Phase 7 will skip writes to it.
      [A] Abort — stop the pipeline so I can stash / commit / discard manually.
    ```
 
@@ -598,16 +600,15 @@ For each repo `R` in `progress.yaml.source_control.repos` (resolved from Stage 1
      created_at: <ISO timestamp>
    ```
 
-   Also overwrite the matching row in `technical-design.md` → `## Source Control` → `Repositories Touched` table's `Pre-TDD Action` column with the same `action` value, and replace the literal string `pending — set by orchestrator` in the `Created At (Phase 6 pre-flight)` field with the ISO timestamp of the **first** successful creation across the repo set (only on the first repo processed — subsequent repos do not touch this field).
+   Also overwrite the matching row in `technical-design.md` → `## Source Control` → `Repositories Touched` table's `Pre-Implement Action` column with the same `action` value, and replace the literal string `pending — set by orchestrator` in the `Created At (Phase 7 pre-flight)` field with the ISO timestamp of the **first** successful creation across the repo set (only on the first repo processed — subsequent repos do not touch this field).
 
 6. **`[R]` rename behavior.** If the user picked `[R]`, ask for the replacement branch name, run `git check-ref-format --branch` on it, and re-enter step 3 for this repo only. Renames are recorded per-repo in `progress.yaml.source_control.repos[<R>].branch` — they do NOT mutate the top-level `source_control.branch`, because every other repo still uses the canonical name. The renamed value also shows up in the `Repositories Touched` table.
 
-7. **`[S]` skip behavior.** Mark `action: skipped` for `R`. Phases 6, 7, and 8 MUST detect this and refuse to write to source/test directories under `R`. If every repo is skipped, abort the pipeline — there is no work to commit.
+7. **`[S]` skip behavior.** Mark `action: skipped` for `R`. Phases 7 and 8 MUST detect this and refuse to write to source/test directories under `R`. If every repo is skipped, abort the pipeline — there is no work to commit.
 
 ### What downstream phases consume
 
-- **Phase 6 (TDD)**: writes test files only to repos with `action != skipped`. Tests are written on whatever branch the orchestrator placed each repo on; the orchestrator does NOT commit on the sandbox's behalf — the human reviews and commits during the standard approval gate.
-- **Phase 7 (Implement)**: same rule as Phase 6 — write only to repos that successfully got a branch.
+- **Phase 7 (Implement)**: writes test and source files only to repos with `action != skipped`, on whatever branch the orchestrator placed each repo on. The orchestrator does NOT commit on the sandbox's behalf — the human reviews and commits at the per-task gate.
 - **Phase 8 (Review Code)**: review only the diffs on the feature branch in each non-skipped repo (e.g., `git -C <R> diff origin/<base_branch>...<branch>`).
 - **Phase 9 (Jira Sync)**: `jira-sync.md` MUST cite `source_control.branch` (and per-repo renames, if any) in the registry header so reviewers can trace tasks → branch → PRs.
 
@@ -720,11 +721,10 @@ When `e2e.zephyr.enabled: true` in config, the orchestrator handles additional s
 - The test plan sandbox creates Zephyr-formatted E2E test cases (ZTC-XXX) in the test plan artifact
 - Jira creation is deferred to Phase 9 (Jira Sync) — NOT done immediately after test plan approval
 
-**During Phase 6 (TDD):**
-- The TDD sandbox reads the Zephyr test cases from the test plan and generates Playwright test files at `<e2e.test_dir>/<feature-slug>/`
-- Playwright files are included in the files list passed to Phase 6a (Review TDD)
+**During Phase 7 (Implement):**
+- Each task's sandbox writes Playwright tests at `<e2e.test_dir>/<feature-slug>/` for the `ZTC-` cases linked to that task, as the outermost seam of its red-green loop
 
-**During Phase 6a (Review TDD) and Phase 8 (Review Code):**
+**During Phase 8 (Review Code):**
 - Playwright test files are reviewed alongside unit and integration tests
 - The reviewer verifies that each ZTC has a corresponding Playwright `test()` block
 
@@ -810,7 +810,7 @@ Regardless of source, the phase still runs the **End-of-Phase Protocol** (Step A
 
 In every prompt that previously read `ui-mock.html` unconditionally, downstream sandboxes MUST now branch on `progress.yaml.ui_mock.wireframe_source` / `hifi_source` and pull either the HTML, the Figma URL, or neither.
 
-## Review Phases (2b, 6a, and 8)
+## Review Phases (2b and 8)
 
 These use `models.review` — a separate model from both thinking and generation — to provide an independent review perspective.
 
@@ -819,16 +819,16 @@ These use `models.review` — a separate model from both thinking and generation
 2. Gather `feature-spec.md` (including the §11 **Security Challenge & Callouts** from groom), `technical-design.md` (NOT `design-brief.md` — the brief is review-only and is never an input to a downstream phase), `ui-mock.html` (if present), and `prompt.md` (if `ai_driven: true`).
 3. Launch a sandboxed subagent with `bmad-sda-security-review` SKILL.md and all context. The subagent runs in **readonly mode** using the review model.
 4. The subagent MUST **resolve or explicitly waive every `SC-NNN` groom callout** in its findings table (concern → finding ID → resolution).
-5. Present the verdict (Approve / Request Changes / Block), top findings, the resolution status of each groom callout, and the explicit hand-off notes for downstream phases (user flows, test plan, TDD, implementation, code review).
+5. Present the verdict (Approve / Request Changes / Block), top findings, the resolution status of each groom callout, and the explicit hand-off notes for downstream phases (user flows, test plan, implementation, code review).
 6. If **Block** or **Request Changes** with high-severity findings, the user may re-run Phase 2 (design) with the security feedback before proceeding. For AI-driven features, this typically includes refining `prompt.md` (system prompt, untrusted-content wrapping, tool definitions, refusal rules).
 7. Once approved, the orchestrator passes `security-review.md` (especially the **Hand-Off Notes** section) and the *hardened* `prompt.md` into every subsequent phase.
 
-**Phase 6a (Review TDD) and Phase 8 (Review Code):**
+**Phase 8 (Review Code):**
 1. Read `models.review` from config. If not set, ask the user.
-2. Gather all prior artifacts plus the files to review (test files for 6a, source files for 8).
-3. Launch a sandboxed subagent with `bmad-sda-code-review` SKILL.md, scope (`tdd` or `implement`), and all context.
+2. Gather all prior artifacts plus the feature's changed source and test files (the feature-branch diff in each non-skipped repo).
+3. Launch a sandboxed subagent with `bmad-sda-code-review` SKILL.md and all context.
 4. The subagent runs in **readonly mode** using the review model. The reviewer MUST consult `security-review.md` and explicitly call out security findings (traditional + AI / LLM) in its report (see `bmad-sda-code-review` Step 4 / Step 5).
-5. Present the verdict and findings. If "Request Changes" or "Block", the user may re-run the prior phase.
+5. Present the verdict and findings. If "Request Changes" or "Block", the user may re-run Phase 7 for the affected tasks.
 
 ## Context Accumulation
 
@@ -846,11 +846,9 @@ Each phase reads all prior completed artifacts. The orchestrator assembles this 
 - Phase 3 (user-flows): config + `feature-spec.md`, `technical-design.md`, the current UX reference (per `progress.yaml.ui_mock`), `prompt.md` (if `ai_driven`), `security-review.md` (especially the **Hand-Off Notes** for abuse / failure flows).
 - Phase 4 (test-plan): config + all above + `user-flows.md` + `security-review.md` + `prompt.md` (if `ai_driven`) — the explicit security test cases listed in the hand-off notes MUST be carried into the plan; AI-driven features MUST include prompt-injection cases anchored to the prompts in `prompt.md`
 - Phase 5 (task-breakdown): config + all above + `test-plan.md` (security mitigations MUST surface as explicit tasks)
-- Phase 6 (TDD): config + all above + `tasks.md` + `prompt.md` (if `ai_driven`) — security test cases generate runnable tests, including prompt-injection cases anchored to the canonical prompts in `prompt.md`
-- Phase 6a (review-tdd): config + all above + generated test files (reviewer verifies security tests are present, meaningful, and exercise the prompts in `prompt.md`)
-- Phase 7 (implement): config + all above + `review-tdd.md` + test files + `prompt.md` (if `ai_driven`) — the implement phase MUST honor the secure-by-default constraints from `security-review.md` and use the prompts in `prompt.md` verbatim (no silent edits)
-- Phase 8 (review-code): config + all above + generated source files + `prompt.md` (if `ai_driven`) — reviewer applies the security checklist for both traditional and AI / LLM risks and verifies the implementation matches `prompt.md` exactly
-- Phase 8a (pr-plan): the resolved `pr:` config + `progress.yaml.source_control.repos` (filtered to `action != skipped`) + `progress.yaml.stacks_in_scope` + normalized `progress.yaml.stacks` + `tasks.md` + `code-review.md` + the per-repo diff (`git diff --name-only` and `git diff --numstat` against `pr.target_branch`). NO source code is read into the sandbox — only file paths and LOC deltas. The plan does NOT consume `feature-spec.md` / `technical-design.md` / `test-plan.md` directly; their content already informed `tasks.md`.
+- Phase 7 (implement), **per task**: config + the task's entry in `tasks.md` + the test cases and `GD-` cases it links to + `technical-design.md` + `security-review.md` + `prompt.md` (if `ai_driven`) + the normalized in-scope stacks. Not the other tasks' details, and not the conversation of earlier tasks: each task starts in a fresh context. Security test cases linked to the task become runnable tests, including prompt-injection cases anchored to the canonical prompts in `prompt.md`; the implement phase MUST honor the secure-by-default constraints from `security-review.md` and use the prompts in `prompt.md` verbatim (no silent edits)
+- Phase 8 (review-code): config + all above + the feature's changed source and test files + `prompt.md` (if `ai_driven`) — reviewer applies the security checklist for both traditional and AI / LLM risks and verifies the implementation matches `prompt.md` exactly
+- Phase 8a (pr-plan): the resolved `pr:` config + `progress.yaml.source_control.repos` (filtered to `action != skipped`) + `progress.yaml.stacks_in_scope` + normalized `progress.yaml.stacks` + `tasks.md` + `review-code.md` + the per-repo diff (`git diff --name-only` and `git diff --numstat` against `pr.target_branch`). NO source code is read into the sandbox — only file paths and LOC deltas. The plan does NOT consume `feature-spec.md` / `technical-design.md` / `test-plan.md` directly; their content already informed `tasks.md`.
 - Phase 9 (jira-sync) — see **Jira Integration & EPIC-Driven Workflow**. When `pr-plan.md` exists, Phase 9 ALSO reads it and includes a one-line "Delivered in PR-XX of N (see pr-plan.md)" reference in every Jira task description it creates. The Jira sync does NOT block on PR creation — actual PR URLs are appended as comments by Phase 9a.
 - Phase 9a (pr-create): `progress.yaml.pr_plan.prs[]` + `progress.yaml.jira-sync.tasks` (T-NNN → Jira-key map) + the resolved `pr:` config + `progress.yaml.source_control`. This phase reads source-file contents only via `git checkout <branch> -- <files>` during slice materialization (Step 4.2 of `bmad-sda-pr-create/SKILL.md`); no source code enters the orchestrator's context.
 
@@ -908,7 +906,7 @@ After each phase completes, estimate and record the token usage. This provides v
 3. Calculate cost using the phase's model pricing:
    - Input tokens × input price per 1K tokens
    - Output tokens × output price per 1K tokens
-4. Use the correct model for pricing: `models.thinking` for phases 1-5, `models.generation` for phases 1a / 2a / 6 / 7, `models.review` for phases 2b, 6a, and 8
+4. Use the correct model for pricing: `models.thinking` for phases 1-5, `models.generation` for phases 1a / 2a / 7, `models.review` for phases 2b and 8
 
 **Record in `progress.yaml`** under each phase:
 
@@ -968,7 +966,7 @@ source_control:             # Filled in by Source Control — Branch Determinati
   base_branch: null         # From conventions.base_branch (default: main)
   determined_at: null
   created_at: null          # Set when the first repo is successfully branched
-  repos: {}                 # One entry per repo, populated during Phase 6 pre-flight (Stage 2).
+  repos: {}                 # One entry per repo, populated during Phase 7 pre-flight (Stage 2).
                             # Each entry includes `stacks: [name, …]` listing which normalized
                             # stacks live in that repo.
 pr:                         # Resolved `pr:` config + per-feature overrides. Populated at the
@@ -990,9 +988,7 @@ phases:
   user-flows: { status: pending, artifact: user-flows.md, conversation_artifact: conversation-user-flows.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   test-plan: { status: pending, artifact: test-plan.md, conversation_artifact: conversation-test-plan.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   task-breakdown: { status: pending, artifact: tasks.md, conversation_artifact: conversation-task-breakdown.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
-  tdd: { status: pending, artifact: null, conversation_artifact: conversation-tdd.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
-  review-tdd: { status: pending, artifact: review-tdd.md, conversation_artifact: conversation-review-tdd.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
-  implement: { status: pending, artifact: null, conversation_artifact: conversation-implement.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
+  implement: { status: pending, artifact: null, conversation_artifact: conversation-implement.md, current_task: null, tasks: {}, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   review-code: { status: pending, artifact: review-code.md, conversation_artifact: conversation-review-code.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   pr-plan: { status: pending, artifact: pr-plan.md, conversation_artifact: conversation-pr-plan.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   jira-sync: { status: pending, artifact: jira-sync.md, conversation_artifact: conversation-jira-sync.md, epic_key: null, tasks_created: 0, tests_created: 0 }

@@ -203,9 +203,9 @@ pr:
 models:
   thinking: string          # Model for analysis & planning phases (groom, design, user-flows,
                             # test-plan, task-breakdown, pr-plan). If not set, uses the default model.
-  generation: string        # Model for code & documentation generation phases (TDD, implement).
+  generation: string        # Model for code & documentation generation phases (UI mocks, implement).
                             # If not set, falls back to thinking model.
-  review: string            # Model for review phases (review-tdd, review-code, meta-review).
+  review: string            # Model for review phases (security-review, review-code, meta-review).
                             # If not set, the orchestrator will ask the user at review time.
 
 knowledge_base:
@@ -264,12 +264,11 @@ Each feature gets its own subdirectory under `artifact_dir`:
   user-flows.md                        # Phase 3 output
   test-plan.md                         # Phase 4 output
   tasks.md                             # Phase 5 output
-  review-tdd.md                        # Phase 6a output (TDD review report)
   review-code.md                       # Phase 8 output (code review report)
   pr-plan.md                           # Phase 8a output (byte-sized PR split plan)
   jira-sync.md                         # Jira sync registry (EPIC, tasks, test cases)
   pr-sync.md                           # Phase 9a output (opened-PR registry)
-  manual-test-checklist.md             # Manual test cases (from TDD phase)
+  manual-test-checklist.md             # Manual test cases (appended per task in Phase 7)
 
   # Per-phase conversation logs (when conversation_capture.enabled: true)
   conversation-groom.md                # Phase 1 conversation
@@ -280,8 +279,6 @@ Each feature gets its own subdirectory under `artifact_dir`:
   conversation-user-flows.md           # Phase 3 conversation
   conversation-test-plan.md            # Phase 4 conversation
   conversation-task-breakdown.md       # Phase 5 conversation
-  conversation-tdd.md                  # Phase 6 conversation
-  conversation-review-tdd.md           # Phase 6a conversation
   conversation-implement.md             # Phase 7 conversation
   conversation-review-code.md          # Phase 8 conversation
   conversation-pr-plan.md              # Phase 8a conversation
@@ -289,7 +286,7 @@ Each feature gets its own subdirectory under `artifact_dir`:
   conversation-pr-create.md            # Phase 9a conversation
 ```
 
-Test files (Phase 6) and source files (Phase 7) are written to the project's
+Test and source files (Phase 7, one task at a time) are written to the project's
 actual test and source directories as defined in `stack`.
 
 ## Progress Tracking (`progress.yaml`)
@@ -330,7 +327,7 @@ stacks:                          # Normalized stack list (orchestrator-populated
 
 stacks_in_scope:                 # Set by Phase 2 (Design) — the subset of `stacks.*` names
                                  # that this feature actually touches. Downstream phases
-                                 # (TDD, Implement, Code Review) only iterate over stacks
+                                 # (Test Plan, Implement, Code Review) only iterate over stacks
                                  # listed here. When unset, downstream phases treat every
                                  # configured stack as in-scope.
   - api
@@ -342,7 +339,7 @@ source_control:                  # Populated by the orchestrator (see
   branch: feature/HCL-1234-some-feature   # Determined at the start of Phase 2 (design)
   base_branch: main                        # From conventions.base_branch (default: main)
   determined_at: 2026-02-24T00:05:00Z     # When the name was computed
-  created_at: null                         # Set during pre-TDD branch creation
+  created_at: null                         # Set during pre-Phase-7 branch creation
   repos:                                   # One entry per git repo touched
     /abs/path/to/repo:
       action: created                      # created | checked_out | renamed | skipped
@@ -437,18 +434,14 @@ phases:
     status: pending
     artifact: tasks.md
     conversation_artifact: conversation-task-breakdown.md
-  tdd:
-    status: pending
-    artifact: null  # files written to project test dirs
-    conversation_artifact: conversation-tdd.md
-  review-tdd:
-    status: pending
-    artifact: review-tdd.md
-    conversation_artifact: conversation-review-tdd.md
   implement:
     status: pending
-    artifact: null  # files written to project source dirs
+    artifact: null  # tests + source written to project dirs; task statuses live in tasks.md
     conversation_artifact: conversation-implement.md
+    current_task: T-003               # Task whose sandbox is running or awaiting approval
+    tasks:                            # One entry per approved task
+      T-001: { status: done, tokens: { input: 18000, output: 9000 } }
+      T-002: { status: done, tokens: { input: 15000, output: 7000 } }
   review-code:
     status: pending
     artifact: review-code.md

@@ -131,13 +131,13 @@ sequenceDiagram
 | **Feature Branch** | *`feature/<EPIC-KEY>-<feature-slug>`  or  `feature/<feature-slug>` if no EPIC* |
 | **Base Branch** | *`main` (or as configured in `conventions.base_branch`)* |
 | **Naming Source** | *`jira.epic_key` from `.sdlc/config.yaml` + feature slug* |
-| **Created At (Phase 6 pre-flight)** | `pending — set by orchestrator` |
+| **Created At (Phase 7 pre-flight)** | `pending — set by orchestrator` |
 
 ### Repositories Touched
 
 *One row per git repository the implementation will modify. The orchestrator auto-discovers these by walking every normalized stack's `source_dirs` / `test_dir` and `e2e.test_dir`, then merges any explicit `conventions.repos` entries. The branch will be created in each repo listed here before Phase 6 (TDD).*
 
-| # | Repository Root | Reason in scope | Pre-TDD Action |
+| # | Repository Root | Reason in scope | Pre-Implement Action |
 |---|-----------------|-----------------|----------------|
 | 1 | *`/path/to/repo`* | *e.g., backend source + tests* | `pending` *(orchestrator replaces with `created` \| `checked_out` \| `renamed` \| `skipped`)* |
 

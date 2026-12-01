@@ -2,14 +2,12 @@
   "module-code": "sda",
   "capabilities": [
     {
-      "name": "generate-tdd",
+      "name": "tdd-loop",
       "menu-code": "TD",
-      "description": "Generate failing TDD test files from the test plan — the 'red' phase of test-driven development.",
-      "supports-headless": true,
+      "description": "Build one behaviour test-first: agree the seams, then repeat one failing test and the least code that passes it. The implement skill runs this per task; it also works on its own.",
+      "supports-headless": false,
       "phase-name": "implementation",
-      "after": ["break-down-tasks"],
-      "is-required": true,
-      "before": ["review-tdd"]
+      "is-required": false
     }
   ]
 }

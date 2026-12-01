@@ -2,20 +2,9 @@
   "module-code": "sda",
   "capabilities": [
     {
-      "name": "review-tdd",
-      "menu-code": "RT",
-      "description": "Automated code review of TDD test files against SDLC artifacts — checks coverage, assertion quality, and gaps.",
-      "supports-headless": true,
-      "phase-name": "implementation",
-      "after": ["generate-tdd"],
-      "is-required": false,
-      "before": ["implement-feature"],
-      "output-location": "{artifact_dir}/{feature-slug}/review-tdd.md"
-    },
-    {
       "name": "review-code",
       "menu-code": "RC",
-      "description": "Automated code review of generated source code — checks correctness, security, performance, and test alignment.",
+      "description": "Automated review of the feature's diff — correctness, test quality, security, performance, and alignment with the spec and tasks.",
       "supports-headless": true,
       "phase-name": "implementation",
       "after": ["implement-feature"],

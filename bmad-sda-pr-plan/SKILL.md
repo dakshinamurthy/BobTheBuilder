@@ -9,10 +9,10 @@ Produces `pr-plan.md` — a deterministic split of the feature branch's changes 
 
 ## Prerequisites
 
-- Approved `code-review.md` (Phase 8 verdict is `Approve`, or `Request Changes` with the user's explicit confirmation that follow-up will happen after PRs are open). A `Block` verdict refuses to enter Phase 8a.
+- Approved `review-code.md` (Phase 8 verdict is `Approve`, or `Request Changes` with the user's explicit confirmation that follow-up will happen after PRs are open). A `Block` verdict refuses to enter Phase 8a.
 - `progress.yaml` with:
   - `source_control.branch` (the feature branch from Phase 2 Stage 1)
-  - `source_control.repos` populated (Phase 6 pre-flight ran; each `action != skipped` entry will be planned)
+  - `source_control.repos` populated (Phase 7 pre-flight ran; each `action != skipped` entry will be planned)
   - `stacks_in_scope` (from Phase 2 Step 4f)
 - `tasks.md` (Phase 5 output) — provides the parallel-stream grouping (A/B/C) and per-task `Files to Modify/Create` lists used to tag each diffed file.
 - `.sdlc/config.yaml` with the optional `pr:` block:
@@ -33,7 +33,7 @@ The orchestrator launches this skill as Phase 8a immediately after Phase 8 (Revi
 2. **`repos`** — the filtered `source_control.repos` map (only entries with `action != skipped`).
 3. **`stacks_in_scope`** + the normalized `stacks` lists (so each file can be tagged with its stack name).
 4. **`tasks_md`** — the full content of `tasks.md`.
-5. **`code_review_md`** — the full content of `code-review.md` (the "Hand-off to PR Plan" section, if present, is treated as a hint set — not authoritative).
+5. **`review_code_md`** — the full content of `review-code.md` (the "Hand-off to PR Plan" section, if present, is treated as a hint set — not authoritative).
 6. **`feature_slug`** — used in branch naming.
 7. **`epic_key`** — from `progress.yaml.jira.epic_key` if set; used in title interpolation.
 
@@ -147,7 +147,7 @@ Before presenting:
 - [ ] PR IDs are globally unique, sequentially numbered from `PR-01`, with no gaps.
 - [ ] Sub-branch names are unique. If `pr_config.target_branch` differs per repo (rare), each repo's sub-branches use the corresponding feature branch from `source_control.repos[repo].branch`.
 - [ ] `depends_on` cycle warnings (if any) are surfaced at the top of the document, not hidden inside individual PR rows.
-- [ ] If `code-review.md` includes a "Hand-off to PR Plan" section, every grouping the reviewer suggested is reflected in the plan — either accepted, or explicitly rejected with a one-line rationale in the warnings section.
+- [ ] If `review-code.md` includes a "Hand-off to PR Plan" section, every grouping the reviewer suggested is reflected in the plan — either accepted, or explicitly rejected with a one-line rationale in the warnings section.
 - [ ] The output file ends with a `## Next Steps` section telling the user that Phase 9 (Jira Sync) will reference this plan, and Phase 9a (PR Create) will use it to open PRs.
 
 Present a summary to the orchestrator:
