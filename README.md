@@ -1,5 +1,48 @@
 # BobTheBuilder
 
+```text
+            _______
+          _/  BoB  \_          "Measure twice, merge once."
+         |___________|
+          | o     o |          BoB has never shipped a feature
+          |    >    |          without a definition of done.
+          |  \___/  |          He once refused to pour concrete
+           \_______/           until someone wrote down what
+          __|  |  |__          "dry enough" meant.
+         /  |  |  |  \
+        |   | [==] |  |   ___________________________________
+        |   |      |  |  |  spec > design > security > plan  |
+        |___|______|__|  |  > build > verify > review > ship |
+           |   ||   |    |___________________________________|
+           |___||___|
+          (____)(____)
+```
+
+## Meet the Crew
+
+BoB doesn't build alone. Every phase has a crew member who takes it far too seriously.
+
+| Phase | Crew member | What they do | Site legend |
+|---|---|---|---|
+| spec | **Pippa the Surveyor** | Walks the plot with a clipboard before anyone digs | Once sent a spec back because "make it pop" had no acceptance criterion |
+| design + grill | **Marge the Mixer** | Keeps churning questions until every decision sets | Asked forty questions about a button. The button now has a decision log |
+| security | **Hank the Hard Hat** | Checks every gate, lock and loose cable | Found a prompt injection in the site's suggestion box |
+| plan | **Gantt the Crane** | Lifts the work into thin slices and lines them up | Refuses to lift a task labelled "backend, all of it" |
+| eval-plan | **Judge Jackhammer** | Scores the AI's work against a rubric, then checks humans agree | Overruled once by a human scorer. Took it gracefully. Mostly |
+| build | **Dug the Digger** | Digs one trench at a time: test first, then concrete | Has never poured concrete into a trench without a failing test |
+| verify | **Tamp the Roller** | Rolls over the finished road to prove it holds | "Works on my machine" is not a road surface |
+| review | **Level the Inspector** | A second pair of eyes that never built the thing | Can spot a 1mm slope and an unhandled null from across the site |
+| ship | **Haul the Dump Truck** | Delivers small, tidy loads to GitHub | Never carries more than one task per load. Back trouble |
+
+## Tales from the Site
+
+- **The Great Rewrite of Tuesday.** Dug once built every test for the whole feature before laying a single brick. Half the tests described a building that never existed. Now it's one trench at a time.
+- **The Unwritten Decision.** A junior builder asked where the reminder emails were stored. Nobody knew; it had been "obvious" in a meeting. Marge has kept a decision log ever since.
+- **The Smoke Test That Wasn't.** The team celebrated a green build. Tamp tried to start the app. It didn't start. Verify now needs the app actually running.
+- **The Very Confident Judge.** Judge Jackhammer gave every answer a 5. The humans gave them 2s. Now nobody trusts the judge until people agree with it.
+
+---
+
 BoB (as in Bob the Builder) takes a feature from idea to a reviewed, working MVP: spec, design, security review, tests, task-by-task implementation and PRs, with a human gate and a user-defined definition of done at every phase. Every phase leaves an artifact you can audit and re-run.
 
 This README is the complete guide for first-time setup and day-to-day use.
