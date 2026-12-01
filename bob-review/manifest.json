@@ -12,7 +12,7 @@
       "before": [
         "ship"
       ],
-      "is-required": true,
+      "is-required": false,
       "ai_only": false,
       "model": "review",
       "runs": "sandbox",

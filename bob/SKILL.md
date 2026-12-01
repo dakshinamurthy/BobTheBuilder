@@ -48,7 +48,7 @@ Each skill's `manifest.json` is its contract: what it reads (`inputs`), writes (
 
 ## Phase Loop
 
-For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is true):
+For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is true). Core phases (`spec`, `design`, `plan`, `build`) always run; before a deferrable one (`security`, `eval-plan`, `verify`, `review`) ask whether to run it now, defer it until the basics are locked in, or skip it ([resources/deferrable-phases.md](resources/deferrable-phases.md)):
 
 1. **Announce** the phase, its skill and model (from the manifest), and its outputs.
 2. **Definition of done (blocking)**: the phase doesn't start until the user's DoD, or their explicit waiver, is in `progress.yaml.phases.<phase>.definition_of_done` (`templates/definition-of-done.md` §1). Never draft its items.
@@ -70,14 +70,15 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 3. **Per-task gate**: show the task report with each DoD item; Approve, Request changes (re-run with the feedback) or Stop. On Approve record the task and suggest committing the slice. A task left `incomplete` stays `in_progress`; the user chooses to re-run, edit upstream, or stop, and tasks it blocks wait.
 4. **AI features**: after the harness task's baseline run, calibrate the judge with `bob-eval` before trusting its scores; later AI tasks show their eval results and any `prompt.md` change at the gate. When every task is done, run the holdout once; its release gate must pass or the user accepts the gap (`progress.yaml.evals.release_decision`).
 5. **Trace test**: when every task is done, trace the main user action per `templates/readable-code.md` §3. A failure re-opens the task that owns the longest detour, unless the user accepts it with a reason.
-6. **Verify**: run `bob-verify` when the tasks are done (and after each task when `verify.per_task: true`). `build` completes only on a run where CI, launch and smoke flow are all green, or the user explicitly accepts a red gate. A red gate re-opens the task that owns it.
+6. **Verify** (unless deferred or skipped): run `bob-verify` when the tasks are done (and after each task when `verify.per_task: true`). `build` completes only on a run where CI, launch and smoke flow are all green, or the user explicitly accepts a red gate. A red gate re-opens the task that owns it.
 
-**Done when** every task is `done`, the eval release gate (AI features) and the verification gates are passed or explicitly accepted, and the end-of-phase protocol ran once for `build`.
+**Done when** every task is `done`, the eval release gate (AI features) and the verification gates are passed, explicitly accepted, or deferred by the user, the end-of-phase protocol ran once for `build`, and any deferred phases were offered again (`deferrable-phases.md` §3).
 
 ## Where the Details Live
 
 | Read | When |
 |------|------|
+| [resources/deferrable-phases.md](resources/deferrable-phases.md) | Before `security`, `eval-plan`, `verify` or `review`; after `build`; before `ship` |
 | [resources/preflight.md](resources/preflight.md) | Before `design`, `build` and `ship` |
 | [resources/sandboxes.md](resources/sandboxes.md) | Packaging a sandbox prompt |
 | [resources/end-of-phase.md](resources/end-of-phase.md) | After every approval |
@@ -94,7 +95,7 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 
 ## Completion
 
-The pipeline is complete when `review` is approved. `ship` is optional; the user can run it later.
+The pipeline is complete when `review` is approved and no phase is `deferred`. `ship` is optional; the user can run it later, and it asks before shipping without `security` or `review` (`deferrable-phases.md` §4).
 
 Close with a summary:
 1. The status of each phase and the artifact folder

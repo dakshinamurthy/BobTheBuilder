@@ -113,6 +113,7 @@ Before starting the next phase, stop and agree its plan with the user in chat. M
    - **Inputs**: the artifacts that will be passed to the sandbox (the skill manifest's `inputs`).
    - **Output**: the artifact the sandbox will write and where.
    - **Approval gate**: reminder that the phase will end with the standard Approve / Request Changes / Skip / Stop prompt.
+   - **Run, defer or skip** (deferrable phases only): ask first, per `deferrable-phases.md` §1; on Defer or Skip, record it and plan the following phase instead.
    - **Definition of done**: ask the user what has to be true for them to accept the next phase, per `templates/definition-of-done.md` §1 (show the team default from `definition_of_done.<phase>` in config, if any, for them to accept or edit). Record it in `progress.yaml.phases.<next-phase>.definition_of_done`. The plan is not confirmed until the DoD is.
    - **Stale phases** (if any from Step B): list any phases marked `stale_review_needed` and confirm whether the user wants to re-run them now or continue with the natural order.
    - **Source control** (only when the next phase is `design` or `build`): include the relevant stage of `resources/source-control.md` in the plan:

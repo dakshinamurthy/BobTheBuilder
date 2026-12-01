@@ -72,6 +72,12 @@ stack:
       source_dirs: string[]
       test_dir: string
 
+phase_policy:               # Optional; per deferrable phase: ask (default) | run | defer
+  security: ask
+  eval-plan: ask
+  verify: ask
+  review: ask
+
 code_limits:                # Optional; overrides templates/readable-code.md §1 defaults
   function_lines: 40
   file_lines: 300

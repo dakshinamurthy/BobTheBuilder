@@ -9,6 +9,7 @@ Run before launching each phase (Phase Execution Loop step 3). Each bullet is or
 - **Before `eval-plan`**: when `progress.yaml.feature_profile.ai_driven` is not `true`, mark it `skipped` (no sandbox, no definition of done needed) and move on. Otherwise launch `bob-eval` in plan mode.
 - **Before `plan`, `build` or `review`**: pass the in-scope stack list (`progress.yaml.stacks` filtered by `stacks_in_scope`) so the sandbox iterates per stack.
 - **Before `ship` step 1 (plan PRs)**:
+  0. Offer any deferred phases, and stop unless the user confirms in words shipping without `security` or `review` (`deferrable-phases.md` §3–4).
   1. Verify `review` has been completed and `review-code.md` exists. If the `review` verdict was `Block`, refuse to start `ship` and report the blocker to the user. If it was `Request Changes`, prompt the user `[C]ontinue anyway (I'll fix the requested changes after PRs are open) / [A]bort` — `[A]` is the default.
   2. Resolve the `pr:` config block (apply defaults: `provider: github`, `max_loc_per_pr: 400`, `max_files_per_pr: 8`, `target_branch: <conventions.base_branch || "main">`, `title_template: "{summary} ({issues})"`, `draft_by_default: false`, `comment_on_issues: false`). Persist the resolved block to `progress.yaml.pr.resolved_config`.
   3. Pass the resolved config, the filtered `source_control.repos` (only `action != skipped`), `stacks_in_scope` + normalized `stacks`, `tasks.md` content, and `review-code.md` content to the `ship` (plan PRs) sandbox per the design skill's "Inputs (passed by the orchestrator)" list.
