@@ -72,6 +72,9 @@ stack:
       source_dirs: string[]
       test_dir: string
 
+autonomy:                   # Optional; who answers human gates (bob/resources/autonomy.md)
+  mode: conservative        # conservative (user answers all) | moderate (agent when clear, user when ambiguous) | aggressive (agent decides yes/no)
+
 phase_policy:               # Optional; per deferrable phase: ask (default) | run | defer
   security: ask
   eval-plan: ask

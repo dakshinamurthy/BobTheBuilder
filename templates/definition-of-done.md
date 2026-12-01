@@ -77,4 +77,6 @@ When conversation capture is enabled, append a `dod_check` entry with the report
 
 ## Running without a user
 
+The orchestrator's autonomy mode (`bob/resources/autonomy.md`) never sets or waives a DoD; in moderate and aggressive modes it may only check one the user already set.
+
 In a headless run (CI, a background agent), use the DoD already recorded in `progress.yaml` or the team default from config, and check it as above. If neither exists, don't invent one: finish the work, report "No user-defined DoD for <phase>", and leave the phase awaiting the user's DoD and check instead of marking it `completed`.

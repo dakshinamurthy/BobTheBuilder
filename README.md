@@ -337,6 +337,18 @@ Team-wide starting points can live in `.sdlc/config.yaml` under `definition_of_d
 
 Before the design records any decision, `bob-design` runs `bob-grill`, BoB's own copy of Matt Pocock's grilling skill (MIT; see `bob-grill/LICENSE`), so nothing needs installing. It questions you in rounds, each question with a recommended answer, until every decision the implementation depends on is settled: data, API and error behaviour, limits, naming, rollout, cross-stack contracts, AI behaviour, and any gaps in the spec. Facts come from the code; only decisions come to you. Spec changes it surfaces are shown as diffs for your approval. Skip it for a feature by saying so. You can also run `bob-grill` on its own to stress-test any plan.
 
+## Autonomy Modes
+
+Choose how often BoB stops for you with `autonomy.mode` in `.sdlc/config.yaml`, or say "run in moderate mode":
+
+| Mode | Gates |
+|---|---|
+| **conservative** (default) | You answer every gate |
+| **moderate** | BoB answers when the call is clear (your DoD met with evidence, checks green, no Critical/High finding, no open question); anything ambiguous comes to you |
+| **aggressive** | BoB makes the yes/no call itself; a failure gets one re-run, then the phase stops as blocked |
+
+Every call BoB makes for you is recorded with its evidence in `progress.yaml`, and you can overturn it. Some gates are never delegated: setting your definition of done, applying upstream edits or superseding ADRs, accepting red gates, anything that leaves your machine (push, PRs, issues), destructive actions, and Critical or High security findings. Rules: `bob/resources/autonomy.md`.
+
 ## Prototype First: Deferrable Phases
 
 Only `spec`, `design`, `plan` and `build` always run. Before `security`, `eval-plan`, `verify` and `review`, BoB asks: **run it now, defer it, or skip it**. Deferred phases come back as a pick-list once the build works (or whenever you say the basics are locked in), and run against the latest approved artifacts; anything they change flows back through the normal back-propagation. `ship` won't push code while security or review is deferred unless you say so. Set a standing answer per phase with `phase_policy:` in `.sdlc/config.yaml`. Rules: `bob/resources/deferrable-phases.md`.

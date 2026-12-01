@@ -37,6 +37,7 @@ Each skill's `manifest.json` is its contract: what it reads (`inputs`), writes (
 
 ## Setup
 
+0. **Mode**: read `autonomy.mode` (conservative, moderate or aggressive; default conservative) and tell the user which gates it will answer for them ([resources/autonomy.md](resources/autonomy.md)). In moderate or aggressive mode, offer to collect every phase's definition of done now, since no mode can set one.
 1. **Project**: the cwd when it has `.sdlc/config.yaml`; otherwise create the config with the user from [resources/config-schema.md](resources/config-schema.md).
 2. **BoB path**: `bob.module_path` (older configs use `sda.module_path`); skills and templates resolve from there ([resources/paths.md](resources/paths.md)).
 3. **Feature**: ask what to build and keep the user's words verbatim.
@@ -56,7 +57,7 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 4. **Run the skill** where its manifest says: in a fresh sandbox given exactly its declared `inputs`, the config, the matching knowledge-base entries and the user's DoD ([resources/sandboxes.md](resources/sandboxes.md)); or in the main conversation when it needs the user turn by turn (`design`, `verify`, `ship`). For an AI feature, pass `prompt.md` to every phase after `spec`.
 5. **Present** the result, opening with its TL;DR, and estimate the cost ([resources/progress-and-costs.md](resources/progress-and-costs.md)).
 6. **Check the DoD** item by item (met with evidence, not met, or for the user to check).
-7. **Approve**: Approve / Request Changes / Skip / Stop; Approve only when every DoD item is met, confirmed or waived.
+7. **Approve**: Approve / Request Changes / Skip / Stop; Approve only when every DoD item is met, confirmed or waived. In moderate or aggressive mode the orchestrator may answer this gate itself when the call is clear, and records why (`autonomy.md` §2–3).
 8. **End of phase**: persist the outcome, ask whether this phase revealed changes to earlier artifacts (proposed as diffs, never applied silently), mark affected phases stale if the user agrees, and agree the next phase's plan with the user at a plan checkpoint in chat, collecting its DoD ([resources/end-of-phase.md](resources/end-of-phase.md)). `security` and `review` also follow [resources/review-phases.md](resources/review-phases.md).
 
 **Done when** the phase is `completed` or `skipped` with its DoD result, approval and back-propagation decision recorded, and the next phase's plan is confirmed.
@@ -67,7 +68,7 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 
 1. **Next task**: the lowest-numbered `pending` task whose blockers are all `done` (or one the user picks from that frontier); record it as `phases.build.current_task`.
 2. **Run `bob-build`** for it. The DoD the user set for `build` applies to every task.
-3. **Per-task gate**: show the task report with each DoD item; Approve, Request changes (re-run with the feedback) or Stop. On Approve record the task and suggest committing the slice. A task left `incomplete` stays `in_progress`; the user chooses to re-run, edit upstream, or stop, and tasks it blocks wait.
+3. **Per-task gate**: show the task report with each DoD item; Approve, Request changes (re-run with the feedback) or Stop. The mode decides who answers (`autonomy.md`). On Approve record the task and suggest committing the slice. A task left `incomplete` stays `in_progress`; the user chooses to re-run, edit upstream, or stop, and tasks it blocks wait.
 4. **AI features**: after the harness task's baseline run, calibrate the judge with `bob-eval` before trusting its scores; later AI tasks show their eval results and any `prompt.md` change at the gate. When every task is done, run the holdout once; its release gate must pass or the user accepts the gap (`progress.yaml.evals.release_decision`).
 5. **Trace test**: when every task is done, trace the main user action per `templates/readable-code.md` §3. A failure re-opens the task that owns the longest detour, unless the user accepts it with a reason.
 6. **Verify** (unless deferred or skipped): run `bob-verify` when the tasks are done (and after each task when `verify.per_task: true`). `build` completes only on a run where CI, launch and smoke flow are all green, or the user explicitly accepts a red gate. A red gate re-opens the task that owns it.
@@ -78,6 +79,7 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 
 | Read | When |
 |------|------|
+| [resources/autonomy.md](resources/autonomy.md) | At setup, and at every gate when the mode isn't conservative |
 | [resources/deferrable-phases.md](resources/deferrable-phases.md) | Before `security`, `eval-plan`, `verify` or `review`; after `build`; before `ship` |
 | [resources/preflight.md](resources/preflight.md) | Before `design`, `build` and `ship` |
 | [resources/sandboxes.md](resources/sandboxes.md) | Packaging a sandbox prompt |

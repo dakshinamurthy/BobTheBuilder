@@ -36,6 +36,8 @@ The protocol has two mandatory checkpoints between consecutive phases:
 
 ### Step B. Back-Propagation Review (explicit, never automatic)
 
+In moderate or aggressive mode the orchestrator may answer **[N] no upstream impact** itself when the phase's report raised no spec, design or ADR question; any other answer, and every edit, goes to the user (`autonomy.md` §4).
+
 
 After each phase that produced or modified an artifact, **the orchestrator must explicitly prompt the user** about back-propagation. Show the user a structured prompt — do not skip this even if the phase appears to have been a clean refinement of the spec.
 
@@ -103,7 +105,7 @@ The orchestrator must not apply any upstream edits without an explicit user [Y] 
 
 ### Step C. Plan checkpoint (before the next phase runs)
 
-Before starting the next phase, stop and agree its plan with the user in chat. Make no file changes and start no phase until they confirm. This works the same in Claude Code and Codex; nothing depends on an IDE mode.
+Before starting the next phase, stop and agree its plan with the user in chat (in moderate or aggressive mode the orchestrator may confirm it itself when the next phase's definition of done is already recorded; `autonomy.md`). Make no file changes and start no phase until they confirm. This works the same in Claude Code and Codex; nothing depends on an IDE mode.
 
 1. Say the current phase is finished and the next one is waiting on their confirmation.
 2. Present a concise plan for the next phase containing exactly:

@@ -14,6 +14,8 @@ A skill's `manifest.json` marks this with `"is-required": true` (core) or `false
 
 ## 1. Ask before each deferrable phase
 
+In moderate or aggressive mode this question follows `autonomy.md` §5.
+
 At the plan checkpoint (`end-of-phase.md` Step C), before collecting the definition of done, ask:
 
 ```
