@@ -78,6 +78,15 @@ The reviewer evaluates the source code against these criteria:
 - [ ] No unnecessary code duplication
 - [ ] Error handling follows existing patterns
 
+### 5d.1: Readability (`templates/readable-code.md` in BoB)
+
+- [ ] The linter enforces the readable-code limits and passes; every exceeded limit has a `limit:` reason (unexplained: **Major**)
+- [ ] Each module's purpose fits in one sentence and matches its entry in `docs/architecture.md`
+- [ ] No wrapper, base class, factory, interface or option with only one real use (**Minor**; **Major** when it hides the behaviour)
+- [ ] Control flow is plain: no metaprogramming, reflection or type-level tricks where a plain function works
+- [ ] Comments explain why (linking `D-N` or ADR), not what; no commented-out code
+- [ ] Trace test (§3): the main user action is 6 hops or fewer and every file on it is mapped (fails: **Major**)
+
 ### 5e: Backward Compatibility
 
 - [ ] API response shape is unchanged (or changes are documented)

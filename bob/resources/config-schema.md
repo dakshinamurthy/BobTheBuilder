@@ -72,6 +72,13 @@ stack:
       source_dirs: string[]
       test_dir: string
 
+code_limits:                # Optional; overrides templates/readable-code.md §1 defaults
+  function_lines: 40
+  file_lines: 300
+  nesting: 3
+  complexity: 10
+  params: 4
+
 architecture:               # Optional; project-wide records (templates/architecture-records.md)
   adr_dir: string           # default docs/adr/
   map: string               # default docs/architecture.md

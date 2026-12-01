@@ -69,7 +69,8 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 2. **Run `bob-build`** for it. The DoD the user set for `build` applies to every task.
 3. **Per-task gate**: show the task report with each DoD item; Approve, Request changes (re-run with the feedback) or Stop. On Approve record the task and suggest committing the slice. A task left `incomplete` stays `in_progress`; the user chooses to re-run, edit upstream, or stop, and tasks it blocks wait.
 4. **AI features**: after the harness task's baseline run, calibrate the judge with `bob-eval` before trusting its scores; later AI tasks show their eval results and any `prompt.md` change at the gate. When every task is done, run the holdout once; its release gate must pass or the user accepts the gap (`progress.yaml.evals.release_decision`).
-5. **Verify**: run `bob-verify` when the tasks are done (and after each task when `verify.per_task: true`). `build` completes only on a run where CI, launch and smoke flow are all green, or the user explicitly accepts a red gate. A red gate re-opens the task that owns it.
+5. **Trace test**: when every task is done, trace the main user action per `templates/readable-code.md` §3. A failure re-opens the task that owns the longest detour, unless the user accepts it with a reason.
+6. **Verify**: run `bob-verify` when the tasks are done (and after each task when `verify.per_task: true`). `build` completes only on a run where CI, launch and smoke flow are all green, or the user explicitly accepts a red gate. A red gate re-opens the task that owns it.
 
 **Done when** every task is `done`, the eval release gate (AI features) and the verification gates are passed or explicitly accepted, and the end-of-phase protocol ran once for `build`.
 

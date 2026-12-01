@@ -57,7 +57,7 @@ A `TODO` is allowed only for something you can't verify or decide: an unconfirme
 
 ### Step 5: Run the full checks
 
-Once the loop is done, tidy the code you wrote while its tests stay green. Then, for each stack the task touched, run its type checker or linter if the project has one, and its whole test suite using that stack's `test_framework`:
+Once the loop is done, tidy the code you wrote against `templates/readable-code.md` in BoB while its tests stay green. If the project's linter doesn't yet enforce that file's limits (§1), configure them in this task and make CI run them. Then, for each stack the task touched, run its type checker or linter if the project has one, and its whole test suite using that stack's `test_framework`:
 
 | `test_framework` | Command |
 |---|---|
@@ -70,7 +70,7 @@ If the full suite is too slow to run, run the test files for every module you to
 
 If anything fails, read the output, fix the production code, and re-run, up to 3 rounds. A test that existed before this task is the specification: when it fails, your change broke current behaviour, so fix the source. If a test you wrote in this task turns out to contradict the spec, fix the test and say so. If failures remain after 3 rounds, stop and report them with the failure output and what you think needs to change.
 
-**Done when** the type checker or linter and the full suite pass for every touched stack (or the narrower run is stated), or the remaining failures are reported after three fix rounds.
+**Done when** the linter enforces the readable-code limits, every exceeded limit carries a `limit:` reason, the type checker or linter and the full suite pass for every touched stack (or the narrower run is stated), or the remaining failures are reported after three fix rounds.
 
 ### Step 6: Check the acceptance criteria
 

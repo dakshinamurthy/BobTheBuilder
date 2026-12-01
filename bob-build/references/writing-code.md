@@ -23,6 +23,7 @@ Create or modify the files the task needs (`tasks.md` lists likely ones; confirm
 **Implementation standard:**
 - Write the real logic. Do not leave stubs, hardcoded return values that only satisfy a test, or `TODO: implement` placeholders.
 - Prefer the simplest design that meets the contracts — no speculative abstractions, options or features beyond what the task, its tests and the design call for.
+- Write **plain** code per `templates/readable-code.md` in BoB: its limits, module shape, plain control flow, glossary names and why-comments.
 - A `TODO` is allowed only for something you cannot verify or decide (an unconfirmed dependency or API, a secret that must be provisioned, a product decision the artifacts leave open). Every such TODO goes in the implementation report.
 
 ## Frontend code

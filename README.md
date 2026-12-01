@@ -337,6 +337,10 @@ Team-wide starting points can live in `.sdlc/config.yaml` under `definition_of_d
 
 Before the design records any decision, `bob-design` runs `bob-grill`, BoB's own copy of Matt Pocock's grilling skill (MIT; see `bob-grill/LICENSE`), so nothing needs installing. It questions you in rounds, each question with a recommended answer, until every decision the implementation depends on is settled: data, API and error behaviour, limits, naming, rollout, cross-stack contracts, AI behaviour, and any gaps in the spec. Facts come from the code; only decisions come to you. Spec changes it surfaces are shown as diffs for your approval. Skip it for a feature by saying so. You can also run `bob-grill` on its own to stress-test any plan.
 
+## Readable Code
+
+Agent-written code has to stay explorable. [`templates/readable-code.md`](templates/readable-code.md) sets limits (40-line functions, 300-line files, nesting 3, complexity 10, 4 params; override in `code_limits:`) that the first build task wires into your project's linter and CI, plus rules on module shape, indirection, control flow, naming and why-comments. After the last task, a **trace test** follows the main user action: 6 hops or fewer, every file on the architecture map. Review checks all of it.
+
 ## Architecture Records
 
 Feature artifacts describe one change; two project-wide records describe the whole system and outlive every feature, in your project's `docs/`:
