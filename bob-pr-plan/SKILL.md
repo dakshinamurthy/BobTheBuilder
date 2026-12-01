@@ -36,6 +36,8 @@ The orchestrator launches this skill as Phase 8a immediately after Phase 8 (Revi
    - **Never** run a mutating git command. Read-only operations only.
 3. If a repo has zero changed files, log it and skip — it produces no PR rows.
 
+**Done when** you have the per-repo `git diff --name-only` list for every non-skipped repo.
+
 ### Step 2: Tag Each File
 
 Walk the diffed file list per repo. For each file path, assign two tags:
@@ -49,6 +51,8 @@ Also record per file:
 - `test_case_ids: [TC-...]` — derived from the task's `Test Cases` field for those task IDs (union, de-duplicated).
 - `loc` — the numstat-derived weight from Step 1.
 
+**Done when** every changed file has its repo, stack and task tag, or is marked unscoped.
+
 ### Step 3: Group Files by Repo + Stream
 
 Produce a two-level map:
@@ -58,6 +62,8 @@ groups[repo][stream] -> [file_entry, ...]
 ```
 
 `misc` is a valid stream value and gets its own bin. Cross-stream packing is forbidden in the default planner — a single PR contains files from exactly one stream within exactly one repo. (If the size budget forces a stream to overflow, it splits into multiple PRs **within the same stream**; the planner never merges two streams.)
+
+**Done when** every file belongs to exactly one group.
 
 ### Step 4: Greedy Bin-Pack by Size
 
@@ -78,6 +84,8 @@ Each slice gets a sequential PR ID across the whole plan, numbered `PR-01`, `PR-
 2. Streams within a repo in alphabetical order (with `misc` last).
 3. Slices within a stream in the order produced by the packer (largest files first).
 
+**Done when** every PR is within `max_loc_per_pr` and `max_files_per_pr`, except oversized-file PRs carrying the `oversized_file:` warning; PR IDs run from `PR-01` with no gaps; sub-branch names are unique and built on each repo's own feature branch.
+
 ### Step 5: Annotate Cross-PR Dependencies
 
 For each PR slice `P`, attempt to identify whether files in `P` import/require symbols defined in another slice `Q`:
@@ -93,6 +101,8 @@ For each PR slice `P`, attempt to identify whether files in `P` import/require s
 Dependencies are recorded as `depends_on: [PR-NN, ...]`. The planner does NOT reorder slices to satisfy dependencies — it merely annotates them. Reviewers and the user decide the actual landing order.
 
 If a cycle is detected (e.g., PR-03 depends on PR-05 and PR-05 depends on PR-03), surface it as a warning in Step 6 and break the cycle by removing the edge that points to the later-numbered PR. The user is expected to manually re-split in `pr-plan.md` if this happens.
+
+**Done when** every `depends_on` is recorded, and any cycle is a warning at the top of the plan, not buried in a row.
 
 ### Step 6: Write `pr-plan.md`
 
@@ -126,22 +136,5 @@ Also write a top-level summary table covering:
 - Per-stream PR count
 - Warnings (oversized files, unscoped files, cycle-broken edges)
 
-### Step 7: Self-Review
+**Done when** the Merge Order diagram matches the dependencies; the union of every slice's files equals the diff (no duplicates, no omissions); every grouping suggested in `review-code.md`'s hand-off is accepted or rejected with a reason in Warnings; and the plan ends with Next Steps (Phase 9 references it, Phase 9a opens the PRs). Then tell the orchestrator: PR count, total LOC and files, repos covered and skipped (with reason), and the top three concerns (oversized, unscoped, cycles).
 
-Before presenting:
-
-- [ ] The Merge Order diagram matches each slice's dependencies
-- [ ] Every changed file across every non-skipped repo appears in exactly one PR slice (no duplicates, no omissions). Verify by intersecting the union of `Files in this slice` with the per-repo `git diff --name-only` output from Step 1.
-- [ ] Every PR's LOC and file count are at or below `pr_config.max_loc_per_pr` / `pr_config.max_files_per_pr`, **except** explicit oversized-file PRs (which carry the `oversized_file:` warning).
-- [ ] PR IDs are globally unique, sequentially numbered from `PR-01`, with no gaps.
-- [ ] Sub-branch names are unique. If `pr_config.target_branch` differs per repo (rare), each repo's sub-branches use the corresponding feature branch from `source_control.repos[repo].branch`.
-- [ ] `depends_on` cycle warnings (if any) are surfaced at the top of the document, not hidden inside individual PR rows.
-- [ ] If `review-code.md` includes a "Hand-off to PR Plan" section, every grouping the reviewer suggested is reflected in the plan — either accepted, or explicitly rejected with a one-line rationale in the warnings section.
-- [ ] The output file ends with a `## Next Steps` section telling the user that Phase 9 (Jira Sync) will reference this plan, and Phase 9a (PR Create) will use it to open PRs.
-
-Present a summary to the orchestrator:
-
-- Number of PRs, total LOC, total files
-- Repos covered + repos skipped (with reason)
-- Streams covered
-- Top three concerns (oversized files, unscoped files, cycle warnings) if any

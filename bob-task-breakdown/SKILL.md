@@ -28,9 +28,13 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 6. Read `.sdlc/config.yaml` -- stacks and project structure
 7. Read the template at [templates/tasks.md](templates/tasks.md)
 
+**Done when** you can list every requirement, test case, `GD-` case and security mitigation to place.
+
 ### Step 2: Find Prefactoring
 
 Look for changes to existing code that would make the feature easy to add: extracting a shared helper, widening an interface, adding a seam that tests can reach. Each becomes a task at the front of the graph, with its own tests showing behaviour is unchanged. Make the change easy, then make the easy change.
+
+**Done when** each prefactor is a task at the front with tests proving behaviour unchanged.
 
 ### Step 3: Draft Vertical Slices
 
@@ -43,13 +47,19 @@ Split the rest of the work into slices:
 - **AI features start with their evals** (`ai_driven: true`). The first task touching the AI surface builds the eval harness (`bob-eval/references/harness.md`) and records a baseline run on the dev split, before any prompt tuning. Every later AI task links the `GD-` cases and eval criteria (`C-N`) it affects, and its acceptance criteria include "eval-plan thresholds met on the dev split, no criterion below baseline".
 - **Wide refactors are the exception.** A mechanical change that breaks many call sites at once (renaming a column, retyping a shared symbol) can't land as one green slice. Sequence it as expand, migrate, contract: add the new form beside the old; move call sites over in batches, one task per batch; then remove the old form in a task blocked by every batch.
 
+**Done when** the first task is an end-to-end tracer bullet, every task delivers a behaviour rather than a layer, every security mitigation is an acceptance criterion or a task, and an AI feature's first AI task builds the eval harness.
+
 ### Step 4: Set Blocking Edges
 
 For each task, list the tasks that must be finished before it can start. Include only real blockers: a task that merely touches the same area isn't one. Tasks with no blockers form the starting **frontier**; the graph must have no cycles.
 
+**Done when** every blocker is real and the graph has no cycles.
+
 ### Step 5: Link Test Cases and Requirements
 
 Assign every automatable test case and every `GD-` case to exactly one task, the one whose behaviour it verifies. This list is what the implement phase builds test-first, so a test case missing from every task never gets built. Also link each task to the requirements (`R-`) it delivers.
+
+**Done when** every requirement maps to a task and every automatable test case and `GD-` case to exactly one task.
 
 ### Step 6: Size and Describe Each Task
 
@@ -61,6 +71,8 @@ For each task record:
 - **Complexity**: S (under a day), M (1–2 days), L (split it).
 - **Likely files**: hints from the design for where the change lands. The implementer confirms them against the code.
 
+**Done when** no task is sized L and each fits one fresh implement run.
+
 ### Step 7: Review the Breakdown with the User
 
 Present the tasks as a numbered list, each with its title, blockers and what it delivers. Ask:
@@ -70,6 +82,8 @@ Present the tasks as a numbered list, each with its title, blockers and what it 
 - Should any tasks be merged or split?
 
 Revise until the user approves.
+
+**Done when** the user approved the breakdown.
 
 ### Step 8: Write the Task Breakdown
 
@@ -87,13 +101,5 @@ Each task carries the fields Phase 9 (Jira Sync) needs:
 | **Requirements** | "implements" links | `R-001, R-002` |
 | **Test cases** | "verified by" links | `TC-001, TC-SEC-002, ZTC-002` |
 
-### Step 9: Self-Review
+**Done when** `tasks.md` opens with its TL;DR and dependency graph, and every task has the Jira fields above and `Status: pending`.
 
-Verify before presenting:
-- [ ] The first task is an end-to-end tracer bullet, and every task delivers a behaviour rather than a layer
-- [ ] Every requirement in the feature spec maps to at least one task
-- [ ] Every automatable test case and `GD-` case is linked to exactly one task
-- [ ] Every `security-review.md` mitigation appears as an acceptance criterion or task
-- [ ] No task is sized L; each fits one fresh implement session
-- [ ] Blocking edges are real, and the graph has no cycles
-- [ ] Every task has the Jira fields above and `Status: pending`

@@ -39,6 +39,8 @@ Every `SC-NNN` callout from groom (§11c) must end up **resolved** (linked to a 
    - For tool definitions, verify least-privilege scopes, server-side schema validation requirements, and human-approval requirements for destructive tools.
    - Findings here MUST surface in Step 5 (LLM01a–LLM10) **and** in Step 7 hand-off notes as concrete edits to `prompt.md`.
 
+**Done when** every `SC-NNN` callout from groom is on your working list and, for an AI feature, every issue found in `prompt.md` is noted for Steps 5 and 7.
+
 ### Step 2: Map the Attack Surface
 
 Produce an explicit attack-surface inventory before scoring threats. For each entry, capture: **entry point**, **who can reach it** (anonymous / tenant user / cross-tenant / admin / internal service / model agent), and **what it can affect** (data store, side effect, downstream service, model invocation).
@@ -54,6 +56,8 @@ Produce an explicit attack-surface inventory before scoring threats. For each en
 | Secrets & config | New env vars, secret stores, config files, feature flags |
 | Logs & telemetry | New log events, analytics events, error reports (potential PII / secret leakage) |
 
+**Done when** every entry point lists who can reach it and what it can affect.
+
 ### Step 3: Asset & Trust Boundary Inventory
 
 For each piece of data the feature handles:
@@ -66,13 +70,19 @@ For each piece of data the feature handles:
 
 Draw the trust-boundary diagram (Mermaid, one subgraph per trust zone) for every review; mark each crossing with its finding or mitigation.
 
+**Done when** every piece of data has its classification and the boundary, persistence, logging and prompt answers, and the trust-zone diagram marks each crossing with a finding or mitigation.
+
 ### Step 4: Threat Assessment by Category
 
 Assess each traditional threat category in [references/threat-categories.md](references/threat-categories.md) (OWASP Top 10 / CWE Top 25) against the design: Gap, Risk, Mitigated or N/A, with evidence.
 
+**Done when** every category has a status (N/A, Pass, Gap or Risk) with evidence, none skipped silently, and every finding cites its CWE or OWASP reference.
+
 ### Step 5: AI / LLM Risk Assessment (Mandatory when the feature touches an LLM, agent, RAG, or AI-generated content)
 
 When the feature touches an LLM, agent, RAG or AI-generated content, assess every OWASP LLM Top 10 entry in [references/llm-risks.md](references/llm-risks.md). Otherwise record "No AI surface" in one line.
+
+**Done when** every LLM01–LLM10 entry is assessed with its reference, or the review says "no AI surface" with a one-line reason.
 
 ### Step 6: Map Mitigations to the Design
 
@@ -82,9 +92,13 @@ For every Gap / Risk in Steps 4 and 5, propose a concrete mitigation that fits t
 - **What**: specific control (e.g., "wrap user input in `<UNTRUSTED_CONTENT>` delimiter and pin the system prompt to instruct the model to ignore instructions inside it").
 - **How verified**: the test that proves the mitigation (link this to a Test Plan / TDD entry in **Step 7**).
 
+**Done when** every Gap and Risk has a mitigation with where, what, and the test that will verify it.
+
 ### Step 6b: Harden the Golden Dataset (only if `ai_driven: true` and `golden-data.{md,json}` exists)
 
 Only when `ai_driven: true` and `golden-data.{md,json}` exist: add an adversarial `GD-NNN` case for every LLM Gap or Risk, per [references/golden-hardening.md](references/golden-hardening.md).
+
+**Done when** every LLM Gap or Risk has an adversarial `GD-NNN` (or a one-line reason none is needed), and `golden-data.md` and `.json` agree.
 
 ### Step 7: Hand-Off to Downstream Phases
 
@@ -99,78 +113,13 @@ Emit explicit hand-off notes the orchestrator will pass forward:
 5. **For `bob-code-review`**: any feature-specific items to add to the security checklist beyond the standard one.
 6. **For the Golden Dataset (`golden-data.{md,json}`)** *(only if `ai_driven: true`)*: list every new or augmented `GD-NNN` case added in Step 6b with its `category`, originating finding ID, and the specific payload / assertion it codifies. If the dataset was missing entirely and could not be backfilled in this review, surface that as an explicit risk note for the Phase 4 (Test Plan) and Phase 7 (Implement) phases to handle.
 
+**Done when** each note names the specific downstream artifact it's for; for an AI feature, required `prompt.md` edits are listed under Prompt edits and new `GD-NNN` cases under Golden Dataset, and a missing dataset is flagged as a coverage risk.
+
 ### Step 8: Compile `security-review.md`
 
 Write the report to `<artifact_dir>/<feature-slug>/security-review.md`:
 
-```markdown
-# Security Review — <Feature Name>
-
-## TL;DR
-
-- *Verdict and the one finding that matters most.*
-- *Counts by severity.*
-- *What must change before the next phase.*
-
-## Verdict: Approve | Request Changes | Block
-
-## Executive Summary
-<2–4 sentences: scope, AI surface, top risks, headline mitigations>
-
-## Attack Surface
-| Surface | Entry Point | Reachable By | Affects |
-|---------|-------------|-------------|---------|
-| ... | ... | ... | ... |
-
-## Asset & Trust-Boundary Inventory
-
-```mermaid
-flowchart LR
-    subgraph Untrusted
-        U[User input / external content]
-    end
-    subgraph Service
-        API[Endpoint] --> SVC[Service]
-    end
-    U --> API
-```
-
-*Caption: trust zones and every crossing; each crossing has a finding or a mitigation.*
-| Asset | Classification | Crosses Boundary | Persisted | Logged | Used in Prompts / Training |
-|-------|----------------|------------------|-----------|--------|-----------------------------|
-| ... | ... | ... | ... | ... | ... |
-
-## Findings
-| # | Severity | Category | Reference (CWE / OWASP / LLM-Top-10) | Location (spec/design line) | Finding | Mitigation |
-|---|----------|----------|--------------------------------------|------------------------------|---------|------------|
-| 1 | Critical / High / Medium / Low / Info | AuthZ / Injection / LLM01 / ... | CWE-XXX or LLM01 | technical-design.md §3.2 | ... | ... |
-
-## Groom Callout Resolution
-
-*Every `SC-NNN` callout from `feature-spec.md` §11c MUST appear here. Status is one of: **Resolved** (linked to a finding), **Waived** (with rationale), or **Carried Forward** (to a later phase, with rationale).*
-
-| Groom Callout | Category | Severity Hint (groom) | Resolution | Linked Finding | Rationale |
-|---------------|----------|-----------------------|:----------:|:--------------:|-----------|
-| SC-001 | LLM01b — Indirect Injection | High | Resolved | F-3 | Mitigation enforces `<UNTRUSTED_CONTENT>` wrapping in `llmGateway.invoke`. |
-
-## AI / LLM Risk Assessment
-<Summary of Step 5; mark each LLM01..LLM10 as N/A, Pass, Gap, or Risk with one-line rationale.>
-
-## Mitigation Plan
-<Numbered list of concrete actions tied to design locations; each action references the test that will verify it.>
-
-## Hand-Off Notes
-- **User Flows**: ...
-- **Test Plan (TC-SEC-XXX)**: ...
-- **TDD fixtures**: ...
-- **Implementation constraints**: ...
-- **Code Review additions**: ...
-- **Prompt edits (`prompt.md`)** *(if `ai_driven`)*: concrete edits the design / implementation MUST apply (e.g., "tighten system-prompt refusal clause", "add `<UNTRUSTED_CONTENT>` wrapper around `{{retrieved_context}}`", "remove tool `execute_sql`; replace with `query_orders(filters)` schema-validated wrapper", "add per-tenant token cap of 50K/day in `llmGateway.invoke`").
-- **Golden Dataset (`golden-data.{md,json}`)** *(if `ai_driven`)*: list of new / augmented `GD-NNN` cases produced by Step 6b — `<GD-NNN> | <category> | <originating finding ID> | <one-line description>`. Flag explicitly if the dataset was missing entirely.
-
-## Verdict Rationale
-<Why Approve / Request Changes / Block.>
-```
+Use the format in [templates/security-review.md](templates/security-review.md).
 
 **Verdict criteria**:
 
@@ -178,16 +127,4 @@ flowchart LR
 - **Request Changes**: One or more High findings, or a Medium that materially affects user flows / test plan structure. The orchestrator should re-run design with the security feedback before proceeding.
 - **Block**: One or more Critical findings (e.g., authZ-bypass-by-design, secrets in prompts to a non-DPA provider, missing isolation between tenants, autonomous destructive agent action without human gate).
 
-### Step 9: Self-Review
-
-Before presenting:
-
-- [ ] Every category in Step 4 has a status (N/A / Pass / Gap / Risk) — no silent skips.
-- [ ] Step 5 (AI / LLM) is either fully filled in **or** explicitly marked "no AI surface" with one-line justification.
-- [ ] Every Gap / Risk has a mitigation, a target location, and a verification test idea.
-- [ ] Hand-off notes name the **specific** downstream artifacts (test plan, TDD fixtures, implementation constraints, code-review checklist additions).
-- [ ] CWE / OWASP / LLM Top 10 references are present for every finding.
-- [ ] No PII / secrets / customer data appear in the report itself.
-- [ ] **Every `SC-NNN` callout from groom §11c appears in the Groom Callout Resolution table** with status Resolved / Waived / Carried Forward.
-- [ ] **If `ai_driven: true`**, `prompt.md` was reviewed and any required edits are listed under Hand-Off Notes → Prompt edits.
-- [ ] **If `ai_driven: true`**, the golden dataset was hardened per Step 6b — every Step 5 LLM Top 10 Gap / Risk has at least one corresponding adversarial `GD-NNN` in `golden-data.{md,json}` (or an explicit one-line "no case needed" rationale); both files are byte-equivalent in content; new / augmented GDs are listed under Hand-Off Notes → Golden Dataset; if the dataset was missing entirely, the Hand-Off Notes flag this as a coverage risk for Phase 4 / Phase 6.
+**Done when** the report follows the template, opens with its TL;DR and the trust-zone diagram, has a CWE / OWASP / LLM Top 10 reference on every finding, lists every `SC-NNN` in the Groom Callout Resolution table as Resolved, Waived or Carried Forward, contains no PII, secrets or customer data, and its verdict follows the criteria above.

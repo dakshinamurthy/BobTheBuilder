@@ -59,6 +59,8 @@ The orchestrator passes a `fidelity` parameter (`wireframe` or `high-fidelity`) 
    - Frontend component architecture (to map to real components)
    - Sequence diagrams (to understand state transitions)
 
+**Done when** you know the fidelity, the requirements to show, and the page where the feature lives.
+
 ### Step 2: Choose the Design System
 
 Before generating any HTML, ask the user which design system to use. Present this choice using the AskQuestion tool:
@@ -95,6 +97,8 @@ Use a clean, professional default design system with no codebase dependency:
 5. **Components**: Standard HTML patterns — no specific component library to replicate. Use clean borders, subtle shadows (`0 1px 3px rgba(0,0,0,.1)`), and consistent padding.
 6. **Application shell**: Simple top bar (height 56px, white background, bottom border) with logo text + breadcrumb. No sidebar unless the feature requires one.
 
+**Done when** the design system is chosen and, for the project design system, each token and component has its source file recorded.
+
 ### Step 3: Inventory the Screens
 
 From the spec and design, enumerate every distinct screen or state that needs visualization:
@@ -119,6 +123,8 @@ Create a table mapping each state to its requirements traceability:
 | 5 | Type warning | R-004 | Mismatch notification with use-anyway option |
 | 6 | Error | R-002 | Runtime error with hint and retry |
 ```
+
+**Done when** every P0 requirement has at least one screen or state in the table.
 
 ### Step 4: Generate the HTML Mock
 
@@ -166,6 +172,8 @@ Write a single self-contained HTML file to `<artifact_dir>/<feature-slug>/ui-moc
 
 7. **No external dependencies** — The HTML file must be fully self-contained. Inline all CSS. The only allowed external resource is a Google Fonts link for the project's typeface.
 
+**Done when** the file is self-contained (no external CSS or JS besides one font link), opens in a browser without console errors, shows the entry point in the real page shell with overlays on top of it, reaches every state from the control bar, uses tokens and fonts from the chosen design system, and uses realistic domain data.
+
 ### Step 5: Fidelity-Specific Adjustments
 
 **Wireframe mode** (after feature spec):
@@ -182,22 +190,7 @@ Write a single self-contained HTML file to `<artifact_dir>/<feature-slug>/ui-moc
 - No component annotations (the mock should look production-ready)
 - Include timing/performance indicators if the tech design specifies latency budgets
 
-### Step 6: Self-Review Checklist
-
-Before presenting the mock, verify:
-
-- [ ] Every P0 requirement from the spec has at least one corresponding screen/state
-- [ ] The application shell matches the real page where this feature lives
-- [ ] CSS variables are sourced from the chosen design system (codebase tokens for HS, defined defaults for GN)
-- [ ] Font family matches the choice (Source Sans Pro for HS, Inter/system stack for GN)
-- [ ] All states are reachable via the interactive control bar
-- [ ] No external CSS/JS dependencies (except Google Fonts)
-- [ ] Data shown is domain-realistic (not lorem ipsum)
-- [ ] Entry-point view shows the feature in full page context
-- [ ] Modal/dialog overlays render on top of the actual page (not in isolation)
-- [ ] The HTML file opens correctly in a browser with no console errors
-- [ ] **Wireframe mode**: grayscale + annotations present
-- [ ] **High-fidelity mode**: full design tokens + production-like appearance
+**Done when** wireframe mode is grayscale with annotations, or high-fidelity mode uses the full design tokens and looks production-like.
 
 ### Step 7: Present to User
 
@@ -207,3 +200,6 @@ Present the mock with:
 3. Any design assumptions made (component choices, layout decisions)
 4. Instructions: "Open `ui-mock.html` in a browser and use the control bar to switch between states"
 5. If wireframe mode: note which components will be refined in the high-fidelity pass after tech design
+
+**Done when** the user has the path, the table of states with their requirements, the design assumptions, and how to open the mock.
+

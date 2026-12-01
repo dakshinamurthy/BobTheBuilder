@@ -24,6 +24,8 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 2. Read the `technical-design.md` -- extract API endpoints, components, and sequence diagrams
 3. Read the template at [templates/user-flows.md](templates/user-flows.md)
 
+**Done when** you know every requirement, the security review's abuse and failure flows, and whether a UX reference exists.
+
 ### Step 2: Identify All Flows
 
 For each persona, identify every path through the feature:
@@ -48,6 +50,8 @@ For each persona, identify every path through the feature:
 - Concurrent actions (two users editing the same thing)
 - Interrupted flows (user navigates away mid-process)
 
+**Done when** every P0 requirement has a flow, and there is at least one error flow and one edge-case flow.
+
 ### Step 3: Document Each Flow
 
 For each identified flow, write using the template structure:
@@ -60,6 +64,8 @@ For each identified flow, write using the template structure:
    - Include decision diamonds for branching points
 4. **Decision points**: Each branch point with options and criteria
 5. **Exit points**: Every way the flow can end (success, cancel, error)
+
+**Done when** every flow has a Mermaid diagram and exit points for success and at least one failure.
 
 ### Step 4: UX / Figma Validation Against PRD
 
@@ -87,6 +93,8 @@ Before finalizing flows, validate the user experience against any available desi
 **If the feature is backend-only:**
 1. Skip UX validation but document: "This feature is backend-only. No UI flows or Figma validation required."
 
+**Done when** the UX check is written down: a gap table, or a note that no designs exist or the feature is backend-only, plus the screens that still need design.
+
 ### Step 5: Build Traceability Matrix
 
 Create a mapping from every requirement in the feature spec to the flows that cover it:
@@ -95,17 +103,5 @@ Create a mapping from every requirement in the feature spec to the flows that co
 - Each P1 requirement SHOULD be covered by at least one flow
 - Flag any uncovered requirements as gaps
 
-### Step 6: Self-Review
+**Done when** the matrix is complete and uncovered requirements are listed as gaps. Then write `<artifact_dir>/<feature-slug>/user-flows.md`.
 
-Verify before presenting:
-- [ ] Every P0 requirement maps to at least one flow
-- [ ] At least one error flow is documented
-- [ ] At least one edge case flow is documented
-- [ ] Every flow has a Mermaid diagram
-- [ ] Every flow has defined exit points (success + at least one failure)
-- [ ] Traceability matrix is complete
-- [ ] Uncovered requirements (if any) are listed as gaps
-- [ ] **Figma/UX validation is documented** (gap analysis table, or explicit note that no designs exist, or backend-only flag)
-- [ ] **Screens needing UX design are listed** (if applicable)
-
-Write to `<artifact_dir>/<feature-slug>/user-flows.md`.

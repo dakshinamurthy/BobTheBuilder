@@ -41,7 +41,7 @@ The orchestrator then:
 
 - Passes `proposed_branch_name`, `base_branch`, and `repositories[]` (the resolved repo paths) into the Phase 2 design sandbox as additional inputs (see **Context Accumulation** — Phase 2).
 
-The design sandbox renders these values into the `## Source Control` section of `technical-design.md` (see `bob-design/SKILL.md` Step 4e). The sandbox MUST NOT run `git`; it MUST NOT modify the branch name.
+The design sandbox renders these values into the `## Source Control` section of `technical-design.md` (see `bob-design/SKILL.md` Step 7). The sandbox MUST NOT run `git`; it MUST NOT modify the branch name.
 
 If the user, during Phase 2's back-propagation review (End-of-Phase Protocol Step B), requests a different branch name, the orchestrator updates `progress.yaml.source_control.branch`, re-runs the validation, and amends the `## Source Control` section of `technical-design.md` in place. Stage 2 always uses whatever is in `progress.yaml.source_control.branch` at the moment it runs.
 

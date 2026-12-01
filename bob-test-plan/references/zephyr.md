@@ -44,3 +44,42 @@ Write a **Zephyr Test Case Registry** at the end of the test plan with Jira Key 
 | ZTC-001 | *pending* | ... | P0 | Automated — Playwright | Pending |
 | ZTC-002 | *pending* | ... | P0 | Automated — Playwright | Pending |
 ```
+
+## Zephyr test case format
+
+Every E2E case in Step 4 takes this form when `e2e.zephyr.enabled: true`:
+
+```markdown
+### ZTC-<NNN>: <Test Case Title>
+
+| Field | Value |
+|:------|:------|
+| **Zephyr ID** | *ZTC-<NNN>* (local ID, Jira key assigned on creation) |
+| **Priority** | *P0 / P1 / P2* |
+| **Component** | *<feature area / component name>* |
+| **Labels** | *<from e2e.zephyr.labels + feature-specific>* |
+| **Preconditions** | *<state that must exist before test starts>* |
+| **Linked Requirement** | *R-<NNN>* |
+| **Linked User Flow** | *UF-<NNN>* |
+| **Automation Target** | *Playwright* |
+
+**Objective:** *<What this test proves in one sentence>*
+
+**Test Steps:**
+
+| # | Action | Test Data | Expected Result |
+|---|--------|-----------|-----------------|
+| 1 | *<user action or system setup>* | *<specific data values>* | *<observable result>* |
+| 2 | ... | ... | ... |
+| 3 | ... | ... | ... |
+
+**Postconditions:** *<state after successful execution>*
+```
+
+**Zephyr formatting rules:**
+- **Preconditions** must be specific enough for Playwright `beforeEach` setup (e.g., "User logged in as Editor role in workspace 'Test Workspace' with feature flag `my_feature` enabled")
+- **Test Steps** must describe user-visible actions (click, navigate, type, select) and observable results (element visible, text displayed, URL changed, toast shown) — these map directly to Playwright `page.click()`, `page.fill()`, `expect(locator).toBeVisible()` calls
+- **Test Data** column must include specific values, selectors, or URLs — not abstract descriptions
+- **Expected Result** must be verifiable by Playwright assertions (element state, text content, URL, network response)
+- Each test case should be self-contained — no dependencies on other test cases' side effects
+**Naming:** `ZTC-<NNN>`, from 001, each mapped to its `TC-<XXX>` ID for traceability.
