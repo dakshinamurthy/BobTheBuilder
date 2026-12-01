@@ -88,18 +88,10 @@ Each skill's `manifest.json` is its contract: its inputs, outputs, the phase it 
 Security is woven through the pipeline rather than tacked on at the end:
 
 - **`spec` — Spec** runs a lightweight, **non-blocking** security challenge. Concerns are recorded as `SC-NNN` callouts in `feature-spec.md` §11 and forwarded to `security`. Spec also detects whether the feature is **AI-driven**, and if so, produces a draft `prompt.md` (system prompt, user template, tool definitions, untrusted-content wrapping, refusal rules) in the artifact directory. The feature is tagged with its AI Surface Kind, planned provider/model, untrusted-content sources, tool-calling profile, and data classification.
-- **`security` — Security Review** runs an independent review of the technical design covering OWASP Top 10, CWE Top 25, and the **OWASP LLM Top 10** (direct + indirect **prompt injection**, insecure output handling, hallucinated dependencies / **slopsquatting**, excessive agency, sensitive-data-in-prompts). Every spec callout MUST be Resolved, Waived, or Carried Forward in the review's findings. For AI-driven features, `security` reads `prompt.md` and emits concrete prompt edits as part of its hand-off notes. Findings flow forward as explicit hand-off notes consumed by planning, build and review.
-- **`plan` (test plan) — Test Plan** carries those findings into mandatory `TC-SEC-` (traditional) and `TC-SEC-AI-` (LLM-specific) test cases, including direct + indirect prompt injection, insecure output handling, system-prompt extraction probes, excessive-agency gating, and slopsquatting checks.
-- **`build` — Implement** writes runnable security tests, one red-green cycle each, with concrete payloads against a mocked LLM gateway (no real provider calls in unit / integration security tests). Prompt-injection tests are anchored to the canonical prompts in `prompt.md`.
-- **`build` — Implement** also applies secure-by-default code-generation rules (parameterized queries, contextual output encoding, secret hygiene, untrusted-content wrapping for prompts, no direct provider SDK calls, no invented dependencies / APIs). For AI-driven features, implement uses the prompts in `prompt.md` verbatim — no silent edits.
-- **Phases 6a / 8 — Code Review** apply an explicit security checklist (traditional + AI / LLM) and **Block** on any auth-bypass, injection, hardcoded secret, slopsquatted package, hallucinated API, excessive-agency violation, or sensitive-data-in-prompt finding.
-
-Key characteristics:
-
-- Project-specific behavior is configured in `.sdlc/config.yaml`
-- Each phase consumes prior outputs for traceable continuity
-- `progress.yaml` supports stop/resume workflows
-- Human review gates preserve control before moving forward
+- **`security` — Security Review** runs an independent review of the technical design covering OWASP Top 10, CWE Top 25, and the **OWASP LLM Top 10** (direct + indirect **prompt injection**, insecure output handling, hallucinated dependencies / **slopsquatting**, excessive agency, sensitive-data-in-prompts). Every spec callout must be Resolved, Waived, or Carried Forward in the review's findings. For AI-driven features, `security` reads `prompt.md` and emits concrete prompt edits as part of its hand-off notes. Findings flow forward as explicit hand-off notes consumed by planning, build and review.
+- **`plan`** carries those findings into mandatory `TC-SEC-` (traditional) and `TC-SEC-AI-` (LLM-specific) test cases, including direct + indirect prompt injection, insecure output handling, system-prompt extraction probes, excessive-agency gating, and slopsquatting checks.
+- **`build`** writes runnable security tests, one red-green cycle each, with concrete payloads against a mocked LLM gateway (no real provider calls in unit / integration security tests), anchored to the prompts in `prompt.md`. It applies secure-by-default rules (parameterized queries, output encoding, secret hygiene, untrusted-content wrapping, no invented dependencies or APIs). Prompt changes go into `prompt.md` with the eval run that justified them.
+- **`review`** applies a security checklist (traditional + AI / LLM) and **Blocks** on any auth bypass, injection, hardcoded secret, slopsquatted package, hallucinated API, excessive-agency violation, or sensitive data in a prompt.
 
 ## Repository layout
 
@@ -141,7 +133,7 @@ git clone <bob-repo-url> BobTheBuilder
 
 ```bash
 # From your target project root
-cp -r /path/to/bob ./bob
+cp -r /path/to/BobTheBuilder ./bob
 
 # In .sdlc/config.yaml:
 #   bob:
@@ -158,9 +150,8 @@ project:
   artifact_dir: .sdlc
 
 bob:
-  # Directory containing bob/ (absolute or relative to project root).
-  # After a local --custom-source install, this is usually the same path passed to --custom-source.
-  module_path: /path/to/bob
+  # The BobTheBuilder folder (absolute, or relative to project root).
+  module_path: ../BobTheBuilder
 
 stack:
   backend:
@@ -182,9 +173,9 @@ templates:
   # design: templates/design-template.md     # Optional; relative to bob.module_path. Omit to use the default design template.
   spec_evaluation: true
 
-github:                          # Optional GitHub Issues sync (`ship` (issues))
+github:                          # Optional: GitHub issues from bob-ship
   repo: your-org/your-app
-  # parent_issue: 12               # Existing feature issue; omit to let `ship` (issues) create one
+  # parent_issue: 12               # Existing feature issue; omit to let bob-ship create one
   labels: [bob]
 
 e2e:
@@ -208,75 +199,30 @@ pr:
   target_branch: main
   commit_strategy: checkout-restore
 
-models:
-  thinking: claude-4-opus
-  generation: claude-4-sonnet
-  review: gpt-5.3-codex
+models:                          # Use whatever your runtime offers
+  thinking: <strongest model>
+  generation: <fast coding model>
+  review: <a different model from generation>
 ```
 
-### GitHub Issues (Optional)
+Full schema: `bob/resources/config-schema.md`.
 
-BoB doesn't need an issue tracker: the pipeline is complete once code review is approved. If you want the work tracked on GitHub, `ship` (issues) publishes it as issues, offered after task breakdown and again after code review (or say "sync to GitHub" any time):
+### Shipping to GitHub (Optional)
 
-| Created | How it's linked |
-|---------|-----------------|
-| A feature issue (or your existing one, `github.parent_issue`) | Holds the spec's TL;DR and MVP scope |
-| One issue per task in `tasks.md` | Sub-issue of the feature issue; acceptance criteria and test cases as checklists; "Blocked by #N" lines |
-| One issue per E2E case (only with `github.test_case_issues: true`) | Linked to its task issue, labelled `test-case` |
+The pipeline is complete once code review is approved. `bob-ship` (user-invoked, since it pushes) delivers the change in three optional stages:
 
-It uses the same GitHub MCP as PR creation, or the `gh` CLI. PRs then say `Closes #N` for their task issues, so GitHub links them and closes the issues on merge. The registry is written to `issue-sync.md`. Details: `bob-ship/references/issues.md`.
+1. **Plan PRs** → `pr-plan.md`: the diff split into small PRs (default caps 400 changed lines and 8 files), grouped by repo and task, with dependencies noted. Each PR is its own branch off `pr.target_branch`.
+2. **Publish issues** → `issue-sync.md`: a feature issue plus one sub-issue per task (and per E2E case with `github.test_case_issues: true`).
+3. **Open PRs** → `pr-sync.md`: each PR confirmed with you, pushed and opened, with `Closes #N` for its task issues. Re-running retries only the PRs that didn't open.
 
-### Pull Request Automation (Optional)
-
-After code review, the pipeline can split your feature's diff into byte-sized PRs and open them via a configured GitHub MCP. Two optional sub-phases, either side of the optional issue sync:
-
-| # | Phase | Skill | Output |
-|---|---|---|---|
-| 8a | PR Plan | `bob-ship` | `pr-plan.md` — deterministic split of the diff into independent slices |
-| 9a | PR Create | `bob-ship` (orchestrator-driven, calls GitHub MCP) | `pr-sync.md` — registry of opened PRs |
-
-**Why byte-sized PRs?** Each slice targets ~30 minutes of review time. The planner enforces hard caps: `<= 400 changed LOC` AND `<= 8 files` per PR by default. Slices are grouped by repo, then by task (each task is a vertical slice, so it's the natural PR), and annotated with the PRs they depend on.
-
-**Branch model.** Every slice is a fresh sub-branch cut off `origin/<pr.target_branch>` (default: `main`) and opened as an independent PR. The feature branch acts only as the source of truth for cherry-picking — it is never the merge target. Cross-PR dependencies are annotated so reviewers and merge automation can honor landing order without forcing a stacked-PR tool.
-
-**Required GitHub MCP tool surface.** The configured MCP MUST expose **all four** tools (or aliases via `pr.mcp_tool_overrides`):
-
-| Tool | Used for |
-|------|----------|
-| `create_pull_request` | Opening each slice's PR |
-| `get_pull_request` | Verifying the PR was opened correctly |
-| `update_pull_request` | Toggling draft/ready, editing the body |
-| `add_issue_comment` | Commenting PR URLs on the issues they close (only with `github.comment_on_issues: true`) |
-
-The orchestrator validates all four are reachable before `ship` (open PRs) starts. Any missing tool aborts the phase before any branch is touched.
-
-**Config (under `.sdlc/config.yaml`):**
-
-```yaml
-pr:
-  provider: github
-  mcp_server: github-mcp           # The MCP server identifier you have configured
-  max_loc_per_pr: 400              # Hard cap (additions + deletions)
-  max_files_per_pr: 8              # Hard cap
-  title_template: "{summary} ({issues})"  # {issues} = task issue numbers, or T-NNN IDs without issue sync
-  draft_by_default: false
-  target_branch: main              # Defaults to conventions.base_branch
-  commit_strategy: checkout-restore # or "cherry-pick"
-  # mcp_tool_overrides:            # Optional — map canonical → MCP-specific names
-  #   create_pr: createPullRequest
-  #   get_pr: getPullRequest
-  #   update_pr: updatePullRequest
-  #   add_comment: addIssueComment
-```
-
-**Skipping.** Both 8a and 9a are optional. Skipping 8a auto-skips 9a. Skipping 9a after 8a runs leaves `pr-plan.md` for you to open the PRs manually — you can also re-enter `ship` (open PRs) later from `progress.yaml`; it is idempotent and only re-tries slices that didn't open cleanly.
+It uses the GitHub MCP named in `pr.mcp_server`, or the `gh` CLI. Details: `bob-ship/references/`.
 
 ### E2E Testing with Playwright (Optional)
 
 When `e2e.framework: playwright` is configured:
 
 1. **Test plan** writes E2E cases (`E2E-NNN`) with preconditions, numbered steps, test data and expected results that map directly to Playwright actions and assertions.
-2. **Implement** turns each E2E case linked to a task into a Playwright test (the outermost seam of that task's red-green loop) and records its file in the test plan's E2E Case Registry.
+2. **Build** turns each E2E case linked to a task into a Playwright test (the outermost seam of that task's red-green loop) and records its file in the test plan's E2E Case Registry.
 3. **Verify** runs the smoke flow against the live app; **code review** checks every E2E case has its test.
 
 Traceability: requirement → user flow → E2E case → Playwright test (→ GitHub issue, when issue sync runs).
@@ -292,11 +238,8 @@ knowledge_base:
   style_guide: knowledge_base/style_guide.md
   repo_structure: knowledge_base/repo_tree.md
   patterns:
-    - knowledge_base/patterns_backend_ruby.md
-    - knowledge_base/patterns_frontend_react.md
-    - knowledge_base/patterns_integrations.md
+    - knowledge_base/patterns_backend.md
     - knowledge_base/patterns_testing.md
-    - knowledge_base/patterns_validation_complete.md
 ```
 
 Each phase loads the index and style guide, then the pattern files and past bugs for the code areas its work touches. How every phase uses them (precedence, citing pattern IDs, regression cases, suggesting updates) is one set of rules in `templates/phase-contract.md` §5. `phase_mapping` optionally pins exact files per phase.
@@ -305,16 +248,13 @@ Keep the knowledge base to what the code can't tell an agent: unwritten conventi
 
 **What the knowledge base enables:**
 
-| Phase | KB Benefit |
+| Phase | KB benefit |
 |-------|-----------|
-| Spec | Known bug patterns inform risk assessment and acceptance criteria quality |
-| Design | Architecture decisions grounded in real codebase patterns (correct validation system, service boundaries) |
-| User Flows | Error flows match real error display patterns from the codebase |
-| Test Plan | Regression tests auto-generated from known bug patterns; test conventions enforced |
-| Task Breakdown | Accurate file paths and complexity estimates from real repo structure |
-| TDD loop | Tests follow exact project conventions (mocking, naming, structure) |
-| Code Review | Expert-level anti-pattern detection using 48+ documented bug patterns and gotchas |
-| Implement | Generated code follows coding standards, avoids known anti-patterns |
+| spec | Known bug patterns inform risks and acceptance criteria |
+| design | Decisions grounded in real codebase patterns and boundaries |
+| plan | Error flows match real behaviour; regression tests from past bugs; accurate file paths per task |
+| build | Tests and code follow project conventions and avoid known anti-patterns |
+| review | Anti-pattern detection against your documented bugs and gotchas |
 
 ### Template Configuration Notes
 
@@ -356,19 +296,21 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
   config.yaml
   my-feature/
     progress.yaml
-    feature-spec.md           # Includes §10 AI-Driven Profile + §11 Security Callouts (spec)
-    prompt.md                 # Only for AI-driven features — canonical LLM prompt(s), tools, untrusted-content wrapping
+    feature-spec.md           # Includes §10 AI-Driven Profile + §11 Security Callouts
+    prompt.md                 # AI features only: prompts, tools, untrusted-content wrapping
+    golden-data.md            # AI features only: golden dataset
     technical-design.md       # TL;DR, decision log, MVP scope; read by every later phase
-    security-review.md        # Architect (Security) — OWASP Top 10 + LLM Top 10 findings, spec-callout resolutions, prompt edits
+    security-review.md        # OWASP Top 10 + LLM Top 10 findings, callout resolutions, prompt edits
     user-flows.md
-    test-plan.md              # Includes TC-SEC- and TC-SEC-AI- security cases
-    tasks.md                  # Task statuses updated as `build` completes each task
+    test-plan.md              # Includes TC-SEC- and TC-SEC-AI- cases and the E2E registry
+    tasks.md                  # Task statuses updated as build completes each task
     manual-test-checklist.md  # Manual test cases, appended per task
+    evals/                    # AI features only: eval plan, rubric, judge prompt, runs
+    verify/<run-id>/          # CI, launch and smoke-flow evidence
     review-code.md
-    pr-plan.md                # `ship` (plan PRs) (optional) — byte-sized PR split plan
-    issue-sync.md             # GitHub issue registry (optional)
-    pr-sync.md                # `ship` (open PRs) (optional) — opened-PR registry
-    manual-test-checklist.md  # Manual test cases for QA
+    pr-plan.md                # bob-ship (optional)
+    issue-sync.md             # bob-ship (optional)
+    pr-sync.md                # bob-ship (optional)
 ```
 
 Test files and source files are written to your actual project directories based on each configured stack's `test_dir` and `source_dirs`. For single-stack projects this is `stack.backend.*` / `stack.frontend.*`; for multi-stack projects (e.g., workspaces with several backends and frontends) it is each entry under `stack.backends[]` / `stack.frontends[]`. See `bob/resources/stacks.md` for the full normalization rules.
@@ -407,7 +349,7 @@ Before the design records any decision, `bob-design` runs `bob-grill`, BoB's own
 
 ## Phase Boundary Protocol
 
-Every phase (except `spec` Spec and `ship` (open PRs) PR Create) ends with a two-step protocol the orchestrator runs **before** the next phase begins. This is a deliberate slowdown — the slowdown is the point. `ship` (open PRs) is orchestrator-driven and runs its own per-PR confirmation gate in place of the standard protocol.
+Every phase except `spec` and `ship` ends with a two-step protocol the orchestrator runs **before** the next phase begins. The slowdown is the point. `ship` confirms each PR with you instead.
 
 ### 1. Back-propagation review (explicit, never automatic)
 
@@ -457,7 +399,7 @@ Typical statuses:
 - `skipped`
 - `stale_review_needed`
 
-If a phase was partially completed, rerun that phase command and continue from the latest artifact state.
+If a phase was partially completed, rerun that phase's skill and continue from the latest artifact state.
 
 ## Recommended Team Workflow
 
@@ -469,17 +411,6 @@ If a phase was partially completed, rerun that phase command and continue from t
 
 This division keeps accountability clear and reduces single-agent bias.
 
-## Distribution Checklist (for sharing this module)
-
-Before publishing to other repos or teams:
-
-- Keep template files versioned under `templates/` within this module
-- Document the `bob.module_path` value consumers should use
-- Ensure schema docs reflect actual config behavior
-- Include at least one end-to-end example feature artifact set
-- Tag releases when changing artifact format expectations
-- Verify all skill `SKILL.md` files and templates are self-contained (no references outside the module)
-
 ## Troubleshooting
 
 ### No artifacts are generated
@@ -487,7 +418,7 @@ Before publishing to other repos or teams:
 - Confirm `.sdlc/config.yaml` exists and is valid YAML
 - Confirm `bob.module_path` points to a valid directory containing `bob-*` skill folders
 - Confirm `project.artifact_dir` is writable
-- Ensure the phase command you ran matches prerequisites (for example, design requires feature spec)
+- Check the skill's inputs exist (for example, design needs an approved feature spec)
 
 ### Skills or templates not found
 
@@ -531,9 +462,9 @@ No. The module is stack-agnostic and driven by `config.yaml`.
 
 The knowledge base is a collection of markdown files containing extracted patterns, coding standards, and domain knowledge. To create one:
 
-1. **Style guide**: Extract from your ESLint, Prettier, tsconfig, and RuboCop configs. Document import ordering, naming conventions, and coding rules.
+1. **Style guide**: Extract from your linter and formatter configs. Document import ordering, naming conventions, and coding rules.
 2. **Repo structure**: Generate a tree of your repository's key directories and annotate what each area contains.
-3. **Bug patterns**: As you fix bugs, document the root cause, fix pattern, affected code areas, and example tickets. Use a structured format with pattern IDs for cross-referencing.
+3. **Bug patterns**: As you fix bugs, document the root cause, fix pattern and affected code areas. Use a structured format with pattern IDs for cross-referencing.
 4. **Validation/architecture patterns**: Document how validation works across your stack, which systems exist, and when to use each one.
 5. **Index**: Create a JSON index mapping keywords, code areas, and categories to pattern IDs for fast lookup.
 
@@ -541,11 +472,7 @@ Place the files in a `knowledge_base/` directory in your project and configure t
 
 ### Do I need an issue tracker?
 
-No. BoB runs end to end without one. When you want the work on GitHub, run the optional issue sync after task breakdown or code review.
-
-### Can I publish issues at any point?
-
-Yes, any time after task breakdown: say "sync to GitHub". The orchestrator also offers it after task breakdown and after code review.
+No. BoB runs end to end without one. When you want the work on GitHub, run `bob-ship`.
 
 ### Can I control which KB files load per phase?
 

@@ -1,6 +1,6 @@
 # Definition of Done Protocol
 
-Every SDA phase has a **definition of done (DoD)**: the conditions under which the *user* will accept the phase's output. The user writes it. The agent's own checklists (each skill's self-review and quality gates) are the agent's minimum bar; they never stand in for the user's DoD and never count toward it.
+Every BoB phase has a **definition of done (DoD)**: the conditions under which the *user* will accept the phase's output. The user writes it. The agent's own checklists (each skill's self-review and quality gates) are the agent's minimum bar; they never stand in for the user's DoD and never count toward it.
 
 Every phase skill and the orchestrator follow this protocol. It has three moments: **set** before the work starts, **carry** into the work, **check** before approval.
 
