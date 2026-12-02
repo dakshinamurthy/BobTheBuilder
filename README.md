@@ -69,6 +69,7 @@ BoB is nine phase skills, two companion skills (grill and explain), and one orch
 | Interview | `bob-grill` | Stress-test any plan (design runs it automatically) |
 | Explain | `bob-explain` | Understand code by being questioned on it; saves a how-it-works note |
 | Fix | `bob-fix` | Fix one reported bug: learn the code around it, failing test, fix in the repo's own patterns, prove no side effects |
+| Arbiter | `bob-arbiter` | Judge a delegated decision against the feature's goal contract: inside, edge or outside |
 
 Each skill's `manifest.json` is its contract: its inputs, outputs, the phase it follows, the model that runs it, and whether it's AI-only.
 
@@ -91,6 +92,7 @@ Security is woven through the pipeline rather than tacked on at the end:
 | **`bob-grill/`** | Interview skill (adapted from Matt Pocock's MIT-licensed `grilling`). |
 | **`bob-explain/`** | Code-understanding skill: questions you on an area of code and saves a cited note. |
 | **`bob-fix/`** | Bug-fix skill: learns the code first, fixes one bug test-first, proves no side effects. |
+| **`bob-arbiter/`** | Judges delegated decisions against `templates/goal-contract.yaml`, on a different model from the worker. |
 | **`scripts/check-skills.py`** | Structural checks for the skills; CI runs it on every push. |
 | **`templates/`** | Shared design template(s); paths in config are relative to **`bob.module_path`**. |
 | **`SAMPLE_USAGE.md`** | Walkthrough prompts and expected artifacts. |
@@ -277,6 +279,7 @@ Keep the knowledge base to what the code can't tell an agent: unwritten conventi
 | Review a branch | `bob-review` |
 | Review an open PR, or what changed since the last review | `bob-review` (PR mode) |
 | Fix a reported bug (no side effects) | `bob-fix` |
+| Let agents decide inside the feature's goals | `bob-arbiter` + `goal-contract.yaml` |
 | Open PRs (and GitHub issues) | `bob-ship` |
 | Stress-test any plan | `bob-grill` |
 | Understand code an agent wrote | `bob-explain` |
