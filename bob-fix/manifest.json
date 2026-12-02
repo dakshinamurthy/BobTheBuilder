@@ -4,17 +4,19 @@
     {
       "name": "fix",
       "menu-code": "FX",
-      "description": "Fixes one reported bug: reproduce it, write a test that fails because of it, make the smallest fix, re-run the checks, and close the issue with evidence.",
+      "description": "Fixes one reported bug in an existing codebase: learn the code and its rules around the bug, reproduce it with a failing test, fix it in the codebase's own patterns, and prove the test passes with no new side effects.",
       "phase-name": "anytime",
       "is-required": false,
       "ai_only": false,
       "runs": "main",
       "inputs": [
         ".sdlc/config.yaml",
-        "the bug report (GitHub issue, docs/issues/NNNN-*.md, or the user's words)",
+        "the bug report (GitHub issue, docs/issues/NNNN-*.md, a CI log, or the user's words)",
         "feature-spec.md, technical-design.md, test-plan.md (pinned versions, read only)",
+        "CLAUDE.md / AGENTS.md, CODING_STANDARDS.md, linter and formatter configs",
         "docs/architecture.md and docs/adr/*",
-        "templates/readable-code.md"
+        "templates/readable-code.md",
+        "the source and tests of the owning module, its callers and its neighbours"
       ],
       "outputs": [
         "a failing-then-passing test and the fix, in one commit",
