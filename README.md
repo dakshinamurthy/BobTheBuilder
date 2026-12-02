@@ -94,6 +94,7 @@ Security is woven through the pipeline rather than tacked on at the end:
 | **`bob-fix/`** | Bug-fix skill: learns the code first, fixes one bug test-first, proves no side effects. |
 | **`bob-arbiter/`** | Judges delegated decisions against `templates/goal-contract.yaml`, on a different model from the worker. |
 | **`scripts/check-skills.py`** | Structural checks for the skills; CI runs it on every push. |
+| **`scripts/bob-events.py`** | Collects CI events into `events.jsonl` and writes the digest. |
 | **`templates/`** | Shared design template(s); paths in config are relative to **`bob.module_path`**. |
 | **`SAMPLE_USAGE.md`** | Walkthrough prompts and expected artifacts. |
 
@@ -392,6 +393,16 @@ In moderate or aggressive mode, with a goal contract written, these hand-offs ha
 - a changed design decision gets a security check of that decision.
 
 Before every hop, [`bob-arbiter`](bob-arbiter/SKILL.md) checks it against the feature's [`goal-contract.yaml`](templates/goal-contract.yaml): **inside** runs, **edge** runs and is listed for you, **outside** stops and asks. A loop stops and asks you once it uses up its attempts (two by default), creates a new failure, or flips a file back and forth. Rules: [`bob/resources/loops.md`](bob/resources/loops.md).
+
+
+The loops start from an append-only event log, `events.jsonl`, and you hear about them through one page, `digest.md`. The digest lists what's waiting for you, the edge calls the agents made, and what the loops resolved. A scheduled or CI run collects new CI results, runs the loops, and rewrites the digest:
+
+```bash
+python3 scripts/bob-events.py collect --feature-dir .sdlc/<feature> --repo <owner/name> --pr <n>
+python3 scripts/bob-events.py digest --feature-dir .sdlc/<feature>
+```
+
+The script needs PyYAML and the `gh` CLI. Rules: [`bob/resources/events.md`](bob/resources/events.md).
 
 ## Readable Code
 

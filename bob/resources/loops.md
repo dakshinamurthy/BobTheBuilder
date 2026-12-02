@@ -46,3 +46,5 @@ loops:
 ```
 
 Every closed and broken loop appears in the phase summary the user sees.
+
+Loops start from events in `events.jsonl`, and every result reaches the user through the digest (`events.md`).
