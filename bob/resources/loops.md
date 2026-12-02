@@ -8,13 +8,16 @@ A **loop** hands work from one skill to the next without the user in between. Lo
 
 | Trigger | Runs | Then |
 |---------|------|------|
-| A required CI check goes red on the feature branch | `bob-fix` on the failing check | delta review |
+| Any CI check on the feature's PR finishes red | `bob-fix` on the failing check | delta review |
 | `bob-verify` reports a red gate | `bob-fix` on each failing test | `bob-verify` again |
-| A review finding is Minor or Major | open a `docs/issues/` entry, then `bob-fix` | delta review |
-| A fix commit lands | `bob-review` in PR mode, scope "delta since `reviewed_sha`" | close the loop if Approve |
-| A design decision changes after `security` ran | `bob-security` on that decision only | back to the phase that changed it |
+| A review finding is Minor or Major | a `docs/issues/` entry, then `bob-fix` | delta review |
+| A design decision changed after `security` ran, and the user applied that edit | `bob-security` on that decision only | back to the phase that changed it |
 
-A Critical or High finding, a red gate the user must accept, and a GitHub issue (it leaves the machine) never start a loop: they go to the user (`autonomy.md` §4).
+**Delta review** is `bob-review` in PR mode, scope "delta since `reviewed_sha`"; the loop closes when it approves.
+
+**Pushing ends the unattended part.** A fix is committed locally; pushing it so CI can re-run leaves the machine, so the loop pauses as `awaiting_push` and the digest asks the user. After the push, the next CI result continues the same loop.
+
+A red gate goes to the user only when its loop breaks (§3): the loop gets the first attempts, and accepting the gate red stays the user's call. A Critical or High finding and opening a GitHub issue never start a loop (`autonomy.md` §4).
 
 ## 2. Every hop asks the arbiter
 
@@ -33,6 +36,8 @@ A broken loop leaves its last commit in place, uncommitted work stashed with a t
 
 ## 4. Record
 
+In `progress.yaml`, beside `autonomy_log` (`progress-and-costs.md`):
+
 ```yaml
 loops:
   loop-ci-1:
@@ -41,7 +46,7 @@ loops:
       - {skill: bob-fix, fix: gh-12, verdict: inside, result: green, at: <timestamp>}
       - {skill: bob-review, mode: pr-delta, verdict: inside, result: approve, at: <timestamp>}
     attempts: 1
-    status: closed            # open | closed | broken
+    status: closed            # open | awaiting_push | closed | broken
     broken_reason: null
 ```
 

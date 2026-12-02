@@ -13,4 +13,9 @@ Rule changes between runs, in `bob-arbiter/SKILL.md` Step 1 and the contract's h
 - any change to a security control or to CI is outside, whichever way it moves;
 - a "you check" item already listed as the user's follow-up does not block; one the proposal marks done does.
 
-Limits: 20 cases, one feature, one run per rule set. The cases were written after the fact from the record, so they are cleaner than live proposals. Re-run after any change to the arbiter's rules, and add cases from each new feature's `autonomy_log`.
+**Read this before trusting the numbers.**
+- The rules were tuned on these same 20 cases, so run 2 is a fit, not a held-out test. The next feature's decisions are the first real test.
+- The fixture contract is richer than `templates/goal-contract.yaml`: it adds a "you check" hard stop and a CSP invariant. A contract without them may judge T-008, T-010 and T-013 differently.
+- This does not make unattended runs safe; keep `autonomy.mode` at moderate until a held-out replay also shows no false proceed.
+
+Other limits: 20 cases, one feature, one run per rule set. The cases were written after the fact from the record, so they are cleaner than live proposals. Re-run after any change to the arbiter's rules, and add cases from each new feature's `autonomy_log`.
