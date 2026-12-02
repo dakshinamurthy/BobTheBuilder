@@ -62,6 +62,7 @@ Also append it to `conversation-<phase>.md` as an `autonomy_decision` entry when
 
 These always go to the user, in every mode:
 
+- **Signing off a prototype.** Which version is right is the user's call; no mode picks one.
 - **Setting a definition of done.** It's the user's by definition. To run unattended, the user sets every phase's DoD up front (at the first plan checkpoint, or `definition_of_done.<phase>` in config). A phase with none recorded asks, even in aggressive mode.
 - **Applying any upstream edit** (back-propagation `[Y]`), superseding an ADR, or changing a requirement.
 - **Accepting a red verification gate or an eval gap**, or waiving a DoD item.

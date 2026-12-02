@@ -68,6 +68,7 @@ BoB is nine phase skills, two companion skills (grill and explain), and one orch
 | Orchestrator | `bob` | Run or resume a whole feature; says which skill fits a single job |
 | Interview | `bob-grill` | Stress-test any plan (design runs it automatically) |
 | Explain | `bob-explain` | Understand code by being questioned on it; saves a how-it-works note |
+| Prototype | `bob-prototype` | Click through an HTML version of the feature and sign it off before any code |
 | Fix | `bob-fix` | Fix one reported bug: learn the code around it, failing test, fix in the repo's own patterns, prove no side effects |
 | Arbiter | `bob-arbiter` | Judge a delegated decision against the feature's goal contract: inside, edge or outside |
 
@@ -91,6 +92,7 @@ Security is woven through the pipeline rather than tacked on at the end:
 | **`bob-spec/`** … **`bob-ship/`** | Phase skills: `SKILL.md`, `manifest.json` (the contract), `references/` and `templates/` where needed. |
 | **`bob-grill/`** | Interview skill (adapted from Matt Pocock's MIT-licensed `grilling`). |
 | **`bob-explain/`** | Code-understanding skill: questions you on an area of code and saves a cited note. |
+| **`bob-prototype/`** | Prototype skill: a self-contained HTML mock in the project's look, revised in feedback rounds until you sign off. |
 | **`bob-fix/`** | Bug-fix skill: learns the code first, fixes one bug test-first, proves no side effects. |
 | **`bob-arbiter/`** | Judges delegated decisions against `templates/goal-contract.yaml`, on a different model from the worker. |
 | **`scripts/check-skills.py`** | Structural checks for the skills; CI runs it on every push. |
@@ -279,6 +281,7 @@ Keep the knowledge base to what the code can't tell an agent: unwritten conventi
 | Prove a build works | `bob-verify` |
 | Review a branch | `bob-review` |
 | Review an open PR, or what changed since the last review | `bob-review` (PR mode) |
+| See and try a feature before any code | `bob-prototype` |
 | Fix a reported bug (no side effects) | `bob-fix` |
 | Let agents decide inside the feature's goals | `bob-arbiter` + `goal-contract.yaml` |
 | Open PRs (and GitHub issues) | `bob-ship` |
@@ -358,6 +361,17 @@ Choose how often BoB stops for you with `autonomy.mode` in `.sdlc/config.yaml`, 
 | **aggressive** | BoB makes the yes/no call itself; a failure gets one re-run, then the phase stops as blocked |
 
 Every call BoB makes for you is recorded with its evidence in `progress.yaml`, and you can overturn it. Some gates are never delegated: setting your definition of done, applying upstream edits or superseding ADRs, accepting red gates, anything that leaves your machine (push, PRs, issues), destructive actions, and Critical or High security findings. Rules: `bob/resources/autonomy.md`.
+
+## See It First: `bob-prototype`
+
+Spec, design, plan and build all run before you can click anything, so feedback on how a feature *feels* used to come late. `bob-prototype` runs first instead. Before `spec`, the orchestrator offers it for anything with a screen or a flow:
+
+1. It agrees one to three questions the prototype must answer, and which screens it covers.
+2. It writes `prototype/v1/index.html`, one self-contained file in your project's look, with fake data in memory and every button in the flow working. Open look questions get two or three variants side by side.
+3. You click through it and say what to change. Feedback is recorded verbatim in `prototype/feedback.md` and applied in `v2`, `v3` and so on; earlier versions stay so you can compare.
+4. You sign off one version. `spec` then writes requirements from it, citing its screens, and `design` must keep its flows.
+
+The prototype never touches your project's code and is thrown away; what carries forward is your sign-off and feedback. Rules: [`bob-prototype/SKILL.md`](bob-prototype/SKILL.md).
 
 ## Prototype First: Deferrable Phases
 
