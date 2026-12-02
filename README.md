@@ -525,4 +525,4 @@ Yes. `knowledge_base.phase_mapping` pins exact files per phase. Without it, each
 
 ## License
 
-MIT
+BoB is released under the [MIT License](LICENSE). `bob-grill/` is adapted from Matt Pocock's MIT-licensed `grilling` skill and keeps its own notice in [`bob-grill/LICENSE`](bob-grill/LICENSE).
