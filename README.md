@@ -381,6 +381,18 @@ Once code is on a pull request, two skills keep it honest without re-running the
 
   It never weakens an assertion to get green. A bug that needs a spec or design change goes back to you. Pushing and closing the issue wait for your OK. Rules: [`bob-fix/SKILL.md`](bob-fix/SKILL.md).
 
+
+### Letting the agents run the loops
+
+In moderate or aggressive mode, with a goal contract written, these hand-offs happen without you:
+
+- a red CI check or verify gate starts `bob-fix`;
+- a Minor or Major review finding becomes an issue entry, then a fix;
+- a fix gets a delta review;
+- a changed design decision gets a security check of that decision.
+
+Before every hop, [`bob-arbiter`](bob-arbiter/SKILL.md) checks it against the feature's [`goal-contract.yaml`](templates/goal-contract.yaml): **inside** runs, **edge** runs and is listed for you, **outside** stops and asks. A loop stops and asks you once it uses up its attempts (two by default), creates a new failure, or flips a file back and forth. Rules: [`bob/resources/loops.md`](bob/resources/loops.md).
+
 ## Readable Code
 
 Agent-written code has to stay explorable. [`templates/readable-code.md`](templates/readable-code.md) sets limits (40-line functions, 300-line files, nesting 3, complexity 10, 4 params; override in `code_limits:`) that the first build task wires into your project's linter and CI, plus rules on module shape, indirection, control flow, naming and why-comments. After the last task, a **trace test** follows the main user action: 6 hops or fewer, every file on the architecture map. Review checks all of it.

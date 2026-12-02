@@ -9,6 +9,7 @@ Review an open pull request. It reuses feature mode's checklists, severities and
 1. Identify the PR (`gh pr view <n> --json number,baseRefName,headRefName,headRefOid,commits,files`) and the feature folder it belongs to (the branch in `progress.yaml`, else ask).
 2. Find the **last reviewed commit**: `progress.yaml.phases.review.reviewed_sha`, else the newest `review-code*.md` header's commit, else none.
 3. Offer the scope, recommending the delta when a last review exists:
+   When a loop started this review (`bob/resources/loops.md`), take the delta without asking.
    ```
    PR #<n>: <files> files, <commits> commits.
      [D] Delta: <last_sha>..<head_sha> (<k> files) — the rest was reviewed in <report>
