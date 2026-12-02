@@ -12,31 +12,34 @@ The loops in `loops.md` start from **events**. The orchestrator reads them from 
 {"type": "ci_red", "ref": "e2e (preview)@a0c5636", "detail": "FAILURE", "pr": 6, "at": "<timestamp>", "status": "open"}
 ```
 
-| type | Written by |
-|------|-----------|
-| `ci_red`, `ci_green` | `scripts/bob-events.py collect`, once per check and commit |
-| `verify_red` | `bob-verify`, per red gate |
-| `finding` | `bob-review`, per Minor or Major finding |
-| `fix_commit` | `bob-fix`, per commit |
-| `design_change` | `end-of-phase.md` Step B, when a design decision changes after `security` ran |
+Every event has `type`, `ref` (unique with `type`: a repeat of the same pair is not written), `at` and `status`; `detail` and `pr` are optional.
 
-`status` moves `open` → `handled` (a loop took it, with `loop: <id>`), `escalated` (the arbiter or a broken loop sent it to the user), or `ignored` (a green event, or one the user dismissed).
+| type | ref | Written by |
+|------|-----|-----------|
+| `ci_red`, `ci_green` | `<workflow>/<job>@<sha7>` | `scripts/bob-events.py collect`, once per check and commit |
+| `verify_red` | `<gate>@<sha7>` | planned: `bob-verify`, per red gate |
+| `finding` | `<review file>#<finding id>` | planned: `bob-review`, per Minor or Major finding |
+| `design_change` | `<decision id>` | planned: `end-of-phase.md` Step B |
+
+Only the CI events are written today; until the planned writers exist, the orchestrator starts those loops from the skill's report directly.
+
+`status` moves `open` → `handled` (a loop took it, with `loop: <id>`), `escalated` (the arbiter or a broken loop sent it to the user), or `ignored` (a green event, or one the user dismissed). Change it with `python3 scripts/bob-events.py mark --feature-dir <dir> --ref <ref> --status <status> [--loop <id>]`; nothing else rewrites the file.
 
 ## 2. The runner
 
-The runner is the orchestrator in a headless run (`autonomy.md` §5), started on a schedule or by CI:
+The runner is the orchestrator in a headless run (`autonomy.md` §5), started on a schedule (`/schedule` in Claude Code) or by the user saying "run the loops". With neither, nothing collects events:
 
 1. Collect: `python3 scripts/bob-events.py collect --feature-dir <dir> --repo <owner/name> --pr <n>`.
-2. For each `open` red event, oldest first, start its loop (`loops.md` §1). `collect` records green events as `ignored` already.
+2. For each `open` red event, oldest first, mark it `handled` with the loop id and start that loop (`loops.md` §1). When the loop breaks or the arbiter answers outside, mark it `escalated`. `collect` records green events as `ignored` already.
 3. Write the digest: `python3 scripts/bob-events.py digest --feature-dir <dir>`.
 
-One loop runs at a time per feature, so two loops never edit the same files. A run that finds no open event only writes the digest.
+`collect` reads every check on the PR, required or not, and stops adding events once the PR is merged or closed because its head commit no longer changes. One loop runs at a time per feature, so two loops never edit the same files. A run that finds no open event only writes the digest.
 
 ## 3. The digest
 
 `{artifact_dir}/{feature-slug}/digest.md`, rewritten on every run, in this order:
 
-- **Waiting for you:** escalated events, broken loops, and `outside` arbiter verdicts not yet answered.
+- **Waiting for you:** escalated events, broken loops, loops awaiting a push, and `outside` arbiter verdicts without `answered`.
 - **Edge calls the agents made:** every `edge` verdict with its reasons. The user can overturn any of them (`autonomy.md` §3).
 - **Resolved by the loops:** closed loops and their hops.
 - **Open events:** what the next run will pick up.
