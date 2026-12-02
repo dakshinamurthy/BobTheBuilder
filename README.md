@@ -302,6 +302,8 @@ Per-feature artifacts are stored under `<artifact_dir>/<feature-slug>/`:
     evals/                    # AI features only: eval plan, rubric, judge prompt, runs
     verify/<run-id>/          # CI, launch and smoke-flow evidence
     review-code.md
+    review-pr-<n>-<sha>.md    # bob-review PR mode: one per reviewed PR delta
+    fixes/<id>.md             # bob-fix: code map, red/green runs, before/after checks
     pr-plan.md                # bob-ship (optional)
     issue-sync.md             # bob-ship (optional)
     pr-sync.md                # bob-ship (optional)
@@ -356,6 +358,25 @@ Every call BoB makes for you is recorded with its evidence in `progress.yaml`, a
 ## Prototype First: Deferrable Phases
 
 Only `spec`, `design`, `plan` and `build` always run. Before `security`, `eval-plan`, `verify` and `review`, BoB asks: **run it now, defer it, or skip it**. Deferred phases come back as a pick-list once the build works (or whenever you say the basics are locked in), and run against the latest approved artifacts; anything they change flows back through the normal back-propagation. `ship` won't push code while security or review is deferred unless you say so. Set a standing answer per phase with `phase_policy:` in `.sdlc/config.yaml`. Rules: `bob/resources/deferrable-phases.md`.
+
+## After the Build: PR Reviews and Bug Fixes
+
+Once code is on a pull request, two skills keep it honest without re-running the pipeline:
+
+- **`bob-review` in PR mode** reviews an open PR. When a review is already recorded, it reviews only the commits since that review.
+  - It reads CI first.
+  - It uses the same checklists and verdict rules on a different model.
+  - It carries the earlier open findings forward.
+  - It writes `review-pr-<n>-<sha>.md`.
+  - It posts a comment only when you say so. Rules: [`bob-review/references/pr-mode.md`](bob-review/references/pr-mode.md).
+- **`bob-fix`** fixes one reported bug: a GitHub issue, a `docs/issues/` entry, a red CI check, or your description. Its goal is that the test showing the bug fails before the fix and passes after, with nothing else changing behaviour. It:
+  1. maps the code first: the owning module, the failing path and its callers, the patterns and helpers nearby, the repo's rules, and the tests that guard it;
+  2. records a baseline of every check;
+  3. writes a test that fails because of the bug;
+  4. fixes it the way the surrounding code already works;
+  5. proves no side effects with a before-and-after table of every check.
+
+  It never weakens an assertion to get green. A bug that needs a spec or design change goes back to you. Pushing and closing the issue wait for your OK. Rules: [`bob-fix/SKILL.md`](bob-fix/SKILL.md).
 
 ## Readable Code
 
