@@ -1,11 +1,13 @@
 ---
 name: bob-review
-description: Reviews a feature's tests and source code against its SDLC artifacts using a separate review model. Use when reviewing implemented code, its tests, or a feature branch before PRs.
+description: Reviews a feature's tests and source code against its SDLC artifacts using a separate review model. Use when reviewing implemented code, a feature branch before PRs, or an open pull request (optionally only what changed since the last review).
 ---
 
 # Code Review
 
 Reviews generated code against the SDLC artifacts (feature spec, technical design, test plan, task breakdown). Runs with a user-specified model to provide an independent review perspective.
+
+**Two modes.** *Feature mode* (the steps below) reviews the whole feature branch as a pipeline phase. *PR mode* reviews an open pull request, or only the commits since the last recorded review, and can post the result to it; when the user names a PR or asks to review one, follow [references/pr-mode.md](references/pr-mode.md) instead.
 
 ## Phase Contract
 

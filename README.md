@@ -60,7 +60,7 @@ BoB is nine phase skills, two companion skills (grill and explain), and one orch
 | eval-plan *(AI features)* | `bob-eval` | `evals/eval-plan.md`, rubric, judge prompt |
 | build | `bob-build`, one task per run | Tests and code in your project |
 | verify | `bob-verify` | `verify/<run-id>/report.md`: CI green, app up, smoke flow passing |
-| review | `bob-review` | `review-code.md` |
+| review | `bob-review` | `review-code.md`; in PR mode `review-pr-<n>-<sha>.md` and an optional PR comment |
 | ship *(optional)* | `bob-ship` | `pr-plan.md`, `issue-sync.md`, `pr-sync.md` |
 
 | Also | Skill | Use |
@@ -68,6 +68,7 @@ BoB is nine phase skills, two companion skills (grill and explain), and one orch
 | Orchestrator | `bob` | Run or resume a whole feature; says which skill fits a single job |
 | Interview | `bob-grill` | Stress-test any plan (design runs it automatically) |
 | Explain | `bob-explain` | Understand code by being questioned on it; saves a how-it-works note |
+| Fix | `bob-fix` | Fix one reported bug: reproduce, failing test, smallest fix, checks, close the issue with evidence |
 
 Each skill's `manifest.json` is its contract: its inputs, outputs, the phase it follows, the model that runs it, and whether it's AI-only.
 
@@ -89,6 +90,7 @@ Security is woven through the pipeline rather than tacked on at the end:
 | **`bob-spec/`** … **`bob-ship/`** | Phase skills: `SKILL.md`, `manifest.json` (the contract), `references/` and `templates/` where needed. |
 | **`bob-grill/`** | Interview skill (adapted from Matt Pocock's MIT-licensed `grilling`). |
 | **`bob-explain/`** | Code-understanding skill: questions you on an area of code and saves a cited note. |
+| **`bob-fix/`** | Bug-fix skill: one bug, test-first, closed with evidence. |
 | **`scripts/check-skills.py`** | Structural checks for the skills; CI runs it on every push. |
 | **`templates/`** | Shared design template(s); paths in config are relative to **`bob.module_path`**. |
 | **`SAMPLE_USAGE.md`** | Walkthrough prompts and expected artifacts. |
@@ -273,6 +275,8 @@ Keep the knowledge base to what the code can't tell an agent: unwritten conventi
 | Build the next task test-first | `bob-build` |
 | Prove a build works | `bob-verify` |
 | Review a branch | `bob-review` |
+| Review an open PR, or what changed since the last review | `bob-review` (PR mode) |
+| Fix a reported bug | `bob-fix` |
 | Open PRs (and GitHub issues) | `bob-ship` |
 | Stress-test any plan | `bob-grill` |
 | Understand code an agent wrote | `bob-explain` |

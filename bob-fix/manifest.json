@@ -1,0 +1,27 @@
+{
+  "module-code": "bob",
+  "capabilities": [
+    {
+      "name": "fix",
+      "menu-code": "FX",
+      "description": "Fixes one reported bug: reproduce it, write a test that fails because of it, make the smallest fix, re-run the checks, and close the issue with evidence.",
+      "phase-name": "anytime",
+      "is-required": false,
+      "ai_only": false,
+      "runs": "main",
+      "inputs": [
+        ".sdlc/config.yaml",
+        "the bug report (GitHub issue, docs/issues/NNNN-*.md, or the user's words)",
+        "feature-spec.md, technical-design.md, test-plan.md (pinned versions, read only)",
+        "docs/architecture.md and docs/adr/*",
+        "templates/readable-code.md"
+      ],
+      "outputs": [
+        "a failing-then-passing test and the fix, in one commit",
+        "{artifact_dir}/{feature-slug}/fixes/<id>.md",
+        "progress.yaml.fixes.<id>"
+      ],
+      "supports-headless": false
+    }
+  ]
+}
