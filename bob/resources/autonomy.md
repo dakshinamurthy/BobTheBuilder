@@ -25,6 +25,8 @@ BoB stops at human gates. The **mode** decides who answers each gate: the user, 
 
 ## 2. When a call is clear
 
+When the feature has a `goal-contract.yaml`, ask `bob-arbiter` instead of running these checks yourself: **inside** is a clear yes, **edge** is a yes listed in the phase summary, **outside** goes to the user. The checks below are its fallback when no contract exists.
+
 The orchestrator may answer **yes** (approve, run, confirm, take the recommendation) only when every check holds:
 
 1. Every item of the user's definition of done is `met` with evidence, or was waived by the user. No `you check` item is outstanding.

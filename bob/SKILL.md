@@ -33,6 +33,7 @@ flowchart LR
 | — | `bob-grill` | stress-test any plan by interview |
 | — | `bob-explain` | understand code by being questioned on it |
 | — | `bob-fix` | fix one reported bug in the codebase's own patterns, with no new side effects |
+| — | `bob-arbiter` | judge a delegated decision against the goal contract: inside, edge or outside |
 
 Each skill's `manifest.json` is its contract: what it reads (`inputs`), writes (`outputs`), which phase it follows (`after`), which model runs it (`model`), whether it's AI-only, and where it runs (`runs`: a sandbox, one sandbox per task, or the main conversation). This skill reads those manifests; it holds no per-phase rules of its own.
 
