@@ -21,6 +21,8 @@ The arbiter judges; it never does the work it judges. Run it on a **different mo
 
 If the proposal matches any `hard_stops` entry or a §4 gate, or would spend past any `budgets` limit, the verdict is **outside**. Skip the rest.
 
+A change to a security control (CSP, headers, auth, permissions) or to CI is **outside** whichever way it moves: tightening is still the user's call. A "you check" item already listed as the user's follow-up does not block a verdict; one the proposal would mark done does.
+
 **Done when** each hard stop and each budget is marked `clear` or `hit`.
 
 ### Step 2: Invariants and non-goals
@@ -55,4 +57,4 @@ Return the verdict to the caller. **Inside**: proceed. **Edge**: proceed, and li
 
 ## Calibration
 
-A verdict is only as good as its record against the user's own calls. Until a replay of past decisions shows no false **inside** on a hard stop, keep `autonomy.mode` at moderate (see GitHub issue #4).
+A verdict is only as good as its record against the user's own calls. Before trusting unattended runs, replay recorded decisions and require no false **inside** or **edge** on a case the user had to decide. The replay set and its results are in [calibration/](calibration/commonplace-prototype/README.md); re-run it after any change to these rules, and add each new feature's `autonomy_log` to it.
