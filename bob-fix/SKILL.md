@@ -113,6 +113,8 @@ In moderate or aggressive mode the agent may answer Steps 6–8 itself when the 
 - a contract change;
 - anything that leaves the machine.
 
+When a loop started this fix (`bob/resources/loops.md`), the attempt counts against the loop's budget, and a new failure in Step 8 breaks the loop.
+
 ## Several bugs
 
 One issue may list several small items (a review's minor findings, say). Step 3 and Step 5 run once for the issue. Run Steps 4, 6 and 7 per item. Run Step 8 once on the combined change. Then make one commit and one close for the issue, listing each item with its evidence.

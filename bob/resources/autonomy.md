@@ -67,7 +67,7 @@ These always go to the user, in every mode:
 - **Accepting a red verification gate or an eval gap**, or waiving a DoD item.
 - **Anything that leaves the machine**: pushing, opening PRs or issues (`ship`), and shipping without `security` or `review`.
 - **Destructive actions**: deleting files or data outside the task, rewriting history.
-- **Security**: any Critical or High finding, and any change that weakens a control.
+- **Security**: any Critical or High finding, and any change to a security control or to CI, whichever way it moves.
 
 ## 5. Interacting with other rules
 

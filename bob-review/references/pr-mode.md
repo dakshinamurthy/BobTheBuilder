@@ -14,6 +14,7 @@ Review an open pull request. It reuses feature mode's checklists, severities and
      [D] Delta: <last_sha>..<head_sha> (<k> files) — the rest was reviewed in <report>
      [F] Full: <base>...<head>
    ```
+   When a loop started this review (`bob/resources/loops.md`), take the delta without asking.
 
 **Done when** the PR, the head commit and the scope (delta or full, with its file list) are recorded.
 

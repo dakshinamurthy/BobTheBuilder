@@ -149,3 +149,8 @@ phases:
 
 `config.yaml`, conversation logs and source or test files are not pinned.
 
+
+**Autonomy and loops.** Two top-level keys sit beside `phases:`:
+
+- `autonomy_log`: a list, one entry per delegated call. Arbiter entries use the shape in `bob-arbiter/SKILL.md` Step 4; set `answered: <timestamp>` once the user decides an `outside` verdict.
+- `loops`: a map of loop id to its record (`loops.md` §4).

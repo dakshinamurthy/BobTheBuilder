@@ -31,4 +31,5 @@ hard_stops:                    # always "outside"; mirrors bob/resources/autonom
   - accept a red verification gate or an eval gap
   - anything that leaves the machine (push, PR, issue, deploy)
   - destructive actions outside the task
-  - a Critical or High security finding, or weakening a control
+  - a Critical or High security finding, or any change to a security control or CI
+  - marking done a "you check" item the user has not done
