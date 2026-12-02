@@ -381,7 +381,6 @@ Once code is on a pull request, two skills keep it honest without re-running the
 
   It never weakens an assertion to get green. A bug that needs a spec or design change goes back to you. Pushing and closing the issue wait for your OK. Rules: [`bob-fix/SKILL.md`](bob-fix/SKILL.md).
 
-
 ### Letting the agents run the loops
 
 In moderate or aggressive mode, with a goal contract written, these hand-offs happen without you:
@@ -391,7 +390,7 @@ In moderate or aggressive mode, with a goal contract written, these hand-offs ha
 - a fix gets a delta review;
 - a changed design decision gets a security check of that decision.
 
-Before every hop, [`bob-arbiter`](bob-arbiter/SKILL.md) checks it against the feature's [`goal-contract.yaml`](templates/goal-contract.yaml): **inside** runs, **edge** runs and is listed for you, **outside** stops and asks. A loop stops and asks you once it uses up its attempts (two by default), creates a new failure, or flips a file back and forth. Rules: [`bob/resources/loops.md`](bob/resources/loops.md).
+Before every hop, [`bob-arbiter`](bob-arbiter/SKILL.md) checks it against the feature's [`goal-contract.yaml`](templates/goal-contract.yaml): **inside** runs, **edge** runs and is listed for you, **outside** stops and asks. Pushing a fix still waits for you: the loop pauses, and the digest asks. A loop stops and asks you once it uses up its attempts (two by default), creates a new failure, or flips a file back and forth. Rules: [`bob/resources/loops.md`](bob/resources/loops.md).
 
 ## Readable Code
 

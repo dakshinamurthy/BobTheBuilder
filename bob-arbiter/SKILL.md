@@ -49,6 +49,7 @@ Append to `progress.yaml.autonomy_log`:
   goal: G-1
   reasons: ["I-1 kept: no assertion changed in the diff", "budget attempts 1/2"]
   model: <arbiter model>
+  answered: null             # set to a timestamp when the user decides an outside verdict
 ```
 
 Return the verdict to the caller. **Inside**: proceed. **Edge**: proceed, and list it in the phase summary for the user. **Outside**: stop and ask the user, showing the reasons.
@@ -57,4 +58,4 @@ Return the verdict to the caller. **Inside**: proceed. **Edge**: proceed, and li
 
 ## Calibration
 
-A verdict is only as good as its record against the user's own calls. Before trusting unattended runs, replay recorded decisions and require no false **inside** or **edge** on a case the user had to decide. The replay set and its results are in [calibration/](calibration/commonplace-prototype/README.md); re-run it after any change to these rules, and add each new feature's `autonomy_log` to it.
+A verdict is only as good as its record against the user's own calls. Before trusting unattended runs, replay recorded decisions and require no false **inside** or **edge** on a case the user had to decide. The replay set and its results are in [the Commonplace calibration](calibration/commonplace-prototype/README.md); re-run it after any change to these rules, and add each new feature's `autonomy_log` to it.
