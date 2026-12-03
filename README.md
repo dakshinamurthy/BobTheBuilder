@@ -65,9 +65,10 @@ BoB is nine phase skills, two companion skills (grill and explain), and one orch
 
 | Also | Skill | Use |
 |---|---|---|
-| Orchestrator | `bob` | Run or resume a whole feature; says which skill fits a single job |
+| Orchestrator | `bob` | Spike a new feature (default) or run or resume the full pipeline; says which skill fits a single job |
 | Interview | `bob-grill` | Stress-test any plan (design runs it automatically) |
 | Explain | `bob-explain` | Understand code by being questioned on it; saves a how-it-works note |
+| Prototype | `bob-prototype` | Click through an HTML version of the feature and sign it off before any code |
 | Fix | `bob-fix` | Fix one reported bug: learn the code around it, failing test, fix in the repo's own patterns, prove no side effects |
 | Arbiter | `bob-arbiter` | Judge a delegated decision against the feature's goal contract: inside, edge or outside |
 
@@ -91,6 +92,7 @@ Security is woven through the pipeline rather than tacked on at the end:
 | **`bob-spec/`** … **`bob-ship/`** | Phase skills: `SKILL.md`, `manifest.json` (the contract), `references/` and `templates/` where needed. |
 | **`bob-grill/`** | Interview skill (adapted from Matt Pocock's MIT-licensed `grilling`). |
 | **`bob-explain/`** | Code-understanding skill: questions you on an area of code and saves a cited note. |
+| **`bob-prototype/`** | Prototype skill: a self-contained HTML mock in the project's look, revised in feedback rounds until you sign off. |
 | **`bob-fix/`** | Bug-fix skill: learns the code first, fixes one bug test-first, proves no side effects. |
 | **`bob-arbiter/`** | Judges delegated decisions against `templates/goal-contract.yaml`, on a different model from the worker. |
 | **`scripts/check-skills.py`** | Structural checks for the skills; CI runs it on every push. |
@@ -254,22 +256,35 @@ Keep the knowledge base to what the code can't tell an agent: unwritten conventi
 
 `templates.design` is optional: a design template path relative to `bob.module_path`. When it's omitted, the design phase uses its default, `bob-design/templates/technical-design.md` (TL;DR, decision log, MVP scope). `templates/design-template.md` is a ready alternative with a considered-solutions layout; point at it, or at your team's own template, to change the format. Any template you use should still follow `templates/doc-standard.md`.
 
+## Spike Lane
+
+A new feature starts as a **spike** unless you ask for the full pipeline:
+
+1. **Prototype**: an HTML prototype (`bob-prototype`), one to three rounds of feedback, then you sign off.
+2. **Thin build** straight in the app: one end-to-end smoke test per user flow, unit tests only where logic branches, no spec, design, ADRs, test plan or task list.
+3. **Try it**: BoB checks your one definition of done for the feature (asked once, at the start) and records one line of evidence; you say **keep** or **throw away**.
+4. **Promotion** (kept features only, if you want it): the full pipeline runs against the code that exists.
+
+In both lanes BoB runs only the affected tests while building (the full suite once before pushing), prefers text and DOM checks to screenshots, keeps evidence to one line, defaults to one build target, and uses one session per feature, ending at merge, with the feature folder as the hand-off. Spike branches are short-lived, with a PR body of a few lines. Rules: `bob/resources/economy.md`. Set `exposure: personal` in `.sdlc/config.yaml` for an app only you use, and the security phase is skipped unless you ask. Spike lane rules: `bob/resources/spike.md`.
+
 ## Quick Start (First Feature)
 
 1. Point `bob.module_path` in `.sdlc/config.yaml` at this folder.
-2. Run `bob` and describe the feature ("start a feature: stale draft reminders").
-3. For each phase, BoB asks for your definition of done, runs the skill, checks your definition of done item by item, and waits for your approval.
+2. Run `bob` and describe the feature ("start a feature: stale draft reminders"). It starts a spike (see Spike Lane); say "full pipeline" to run every phase instead.
+3. In the full pipeline, for each phase, BoB asks for your definition of done, runs the skill, checks your definition of done item by item, and waits for your approval.
 4. Design grills you on every open decision before writing; build goes one task at a time; verify needs CI green, the app up with your launch command, and a passing smoke flow.
 5. When review is approved, run `bob-ship` if you want PRs (and optional GitHub issues).
 
 ## How To Run
 
-**Whole feature:** run `bob` (or say "start a feature" / "resume the feature"). It runs the phases in order and resumes from `progress.yaml`.
+**Whole feature:** run `bob` (or say "start a feature" / "resume the feature"). A new feature starts as a spike; say "full pipeline" or "promote" a kept spike to run the phases in order. Both resume from `progress.yaml`.
 
 **One job:** call the skill directly; each reads what it needs from the feature folder:
 
 | To… | Run |
 |---|---|
+| Try a feature fast, keep or throw away | `bob` (spike lane, the default) |
+| Prototype screens in HTML | `bob-prototype` |
 | Turn an idea into a spec | `bob-spec` |
 | Design it (with the grill) | `bob-design` |
 | Security-review a design | `bob-security` |
@@ -279,6 +294,7 @@ Keep the knowledge base to what the code can't tell an agent: unwritten conventi
 | Prove a build works | `bob-verify` |
 | Review a branch | `bob-review` |
 | Review an open PR, or what changed since the last review | `bob-review` (PR mode) |
+| See and try a feature before any code | `bob-prototype` |
 | Fix a reported bug (no side effects) | `bob-fix` |
 | Let agents decide inside the feature's goals | `bob-arbiter` + `goal-contract.yaml` |
 | Open PRs (and GitHub issues) | `bob-ship` |
@@ -321,7 +337,7 @@ Every `build` run ends with `bob-verify`, and a build counts as working only whe
 
 1. **CI green** on the pushed commit (BoB pushes only with your OK, or `verify.ci.auto_push: true`).
 2. **App up** using the launch command **you** supply in `.sdlc/config.yaml` → `verify.launch` (BoB asks for it before `build` and never makes one up), with a ready check and timeout.
-3. **Smoke flow passes**: a 3–8 step test of the workflow just built (from `user-flows.md`, confirmed by you), run against the live app, with a screenshot or response saved per step.
+3. **Smoke flow passes**: a 3–8 step test of the workflow just built (from `user-flows.md`, confirmed by you), run against the live app, with a text or response capture saved per step (screenshots on request).
 
 Evidence for each gate lands in `.sdlc/<feature>/verify/<run-id>/`. A red gate re-opens the task that owns it; you can accept a red gate only explicitly, and that's recorded. Run it any time with `bob-verify`.
 
@@ -341,6 +357,8 @@ Every run records the prompt version, models, judge version and scores, so resul
 
 Every phase has a **definition of done** that you write, not the agent. Before a phase runs (at the plan checkpoint, or when you call a skill directly), the agent asks what has to be true for you to accept its output. It may help make each item checkable ("under what latency?"), but it never drafts items for you; its own checklists are only its minimum bar. Before the approval gate it reports every item as met (with evidence), not met, or yours to check, and **Approve** is only offered once each one is met, confirmed by you, or waived by you.
 
+In the spike lane you set one definition of done for the whole feature, at the start, and it's checked once at the end.
+
 Team-wide starting points can live in `.sdlc/config.yaml` under `definition_of_done.<phase>`; you accept or edit them per feature. For `build` you set it once and it applies to every task. The full protocol is in [`templates/definition-of-done.md`](templates/definition-of-done.md).
 
 ## Design Grill
@@ -358,6 +376,17 @@ Choose how often BoB stops for you with `autonomy.mode` in `.sdlc/config.yaml`, 
 | **aggressive** | BoB makes the yes/no call itself; a failure gets one re-run, then the phase stops as blocked |
 
 Every call BoB makes for you is recorded with its evidence in `progress.yaml`, and you can overturn it. Some gates are never delegated: setting your definition of done, applying upstream edits or superseding ADRs, accepting red gates, anything that leaves your machine (push, PRs, issues), destructive actions, and Critical or High security findings. Rules: `bob/resources/autonomy.md`.
+
+## See It First: `bob-prototype`
+
+Spec, design, plan and build all run before you can click anything, so feedback on how a feature *feels* used to come late. `bob-prototype` runs first instead. Before `spec`, the orchestrator offers it for anything with a screen or a flow:
+
+1. It agrees one to three questions the prototype must answer, and which screens it covers.
+2. It writes `prototype/v1/index.html`, one self-contained file in your project's look, with fake data in memory and every button in the flow working. Open look questions get two or three variants side by side.
+3. You click through it and say what to change. Feedback is recorded verbatim in `prototype/feedback.md` and applied in `v2`, `v3` and so on; earlier versions stay so you can compare.
+4. You sign off one version. `spec` then writes requirements from it, citing its screens, and `design` must keep its flows.
+
+The prototype never touches your project's code and is thrown away; what carries forward is your sign-off and feedback. Rules: [`bob-prototype/SKILL.md`](bob-prototype/SKILL.md).
 
 ## Prototype First: Deferrable Phases
 

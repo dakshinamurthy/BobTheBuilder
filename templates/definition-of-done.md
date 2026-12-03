@@ -2,7 +2,7 @@
 
 Every BoB phase has a **definition of done (DoD)**: the conditions under which the *user* will accept the phase's output. The user writes it. The agent's own checklists (each skill's self-review and quality gates) are the agent's minimum bar; they never stand in for the user's DoD and never count toward it.
 
-Every phase skill and the orchestrator follow this protocol. It has three moments: **set** before the work starts, **carry** into the work, **check** before approval.
+Every phase skill and the orchestrator follow this protocol. In the spike lane (`bob/resources/spike.md`) there is one DoD per feature instead of one per phase: set once at the start, checked once at the end, its evidence one line. It has three moments: **set** before the work starts, **carry** into the work, **check** before approval.
 
 ## 1. Set: get the user's DoD before the work starts
 

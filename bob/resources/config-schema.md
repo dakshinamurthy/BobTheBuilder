@@ -72,6 +72,12 @@ stack:
       source_dirs: string[]
       test_dir: string
 
+exposure: personal          # Who can reach the app: personal (only you) | shared (people you invite) | public.
+                            # personal: the `security` phase and threat modelling are skipped unless you ask;
+                            # cheap automated guards (render user content as text, lint limits, CI checks) still run.
+                            # shared or public: `security` is offered as a deferrable phase as usual.
+                            # Default: shared, so an unset value never skips security silently.
+
 autonomy:                   # Optional; who answers human gates (bob/resources/autonomy.md)
   mode: conservative        # conservative (user answers all) | moderate (agent when clear, user when ambiguous) | aggressive (agent decides yes/no)
 

@@ -62,7 +62,8 @@ Also append it to `conversation-<phase>.md` as an `autonomy_decision` entry when
 
 These always go to the user, in every mode:
 
-- **Setting a definition of done.** It's the user's by definition. To run unattended, the user sets every phase's DoD up front (at the first plan checkpoint, or `definition_of_done.<phase>` in config). A phase with none recorded asks, even in aggressive mode.
+- **Signing off a prototype.** Which version is right is the user's call; no mode picks one.
+- **Setting a definition of done.** It's the user's by definition. A spike has one DoD for the whole feature, asked once at the start (`spike.md` §1). To run unattended, the user sets every phase's DoD up front (at the first plan checkpoint, or `definition_of_done.<phase>` in config). A phase with none recorded asks, even in aggressive mode.
 - **Applying any upstream edit** (back-propagation `[Y]`), superseding an ADR, or changing a requirement.
 - **Accepting a red verification gate or an eval gap**, or waiving a DoD item.
 - **Anything that leaves the machine**: pushing, opening PRs or issues (`ship`), and shipping without `security` or `review`.
@@ -73,4 +74,5 @@ These always go to the user, in every mode:
 
 - **Deferrable phases**: in moderate and aggressive modes, the run/defer/skip answer follows `phase_policy:` when set; otherwise moderate asks, and aggressive runs the phase.
 - **Headless runs** (`definition-of-done.md`, "Running without a user"): a delegated gate is answered by the mode; a §4 gate leaves the phase waiting for the user.
+- **Spike lane**: prototype sign-off and keep-or-throw are never delegated (`spike.md` §7).
 - **Stopping**: the user can say "stop" or switch to conservative at any time; the orchestrator finishes the current step's record and waits.

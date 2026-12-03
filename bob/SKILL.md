@@ -1,11 +1,11 @@
 ---
 name: bob
-description: BoB, the feature builder - runs a feature from idea to verified, reviewed code (and optionally PRs), phase by phase, with the user's definition of done and approval at every step, and says which BoB skill to use for a single job. Use when the user says "start a feature", "run BoB", "resume the feature", or asks which BoB skill fits.
+description: BoB, the feature builder - builds a new feature as a quick spike (prototype, thin build, keep or throw away) by default, or runs it from idea to verified, reviewed code (and optionally PRs), phase by phase, with the user's definition of done and approval at every step, and says which BoB skill to use for a single job. Use when the user says "start a feature", "run BoB", "resume the feature", or asks which BoB skill fits.
 ---
 
 # BoB
 
-BoB takes a feature from idea to a working, verified, reviewed MVP. This skill chains the phase skills, keeps `progress.yaml` as the auditable record of the run, and, when the user only wants one job done, points them at the right skill.
+BoB has two lanes. The **spike lane** (default for a new feature) prototypes, builds thinly in the app, and lets the user keep or throw the result away ([resources/spike.md](resources/spike.md)). The **full pipeline** below takes a feature from idea to a working, verified, reviewed MVP; it runs when the user asks for it or promotes a kept spike. This skill chains the phase skills, keeps `progress.yaml` as the auditable record of the run, and, when the user only wants one job done, points them at the right skill.
 
 ```mermaid
 flowchart LR
@@ -21,6 +21,7 @@ flowchart LR
 
 | Phase | Skill | Use it on its own to… |
 |-------|-------|-----------------------|
+| prototype | `bob-prototype` | try a clickable HTML version and sign it off before any code |
 | spec | `bob-spec` | turn an idea, doc or ticket into an MVP-scoped spec |
 | design | `bob-design` | get a decision-complete technical design (it runs `bob-grill`) |
 | security | `bob-security` | review a design for traditional and AI security risks |
@@ -42,14 +43,18 @@ Each skill's `manifest.json` is its contract: what it reads (`inputs`), writes (
 0. **Mode**: read `autonomy.mode` (conservative, moderate or aggressive; default conservative) and tell the user which gates it will answer for them ([resources/autonomy.md](resources/autonomy.md)). In moderate or aggressive mode, offer to collect every phase's definition of done now, since no mode can set one. If the feature has a `digest.md` newer than the last session, show it first ([resources/events.md](resources/events.md) §3).
 1. **Project**: the cwd when it has `.sdlc/config.yaml`; otherwise create the config with the user from [resources/config-schema.md](resources/config-schema.md).
 2. **BoB path**: `bob.module_path` (older configs use `sda.module_path`); skills and templates resolve from there ([resources/paths.md](resources/paths.md)).
-3. **Feature**: ask what to build and keep the user's words verbatim.
-4. **Feature folder**: create `<artifact_dir>/<feature-slug>/`, `progress.yaml`, and (conversation capture on by default) the per-phase logs ([resources/conversation-capture.md](resources/conversation-capture.md)).
-5. **Stacks**: normalise `stack:` into `progress.yaml.stacks` ([resources/stacks.md](resources/stacks.md)).
-6. **Resume**: continue from the first phase not `completed`; migrate older runs per [resources/legacy.md](resources/legacy.md). A phase whose back-propagation review never finished gets it first.
+3. **Lane**: offer the spike lane as the default; run the full pipeline when the user asks for it or is promoting a kept spike. A spike follows [resources/spike.md](resources/spike.md) from here instead of the steps below.
+4. **Session**: one session per feature, ending at merge; the feature folder is the hand-off to the next one ([resources/economy.md](resources/economy.md) §4).
+5. **Feature**: ask what to build and keep the user's words verbatim.
+6. **Feature folder**: create `<artifact_dir>/<feature-slug>/`, `progress.yaml`, and (conversation capture on by default) the per-phase logs ([resources/conversation-capture.md](resources/conversation-capture.md)).
+7. **Stacks**: normalise `stack:` into `progress.yaml.stacks` ([resources/stacks.md](resources/stacks.md)).
+8. **Resume**: continue from the first phase not `completed`; migrate older runs per [resources/legacy.md](resources/legacy.md). A phase whose back-propagation review never finished gets it first.
 
 **Done when** the config, feature folder and stacks are recorded and the user knows which phase is next.
 
 ## Phase Loop
+
+**Before `spec`, offer `prototype`**, recommending it for anything with a screen or a flow the user will click: a clickable HTML version they try and sign off in minutes, before any phase writes code ([../bob-prototype/SKILL.md](../bob-prototype/SKILL.md)). Skip it when they decline or the feature has nothing to click.
 
 For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is true). Core phases (`spec`, `design`, `plan`, `build`) always run; before a deferrable one (`security`, `eval-plan`, `verify`, `review`) ask whether to run it now, defer it until the basics are locked in, or skip it ([resources/deferrable-phases.md](resources/deferrable-phases.md)):
 
@@ -81,6 +86,8 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 
 | Read | When |
 |------|------|
+| [resources/spike.md](resources/spike.md) | Starting a new feature (default lane), keep-or-throw, promotion |
+| [resources/economy.md](resources/economy.md) | Every run: tests, evidence, build targets, one session per feature |
 | [resources/autonomy.md](resources/autonomy.md) | At setup, and at every gate when the mode isn't conservative |
 | [resources/loops.md](resources/loops.md) | When CI, verify, a review or a design change triggers work and the mode isn't conservative |
 | [resources/events.md](resources/events.md) | Headless runs, writing an event, and showing the digest at the start of a session |
