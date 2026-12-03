@@ -19,7 +19,7 @@ flowchart LR
 
 1. Ask what to build; keep the user's words verbatim.
 2. Ask for the **definition of done once**, for the whole feature: what has to be true for the user to keep it. Same rules as `templates/definition-of-done.md` §1 (the user writes it, BoB only makes items checkable). There is no per-phase or per-task DoD in this lane.
-3. Create the feature branch (`source-control.md`) and a `progress.yaml` with `lane: spike`. No other artifact files.
+3. Create a short-lived feature branch (`source-control.md`); one feature per branch holds in both lanes. Create a `progress.yaml` with `lane: spike`. No other artifact files.
 
 **Done when** the feature, its DoD and the branch are recorded.
 
@@ -33,7 +33,7 @@ Run `bob-prototype` to make an HTML prototype of the screens or flow. Take at mo
 
 Build the signed-off prototype in the app, on the feature branch:
 
-- **Tests**: one end-to-end smoke test per user flow the prototype shows; unit tests only where logic branches. Follow the test economy rule (§6).
+- **Tests**: one end-to-end smoke test per user flow the prototype shows; unit tests only where logic branches. Follow the test and scope rules in `economy.md`.
 - **No documents**: no `feature-spec.md`, `technical-design.md`, ADRs, `test-plan.md`, `tasks.md` or per-task progress records.
 - **Guards stay**: the project's lint limits (`templates/readable-code.md`), render-as-text for user content, and whatever else CI already enforces. These are cheap and automatic.
 - **Security**: as set by `exposure` in `.sdlc/config.yaml` (see `config-schema.md`).
@@ -42,11 +42,11 @@ Build the signed-off prototype in the app, on the feature branch:
 
 ## 4. Try it: keep or throw away
 
-1. Check the DoD once, item by item, with text or DOM checks (a test, a command, a page's text). Take screenshots only when the user asks.
-2. Record the result as **one line**: `evidence: "DoD 1-3 met: smoke tests pass, list shows saved note; DoD 4 user to check"`.
+1. Check the DoD once, item by item; evidence follows `economy.md` §2.
+2. Record the result as one line: `evidence: "DoD 1-3 met: smoke tests pass, list shows saved note; DoD 4 user to check"`.
 3. Ask the user to try the feature, then: **keep** or **throw away**.
    - **Throw away**: ask before deleting the branch; record `decision: thrown_away` with their reason.
-   - **Keep**: record `decision: kept`; merging follows the usual rules (pushing, PRs and merges need the user's OK).
+   - **Keep**: record `decision: kept` and merge the spike branch, with the user's OK for the push, PR and merge. The PR body is a few lines: what the feature does and how it was tried. Full PR write-ups (`bob-ship`) are for promoted features only.
 
 **Done when** the user's keep-or-throw decision is recorded.
 
@@ -56,11 +56,9 @@ After a keep, offer promotion once: "Run the full pipeline on this feature?" On 
 
 **Done when** the user has accepted or declined promotion.
 
-## 6. Test economy (both lanes)
+## 6. What works, and stays
 
-While building, run only the test files the change affects, on one project or browser. Run the full suite once, before pushing; CI runs it again anyway. Say in the report which narrower run you did.
-
-Why: re-running every end-to-end test on every project after each edit was the largest single token cost, and it caught nothing CI wouldn't.
+HTML prototypes signed off before any code, so the user reacts to something real before anything is built. Automated guards (lint limits, render-as-text, CI checks) instead of written rules that someone has to remember. One feature per branch, so a feature can be kept or thrown away whole. These came out of the retrospective that created this lane; keep them when changing it.
 
 ## 7. Autonomy
 

@@ -20,7 +20,7 @@ flowchart LR
 
 *Caption: the three gates. Any red sends the build back to be fixed; all green means verified.*
 
-Every run writes `<artifact_dir>/<feature-slug>/verify/<run-id>/` with the report and the evidence (CI link, launch log, smoke-flow output and screenshots), so each prototype's state can be checked later.
+Every run writes `<artifact_dir>/<feature-slug>/verify/<run-id>/` with the report and the evidence (CI link, launch log, smoke-flow output), so each prototype's state can be checked later.
 
 ## Phase Contract
 
@@ -56,7 +56,7 @@ Follow `templates/phase-contract.md` in BoB: the user's definition of done, the 
 The smoke flow is a short, repeatable test that does what a user would do with the workflow just built: the primary flow from `user-flows.md` for this run's tasks, end to end, against the running app.
 
 1. **Write it once, then extend it.** If `verify.smoke.path` (or `<e2e test dir>/smoke/<feature-slug>`) doesn't hold a smoke test for this feature yet, write one in the project's E2E tool (Playwright when configured; otherwise HTTP calls in the project's test language) following `templates/smoke-flow.md`: 3–8 steps, each a user action and a visible check. Show the steps to the user and get their OK that this is the workflow they expect to see working. On later runs, add steps for newly built workflows rather than starting over.
-2. Run it against the base URL. Save its output, plus a screenshot or response capture per step, to `verify/<run-id>/`.
+2. Run it against the base URL. Save its output, plus a text, DOM or response capture per step (a screenshot only when the user asks, `bob/resources/economy.md` §2), to `verify/<run-id>/`.
 3. **Pass** when every step's check holds. **Fail**: name the step, what was expected, what happened, and attach the evidence.
 4. Stop the app.
 

@@ -43,10 +43,11 @@ Each skill's `manifest.json` is its contract: what it reads (`inputs`), writes (
 1. **Project**: the cwd when it has `.sdlc/config.yaml`; otherwise create the config with the user from [resources/config-schema.md](resources/config-schema.md).
 2. **BoB path**: `bob.module_path` (older configs use `sda.module_path`); skills and templates resolve from there ([resources/paths.md](resources/paths.md)).
 3. **Lane**: offer the spike lane as the default; run the full pipeline when the user asks for it or is promoting a kept spike. A spike follows [resources/spike.md](resources/spike.md) from here instead of the steps below.
-4. **Feature**: ask what to build and keep the user's words verbatim.
-5. **Feature folder**: create `<artifact_dir>/<feature-slug>/`, `progress.yaml`, and (conversation capture on by default) the per-phase logs ([resources/conversation-capture.md](resources/conversation-capture.md)).
-6. **Stacks**: normalise `stack:` into `progress.yaml.stacks` ([resources/stacks.md](resources/stacks.md)).
-7. **Resume**: continue from the first phase not `completed`; migrate older runs per [resources/legacy.md](resources/legacy.md). A phase whose back-propagation review never finished gets it first.
+4. **Session**: one session per feature, ending at merge; the feature folder is the hand-off to the next one ([resources/economy.md](resources/economy.md) §4).
+5. **Feature**: ask what to build and keep the user's words verbatim.
+6. **Feature folder**: create `<artifact_dir>/<feature-slug>/`, `progress.yaml`, and (conversation capture on by default) the per-phase logs ([resources/conversation-capture.md](resources/conversation-capture.md)).
+7. **Stacks**: normalise `stack:` into `progress.yaml.stacks` ([resources/stacks.md](resources/stacks.md)).
+8. **Resume**: continue from the first phase not `completed`; migrate older runs per [resources/legacy.md](resources/legacy.md). A phase whose back-propagation review never finished gets it first.
 
 **Done when** the config, feature folder and stacks are recorded and the user knows which phase is next.
 
@@ -82,7 +83,8 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 
 | Read | When |
 |------|------|
-| [resources/spike.md](resources/spike.md) | Starting a new feature (default lane), keep-or-throw, promotion; the test economy rule for both lanes |
+| [resources/spike.md](resources/spike.md) | Starting a new feature (default lane), keep-or-throw, promotion |
+| [resources/economy.md](resources/economy.md) | Every run: tests, evidence, build targets, one session per feature |
 | [resources/autonomy.md](resources/autonomy.md) | At setup, and at every gate when the mode isn't conservative |
 | [resources/loops.md](resources/loops.md) | When CI, verify, a review or a design change triggers work and the mode isn't conservative |
 | [resources/events.md](resources/events.md) | Headless runs, writing an event, and showing the digest at the start of a session |

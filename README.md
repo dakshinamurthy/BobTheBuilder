@@ -263,7 +263,7 @@ A new feature starts as a **spike** unless you ask for the full pipeline:
 3. **Try it**: BoB checks your one definition of done for the feature (asked once, at the start) and records one line of evidence; you say **keep** or **throw away**.
 4. **Promotion** (kept features only, if you want it): the full pipeline runs against the code that exists.
 
-While building, either lane runs only the affected tests; the full suite runs once before pushing. Set `exposure: personal` in `.sdlc/config.yaml` for an app only you use, and the security phase is skipped unless you ask. Rules: `bob/resources/spike.md`.
+In both lanes BoB runs only the affected tests while building (the full suite once before pushing), prefers text and DOM checks to screenshots, keeps evidence to one line, defaults to one build target, and uses one session per feature, ending at merge, with the feature folder as the hand-off. Spike branches are short-lived, with a PR body of a few lines. Rules: `bob/resources/economy.md`. Set `exposure: personal` in `.sdlc/config.yaml` for an app only you use, and the security phase is skipped unless you ask. Spike lane rules: `bob/resources/spike.md`.
 
 ## Quick Start (First Feature)
 
@@ -334,7 +334,7 @@ Every `build` run ends with `bob-verify`, and a build counts as working only whe
 
 1. **CI green** on the pushed commit (BoB pushes only with your OK, or `verify.ci.auto_push: true`).
 2. **App up** using the launch command **you** supply in `.sdlc/config.yaml` → `verify.launch` (BoB asks for it before `build` and never makes one up), with a ready check and timeout.
-3. **Smoke flow passes**: a 3–8 step test of the workflow just built (from `user-flows.md`, confirmed by you), run against the live app, with a screenshot or response saved per step.
+3. **Smoke flow passes**: a 3–8 step test of the workflow just built (from `user-flows.md`, confirmed by you), run against the live app, with a text or response capture saved per step (screenshots on request).
 
 Evidence for each gate lands in `.sdlc/<feature>/verify/<run-id>/`. A red gate re-opens the task that owns it; you can accept a red gate only explicitly, and that's recorded. Run it any time with `bob-verify`.
 

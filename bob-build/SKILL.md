@@ -57,7 +57,7 @@ A `TODO` is allowed only for something you can't verify or decide: an unconfirme
 
 ### Step 5: Run the full checks
 
-Once the loop is done, tidy the code you wrote against `templates/readable-code.md` in BoB while its tests stay green. If the project's linter doesn't yet enforce that file's limits (§1), configure them in this task and make CI run them. Then, for each stack the task touched, run its type checker or linter if the project has one, and the tests the change affects, following the test economy rule in `bob/resources/spike.md` §6 (the full suite runs once, before pushing). Commands by `test_framework`:
+Once the loop is done, tidy the code you wrote against `templates/readable-code.md` in BoB while its tests stay green. If the project's linter doesn't yet enforce that file's limits (§1), configure them in this task and make CI run them. Then, for each stack the task touched, run its type checker or linter if the project has one, and the tests the change affects, following `bob/resources/economy.md` §1 (the full suite runs once, before pushing). Commands by `test_framework`:
 
 | `test_framework` | Command |
 |---|---|
