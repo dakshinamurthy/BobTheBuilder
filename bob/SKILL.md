@@ -30,7 +30,7 @@ flowchart LR
 | build | `bob-build` | build one task test-first |
 | verify | `bob-verify` | prove a build: CI green, app up, smoke flow passing |
 | review | `bob-review` | independently review a branch's tests and code, or an open PR (PR mode) |
-| ship | `bob-ship` | plan PRs, publish GitHub issues, open PRs |
+| ship | `bob-ship` | plan PRs, publish GitHub issues, open PRs, merge when green |
 | — | `bob-grill` | stress-test any plan by interview |
 | — | `bob-explain` | understand code by being questioned on it |
 | — | `bob-fix` | fix one reported bug in the codebase's own patterns, with no new side effects |
@@ -117,6 +117,6 @@ Close with a summary:
 1. The status of each phase and the artifact folder
 2. Verification: CI, launch and smoke-flow results from the latest `verify/` run
 3. GitHub issues (when `ship` published them): the feature issue and the number of task issues
-4. PRs (when `ship` ran): planned, opened, skipped and failed, with a link to `pr-sync.md`
+4. PRs (when `ship` ran): planned, opened, merged, skipped and failed, with any CI re-runs and a link to `pr-sync.md`
 5. Token cost per phase and in total (`resources/progress-and-costs.md`)
 6. Elapsed time from start to finish

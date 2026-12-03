@@ -1,20 +1,20 @@
 ---
 name: bob-ship
-description: Delivers a reviewed feature to GitHub - splits the change into small PRs, optionally publishes the tasks as GitHub issues, then opens the PRs so each closes its issues. User-invoked, because it pushes branches and opens PRs.
+description: Delivers a reviewed feature to GitHub - splits the change into small PRs, optionally publishes the tasks as GitHub issues, opens the PRs so each closes its issues, then merges each once CI is green on its head. User-invoked, because it pushes, opens PRs and merges.
 disable-model-invocation: true
 ---
 
 # Ship
 
-Takes a feature whose code review is approved and delivers it on GitHub, in three stages. Every stage is optional and can run later from `progress.yaml`; the pipeline is complete without them. Nothing is pushed or opened without the user's go-ahead.
+Takes a feature whose code review is approved and delivers it to the target branch on GitHub, in four stages. A feature is shipped when its PRs are merged and the target branch is green, not when the PRs open. Stages can run later from `progress.yaml`; nothing is pushed, opened or merged without the user's go-ahead.
 
 ```mermaid
 flowchart LR
-    R[Review approved] --> P[1 Plan PRs] --> I[2 Publish issues, optional] --> O[3 Open PRs]
+    R[Review approved] --> P[1 Plan PRs] --> I[2 Publish issues, optional] --> O[3 Open PRs] --> M[4 Merge when green]
     P -. skip .-> O
 ```
 
-*Caption: the delivery stages; issues are optional, and opening PRs needs a PR plan.*
+*Caption: the delivery stages; issues are optional, opening PRs needs a PR plan, and each PR merges only when CI is green on its head.*
 
 ## Phase Contract
 
@@ -49,3 +49,9 @@ Ask whether to publish the tasks as issues now, later or not at all. If now, fol
 Follow [references/open-prs.md](references/open-prs.md): pre-flight checks, then for each PR in dependency order, render and confirm it with the user, push its branch and open it (with `Closes #N` for its task issues when Step 2 ran). Write `pr-sync.md`.
 
 **Done when** every planned PR is open, skipped by the user, or recorded as failed with its error and recovery, and `pr-sync.md` matches GitHub.
+
+### Step 4: Merge when green
+
+Follow [references/merge.md](references/merge.md): for each open PR in landing order, check that its head is the reviewed commit, wait for CI to be green on that head (one recorded re-run at most), merge on the user's word, then wait for the target branch to be green. Record each merge in `pr_sync.prs[]` and `pr-sync.md`.
+
+**Done when** every PR is merged, skipped or sent back, the target branch is green after the last merge, and `feature.outcome` and `feature.merged_at` are set.
