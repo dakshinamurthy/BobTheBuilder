@@ -93,6 +93,7 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 | [resources/retro.md](resources/retro.md) | When an iteration ends (merged, kept or thrown away), before the next starts |
 | [resources/metrics.md](resources/metrics.md) | When a phase starts or ends, a gate is asked or answered, a session starts on a feature, or a bug escapes |
 | [resources/dashboard.md](resources/dashboard.md) | At the end of each iteration, and whenever someone asks how a project is going |
+| [resources/monitor.md](resources/monitor.md) | When the user wants to watch features live or act on them from a page |
 | [resources/events.md](resources/events.md) | Headless runs, writing an event, and showing the digest at the start of a session |
 | [resources/deferrable-phases.md](resources/deferrable-phases.md) | Before `security`, `eval-plan`, `verify` or `review`; after `build`; before `ship` |
 | [resources/preflight.md](resources/preflight.md) | Before `design`, `build` and `ship` |
