@@ -14,7 +14,7 @@ A skill's `manifest.json` marks this with `"is-required": true` (core) or `false
 
 ## 1. Ask before each deferrable phase
 
-In moderate or aggressive mode this question follows `autonomy.md` §5.
+In moderate or aggressive mode this question follows `autonomy.md` §5. With `exposure: personal` in config, `security` is skipped without asking unless the user asks for it (`config-schema.md`).
 
 At the plan checkpoint (`end-of-phase.md` Step C), before collecting the definition of done, ask:
 

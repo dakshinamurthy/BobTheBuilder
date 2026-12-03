@@ -65,7 +65,7 @@ BoB is nine phase skills, two companion skills (grill and explain), and one orch
 
 | Also | Skill | Use |
 |---|---|---|
-| Orchestrator | `bob` | Run or resume a whole feature; says which skill fits a single job |
+| Orchestrator | `bob` | Spike a new feature (default) or run or resume the full pipeline; says which skill fits a single job |
 | Interview | `bob-grill` | Stress-test any plan (design runs it automatically) |
 | Explain | `bob-explain` | Understand code by being questioned on it; saves a how-it-works note |
 | Fix | `bob-fix` | Fix one reported bug: learn the code around it, failing test, fix in the repo's own patterns, prove no side effects |
@@ -254,22 +254,35 @@ Keep the knowledge base to what the code can't tell an agent: unwritten conventi
 
 `templates.design` is optional: a design template path relative to `bob.module_path`. When it's omitted, the design phase uses its default, `bob-design/templates/technical-design.md` (TL;DR, decision log, MVP scope). `templates/design-template.md` is a ready alternative with a considered-solutions layout; point at it, or at your team's own template, to change the format. Any template you use should still follow `templates/doc-standard.md`.
 
+## Spike Lane
+
+A new feature starts as a **spike** unless you ask for the full pipeline:
+
+1. **Prototype**: an HTML prototype (`bob-prototype`), one to three rounds of feedback, then you sign off.
+2. **Thin build** straight in the app: one end-to-end smoke test per user flow, unit tests only where logic branches, no spec, design, ADRs, test plan or task list.
+3. **Try it**: BoB checks your one definition of done for the feature (asked once, at the start) and records one line of evidence; you say **keep** or **throw away**.
+4. **Promotion** (kept features only, if you want it): the full pipeline runs against the code that exists.
+
+While building, either lane runs only the affected tests; the full suite runs once before pushing. Set `exposure: personal` in `.sdlc/config.yaml` for an app only you use, and the security phase is skipped unless you ask. Rules: `bob/resources/spike.md`.
+
 ## Quick Start (First Feature)
 
 1. Point `bob.module_path` in `.sdlc/config.yaml` at this folder.
-2. Run `bob` and describe the feature ("start a feature: stale draft reminders").
-3. For each phase, BoB asks for your definition of done, runs the skill, checks your definition of done item by item, and waits for your approval.
+2. Run `bob` and describe the feature ("start a feature: stale draft reminders"). It starts a spike (see Spike Lane); say "full pipeline" to run every phase instead.
+3. In the full pipeline, for each phase, BoB asks for your definition of done, runs the skill, checks your definition of done item by item, and waits for your approval.
 4. Design grills you on every open decision before writing; build goes one task at a time; verify needs CI green, the app up with your launch command, and a passing smoke flow.
 5. When review is approved, run `bob-ship` if you want PRs (and optional GitHub issues).
 
 ## How To Run
 
-**Whole feature:** run `bob` (or say "start a feature" / "resume the feature"). It runs the phases in order and resumes from `progress.yaml`.
+**Whole feature:** run `bob` (or say "start a feature" / "resume the feature"). A new feature starts as a spike; say "full pipeline" or "promote" a kept spike to run the phases in order. Both resume from `progress.yaml`.
 
 **One job:** call the skill directly; each reads what it needs from the feature folder:
 
 | To… | Run |
 |---|---|
+| Try a feature fast, keep or throw away | `bob` (spike lane, the default) |
+| Prototype screens in HTML | `bob-prototype` |
 | Turn an idea into a spec | `bob-spec` |
 | Design it (with the grill) | `bob-design` |
 | Security-review a design | `bob-security` |
@@ -340,6 +353,8 @@ Every run records the prompt version, models, judge version and scores, so resul
 ## Your Definition of Done
 
 Every phase has a **definition of done** that you write, not the agent. Before a phase runs (at the plan checkpoint, or when you call a skill directly), the agent asks what has to be true for you to accept its output. It may help make each item checkable ("under what latency?"), but it never drafts items for you; its own checklists are only its minimum bar. Before the approval gate it reports every item as met (with evidence), not met, or yours to check, and **Approve** is only offered once each one is met, confirmed by you, or waived by you.
+
+In the spike lane you set one definition of done for the whole feature, at the start, and it's checked once at the end.
 
 Team-wide starting points can live in `.sdlc/config.yaml` under `definition_of_done.<phase>`; you accept or edit them per feature. For `build` you set it once and it applies to every task. The full protocol is in [`templates/definition-of-done.md`](templates/definition-of-done.md).
 
