@@ -382,6 +382,10 @@ Once code is on a pull request, two skills keep it honest without re-running the
 
   It never weakens an assertion to get green. A bug that needs a spec or design change goes back to you. Pushing and closing the issue wait for your OK. Rules: [`bob-fix/SKILL.md`](bob-fix/SKILL.md).
 
+### Dashboard and retros
+
+`scripts/bob-dashboard.py` writes one HTML page per run: each feature's stage progress, its latest retro, and token use per session with suggestions for spending less. After every iteration BoB writes a short retro, `retro.md`, so the next one starts from what went wrong. Rules: [`bob/resources/dashboard.md`](bob/resources/dashboard.md), [`bob/resources/retro.md`](bob/resources/retro.md).
+
 ### Letting the agents run the loops
 
 In moderate or aggressive mode, with a goal contract written, these hand-offs happen without you:
