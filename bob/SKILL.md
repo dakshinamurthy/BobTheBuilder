@@ -90,6 +90,8 @@ For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is 
 | [resources/economy.md](resources/economy.md) | Every run: tests, evidence, build targets, one session per feature |
 | [resources/autonomy.md](resources/autonomy.md) | At setup, and at every gate when the mode isn't conservative |
 | [resources/loops.md](resources/loops.md) | When CI, verify, a review or a design change triggers work and the mode isn't conservative |
+| [resources/retro.md](resources/retro.md) | When an iteration ends (merged, kept or thrown away), before the next starts |
+| [resources/dashboard.md](resources/dashboard.md) | At the end of each iteration, and whenever someone asks how a project is going |
 | [resources/events.md](resources/events.md) | Headless runs, writing an event, and showing the digest at the start of a session |
 | [resources/deferrable-phases.md](resources/deferrable-phases.md) | Before `security`, `eval-plan`, `verify` or `review`; after `build`; before `ship` |
 | [resources/preflight.md](resources/preflight.md) | Before `design`, `build` and `ship` |
