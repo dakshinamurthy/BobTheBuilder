@@ -21,6 +21,7 @@ flowchart LR
 
 | Phase | Skill | Use it on its own to… |
 |-------|-------|-----------------------|
+| prototype | `bob-prototype` | try a clickable HTML version and sign it off before any code |
 | spec | `bob-spec` | turn an idea, doc or ticket into an MVP-scoped spec |
 | design | `bob-design` | get a decision-complete technical design (it runs `bob-grill`) |
 | security | `bob-security` | review a design for traditional and AI security risks |
@@ -52,6 +53,8 @@ Each skill's `manifest.json` is its contract: what it reads (`inputs`), writes (
 **Done when** the config, feature folder and stacks are recorded and the user knows which phase is next.
 
 ## Phase Loop
+
+**Before `spec`, offer `prototype`**, recommending it for anything with a screen or a flow the user will click: a clickable HTML version they try and sign off in minutes, before any phase writes code ([../bob-prototype/SKILL.md](../bob-prototype/SKILL.md)). Skip it when they decline or the feature has nothing to click.
 
 For each phase in order (skip `eval-plan` unless `feature_profile.ai_driven` is true). Core phases (`spec`, `design`, `plan`, `build`) always run; before a deferrable one (`security`, `eval-plan`, `verify`, `review`) ask whether to run it now, defer it until the basics are locked in, or skip it ([resources/deferrable-phases.md](resources/deferrable-phases.md)):
 

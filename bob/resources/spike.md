@@ -25,7 +25,7 @@ flowchart LR
 
 ## 2. Prototype
 
-Run `bob-prototype` to make an HTML prototype of the screens or flow. Take at most three rounds of feedback, then ask the user to sign off. If they want a fourth round, the idea isn't settled: ask whether to keep going or drop it. Without `bob-prototype` installed, write one self-contained HTML file in the feature folder.
+Run `bob-prototype` to make an HTML prototype of the screens or flow. Take at most three rounds of feedback, then ask the user to sign off. If they want a fourth round, the idea isn't settled: ask whether to keep going or drop it.
 
 **Done when** the user signs off on the prototype, in words, recorded in `progress.yaml.prototype`.
 
