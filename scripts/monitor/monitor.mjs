@@ -194,7 +194,7 @@ function renderRuns (runs) {
 
 function typing () {
   const active = document.activeElement
-  return active && app.contains(active) && /INPUT|SELECT/.test(active.tagName) && active.value
+  return active && app.contains(active) && active.tagName === 'INPUT' && active.value
 }
 
 async function refresh () {

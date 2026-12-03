@@ -415,7 +415,7 @@ Once code is on a pull request, two skills keep it honest without re-running the
 
 `scripts/bob-dashboard.py` writes one HTML page per run: each feature's stage progress, its latest retro, and token use per session with suggestions for spending less. After every iteration BoB writes a short retro, `retro.md`, so the next one starts from what went wrong. Rules: [`bob/resources/dashboard.md`](bob/resources/dashboard.md), [`bob/resources/retro.md`](bob/resources/retro.md).
 
-`scripts/bob-monitor.py` is the live view: a local page that shows each feature's phases and what it's waiting on, and lets you approve or reject a gate, resume a phase, send an instruction or start a feature. Each action runs a headless `claude -p` in the project. Rules: [`bob/resources/monitor.md`](bob/resources/monitor.md).
+`scripts/bob-monitor.py` is the live view: a local page that shows each feature's phases and what it's waiting on, and lets you approve or reject a gate, resume a phase, send an instruction, start a feature, or run BoB's agentic loop once a prototype is signed off. Each action runs a headless `claude -p` in the project. Rules: [`bob/resources/monitor.md`](bob/resources/monitor.md).
 
 ### Letting the agents run the loops
 

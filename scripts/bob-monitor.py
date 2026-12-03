@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bob_actions import Runs, build_prompt, skills_installed  # noqa: E402
 from bob_records import read_features  # noqa: E402
 
-STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "monitor")
+STATIC = os.path.join(os.path.dirname(os.path.realpath(__file__)), "monitor")
 TYPES = {".html": "text/html", ".css": "text/css", ".mjs": "text/javascript", ".js": "text/javascript"}
 WAITING = ("wait", "blocked", "asked", "needs_user")
 
@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-        except json.JSONDecodeError:
+        except (ValueError, json.JSONDecodeError):
             return self.send_json({"error": "the request body is not JSON"}, 400)
         if self.path == "/api/runs":
             return self.start_run(body)
