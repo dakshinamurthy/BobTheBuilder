@@ -32,7 +32,7 @@ Fetch, then work out what a merge would do *before* changing any checkout. Someo
 
 - **Where:** a new worktree on a scratch branch cut from the target (`git worktree add <path> -b <target>-merge <target>`). The user's checkout stays usable while you work, and a merge that goes wrong never leaves it half-merged. Never switch or stash the user's own checkout to make room. The scratch branch is only a workspace: Step 6 lands the result on the target branch itself, since that is what the user asked to update.
 - **How:** merge (`git merge <source>`), not rebase, unless the user asks for a rebase. A merge keeps the commits a reviewer already saw and is safe on a pushed or shared branch; a rebase rewrites them and forces everyone else on the branch to recover.
-- **Uncommitted work:** if the target has uncommitted changes, stop and ask. Don't stash: the stash stack is shared with every other worktree.
+- **Uncommitted work:** if the target has uncommitted changes (someone back from leave, work not yet tested), protect it before anything else. Show the user what is uncommitted (`git status --short`, `git diff --stat`) and offer a work-in-progress commit on the target branch: `git -C <checkout> add -A` and `git commit -m "WIP: <what it is>, untested"`, after checking that nothing in it is a secret or a build artifact. Make it only with the user's yes, which may already be in their request. The merge then includes their work, and the report says the WIP commit is untested, so they can amend or squash it later. If they say no, stop. Never stash: the stash stack is shared with every other worktree and is easy to lose.
 
 **Done when** the merge is running in a checkout that holds nobody's unsaved work, and the user knows which one.
 
