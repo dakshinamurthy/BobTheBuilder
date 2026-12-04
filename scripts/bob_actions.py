@@ -67,7 +67,8 @@ def bob_folders(project):
     module = module_path(project)
     if module:
         folders.add(module)
-    return sorted(f for f in folders if os.path.isdir(f) and not f.startswith(os.path.realpath(project)))
+    inside = os.path.realpath(project) + os.sep  # with the separator, ~/Commonplace-bob isn't "inside" ~/Commonplace
+    return sorted(f for f in folders if os.path.isdir(f) and not (f + os.sep).startswith(inside))
 
 
 def module_path(project):
@@ -77,7 +78,9 @@ def module_path(project):
             value = ((yaml.safe_load(f) or {}).get("bob") or {}).get("module_path")
     except (OSError, yaml.YAMLError):
         return None
-    return os.path.realpath(os.path.join(project, os.path.expanduser(value))) if value else None
+    if not isinstance(value, str) or not value:
+        return None
+    return os.path.realpath(os.path.join(project, os.path.expanduser(value)))
 
 
 def require(value, what):
