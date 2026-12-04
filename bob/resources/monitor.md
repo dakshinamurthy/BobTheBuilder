@@ -35,5 +35,6 @@ Each button starts one headless `claude -p` in the project folder (`scripts/bob_
 
 - Listens on 127.0.0.1 only. Every API call needs the token and a same-origin request, so another site open in the browser can't start runs.
 - Runs only in the project folders given on the command line, and only for feature names that are plain slugs.
-- `--permission-mode` is passed to each run (default `acceptEdits`). A run in that mode stops at any tool call that needs approval; BoB's own gates still apply, so an **outside** decision comes back to the page as waiting instead of going ahead.
+- Each run gets `--add-dir` for BoB's own folders (the checkout the installed skills link to, and the project's `bob.module_path`), so it can read BoB's rules outside the project.
+- `--permission-mode` is passed to each run (default `acceptEdits`). In that mode a run can edit files but not run shell commands, so phases that need git or the test suite (a build) stop and say so; run those in an interactive session. A run in that mode stops at any tool call that needs approval; BoB's own gates still apply, so an **outside** decision comes back to the page as waiting instead of going ahead.
 - Runs live in memory: restarting the monitor forgets the list, not the work.

@@ -10,6 +10,8 @@ import re
 import subprocess
 import threading
 
+import yaml
+
 from bob_records import PHASES
 
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -54,6 +56,33 @@ def build_prompt(action, feature, phase="", text=""):
     return prompts[action]()
 
 
+def bob_folders(project):
+    """BoB's own folders, so a headless run may read its rules: they live outside the project, and
+    `claude -p` refuses reads outside its working folder unless they are added (--add-dir)."""
+    folders = set()
+    for d in SKILL_DIRS:
+        skill = os.path.expanduser(d.format(project=project))
+        if os.path.isfile(os.path.join(skill, "SKILL.md")):
+            folders.add(os.path.dirname(os.path.realpath(skill)))  # the BoB checkout the skill links into
+    module = module_path(project)
+    if module:
+        folders.add(module)
+    inside = os.path.realpath(project) + os.sep  # with the separator, ~/Commonplace-bob isn't "inside" ~/Commonplace
+    return sorted(f for f in folders if os.path.isdir(f) and not (f + os.sep).startswith(inside))
+
+
+def module_path(project):
+    """bob.module_path from the project's .sdlc/config.yaml, made absolute; None when unset or unreadable."""
+    try:
+        with open(os.path.join(project, ".sdlc", "config.yaml")) as f:
+            value = ((yaml.safe_load(f) or {}).get("bob") or {}).get("module_path")
+    except (OSError, yaml.YAMLError):
+        return None
+    if not isinstance(value, str) or not value:
+        return None
+    return os.path.realpath(os.path.join(project, os.path.expanduser(value)))
+
+
 def require(value, what):
     if not value:
         raise ValueError(f"this action needs {what}")
@@ -74,6 +103,8 @@ class Runs:
 
     def start(self, project, feature, action, prompt):
         command = ["claude", "-p", prompt, "--permission-mode", self.permission_mode]
+        for folder in bob_folders(project):
+            command += ["--add-dir", folder]
         process = subprocess.Popen(command, cwd=project, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    stdin=subprocess.DEVNULL, text=True)
         run = {"id": next(self.ids), "project": project, "feature": feature, "action": action, "prompt": prompt,
