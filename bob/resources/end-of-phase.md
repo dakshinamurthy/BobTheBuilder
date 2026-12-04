@@ -2,7 +2,7 @@
 
 Part of the orchestrator; steps and sections named here without a file are in `../SKILL.md`.
 
-**This protocol runs after every phase that produced or modified an artifact** (every phase). `ship` (open PRs) is the terminal phase — Step C (plan checkpoint) does not run after it, but Step A (persist) and Step B (back-prop, scoped to `tasks.md` if a slice failed for reasons traceable upstream) still do.
+**This protocol runs after every phase that produced or modified an artifact** (every phase). `ship` (merge) is the terminal phase — Step C (plan checkpoint) does not run after it, but Step A (persist) and Step B (back-prop, scoped to `tasks.md` if a slice failed for reasons traceable upstream) still do.
 
 The protocol has two mandatory checkpoints between consecutive phases:
 

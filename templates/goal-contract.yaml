@@ -29,7 +29,7 @@ hard_stops:                    # always "outside"; mirrors bob/resources/autonom
   - set or waive a definition of done
   - apply an upstream edit, supersede an ADR, change a requirement
   - accept a red verification gate or an eval gap
-  - anything that leaves the machine (push, PR, issue, deploy)
+  - anything that leaves the machine (push, PR, issue, merge, deploy)
   - destructive actions outside the task
   - a Critical or High security finding, or any change to a security control or CI
   - marking done a "you check" item the user has not done

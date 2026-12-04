@@ -1,6 +1,6 @@
 # Pull Request Creation
 
-The final delivery phase of the SDLC pipeline (Ship Step 3). Reads the approved `pr-plan.md`, executes git operations to materialize each slice as an independent sub-branch, then opens one PR per slice via the configured GitHub MCP.
+Ship Step 3, before the PRs are merged in Ship Step 4 ([merge.md](merge.md)). Reads the approved `pr-plan.md`, executes git operations to materialize each slice as an independent sub-branch, then opens one PR per slice via the configured GitHub MCP.
 
 This skill is **orchestrator-driven, not sandbox-delegated**. The orchestrator runs `git` with its shell tool, calls GitHub through the MCP in `pr.mcp_server` (or `gh`), and writes `pr-sync.md` itself. There is no autonomous LLM step here — every operation is mechanical and idempotent.
 
@@ -96,9 +96,9 @@ Tell the user:
 - Any blocked slices and how to recover (typical recovery: resolve conflicts on the feature branch, re-run Ship Step 3 — idempotent).
 - The path to `pr-sync.md` for the canonical registry.
 
-If every slice is `open` or `draft`, mark the ship phase `completed` in `progress.yaml`. Otherwise, mark it `completed_with_failures` and surface the count.
+The ship phase stays `in_progress`: it completes in Ship Step 4, once the PRs are merged ([merge.md](merge.md)). Surface any failed slices with their count.
 
-**Done when** the user knows how many PRs are open, the landing order, how to recover blocked slices, and where `pr-sync.md` is; the phase is `completed` when every slice is open or draft, otherwise `completed_with_failures`.
+**Done when** the user knows how many PRs are open, the landing order, how to recover blocked slices, and where `pr-sync.md` is, and the next step is Ship Step 4.
 
 ## Idempotency
 

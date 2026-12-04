@@ -66,7 +66,7 @@ These always go to the user, in every mode:
 - **Setting a definition of done.** It's the user's by definition. A spike has one DoD for the whole feature, asked once at the start (`spike.md` §1). To run unattended, the user sets every phase's DoD up front (at the first plan checkpoint, or `definition_of_done.<phase>` in config). A phase with none recorded asks, even in aggressive mode.
 - **Applying any upstream edit** (back-propagation `[Y]`), superseding an ADR, or changing a requirement.
 - **Accepting a red verification gate or an eval gap**, or waiving a DoD item.
-- **Anything that leaves the machine**: pushing, opening PRs or issues (`ship`), and shipping without `security` or `review`.
+- **Anything that leaves the machine**: pushing, opening PRs or issues, merging (`ship`), and shipping without `security` or `review`.
 - **Destructive actions**: deleting files or data outside the task, rewriting history.
 - **Security**: any Critical or High finding, and any change to a security control or to CI, whichever way it moves.
 

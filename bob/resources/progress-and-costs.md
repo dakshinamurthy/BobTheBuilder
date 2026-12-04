@@ -87,9 +87,9 @@ evals:                      # Only when ai_driven: true. Detail lives in evals/e
   latest_run: null
   judge_trusted: {}         # criterion -> true / false from the latest calibration
   release_decision: null    # pass | accepted_gap (with the user's reason, verbatim)
-pr_sync:                    # Populated by `ship` (open PRs).
+pr_sync:                    # Populated by `ship` (open PRs, then merge).
   status: pending           # pending | in_progress | completed | completed_with_failures | failed | skipped
-  prs: []                   # List of opened-PR objects — see bob-ship/references/open-prs.md Step 5.3.
+  prs: []                   # One object per PR: opened in bob-ship/references/open-prs.md Step 5.3, merge fields added by merge.md Step 5.
 phases:
   spec: { status: pending, artifact: feature-spec.md, conversation_artifact: conversation-spec.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
   design: { status: pending, artifact: technical-design.md, grill: { status: pending, rounds: 0, decisions: 0, skip_reason: null }, conversation_artifact: conversation-design.md, back_propagation: { reviewed: false, upstream_edits: [], drift_notes: [] } }
