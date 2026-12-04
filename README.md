@@ -70,6 +70,7 @@ BoB is nine phase skills, two companion skills (grill and explain), and one orch
 | Explain | `bob-explain` | Understand code by being questioned on it; saves a how-it-works note |
 | Prototype | `bob-prototype` | Click through an HTML version of the feature and sign it off before any code |
 | Fix | `bob-fix` | Fix one reported bug: learn the code around it, failing test, fix in the repo's own patterns, prove no side effects |
+| Merge | `bob-merge` | Resolve merge conflicts between branches: keep both sides' intent, catch semantic clashes, prove it with the full test suite |
 | Arbiter | `bob-arbiter` | Judge a delegated decision against the feature's goal contract: inside, edge or outside |
 
 Each skill's `manifest.json` is its contract: its inputs, outputs, the phase it follows, the model that runs it, and whether it's AI-only.
@@ -94,6 +95,7 @@ Security is woven through the pipeline rather than tacked on at the end:
 | **`bob-explain/`** | Code-understanding skill: questions you on an area of code and saves a cited note. |
 | **`bob-prototype/`** | Prototype skill: a self-contained HTML mock in the project's look, revised in feedback rounds until you sign off. |
 | **`bob-fix/`** | Bug-fix skill: learns the code first, fixes one bug test-first, proves no side effects. |
+| **`bob-merge/`** | Merge-conflict skill: maps conflicts without touching a checkout, keeps both branches' intent, proves the merge with the full suite. |
 | **`bob-arbiter/`** | Judges delegated decisions against `templates/goal-contract.yaml`, on a different model from the worker. |
 | **`scripts/check-skills.py`** | Structural checks for the skills; CI runs it on every push. |
 | **`scripts/bob-events.py`** | Collects CI events into `events.jsonl` and writes the digest. |
@@ -296,6 +298,7 @@ In both lanes BoB runs only the affected tests while building (the full suite on
 | Review an open PR, or what changed since the last review | `bob-review` (PR mode) |
 | See and try a feature before any code | `bob-prototype` |
 | Fix a reported bug (no side effects) | `bob-fix` |
+| Bring a branch up to date, or resolve merge conflicts | `bob-merge` |
 | Let agents decide inside the feature's goals | `bob-arbiter` + `goal-contract.yaml` |
 | Open PRs (and GitHub issues) | `bob-ship` |
 | Stress-test any plan | `bob-grill` |
